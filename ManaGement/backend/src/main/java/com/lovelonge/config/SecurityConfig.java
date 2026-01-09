@@ -39,6 +39,7 @@ public class SecurityConfig {
             "/api/auth/captcha",
             "/api/auth/debug",
             "/api/auth/debug/**",
+            "/api/mp/auth/login",
             "/doc.html",
             "/webjars/**",
             "/v3/api-docs/**",

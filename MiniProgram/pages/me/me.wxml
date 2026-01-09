@@ -1,0 +1,62 @@
+<!--pages/me/me.wxml-->
+<view class="me-container">
+  <!-- 用户信息卡片 -->
+  <view class="user-card">
+    <!-- 已登录状态 -->
+    <view class="user-info" wx:if="{{isLogin}}">
+      <image 
+        class="avatar" 
+        src="{{userInfo.avatar || '/images/default-avatar.png'}}"
+        mode="aspectFill"
+      />
+      <view class="info">
+        <text class="nickname">{{userInfo.nickname || '微信用户'}}</text>
+        <text class="userid">ID: {{userInfo.id}}</text>
+      </view>
+    </view>
+    
+    <!-- 未登录状态 -->
+    <view class="login-prompt" wx:else bindtap="goLogin">
+      <view class="avatar-placeholder">
+        <text class="avatar-icon">👤</text>
+      </view>
+      <view class="info">
+        <text class="login-text">点击登录</text>
+        <text class="login-hint">登录后享受更多服务</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+  
+  <!-- 菜单列表 -->
+  <view class="menu-section">
+    <view class="menu-item" bindtap="handleMenuTap" data-type="profile">
+      <text class="menu-icon">👤</text>
+      <text class="menu-text">个人资料</text>
+      <text class="menu-arrow">›</text>
+    </view>
+    
+    <view class="menu-item" bindtap="handleMenuTap" data-type="settings">
+      <text class="menu-icon">⚙️</text>
+      <text class="menu-text">设置</text>
+      <text class="menu-arrow">›</text>
+    </view>
+    
+    <view class="menu-item" bindtap="handleMenuTap" data-type="feedback">
+      <text class="menu-icon">💬</text>
+      <text class="menu-text">意见反馈</text>
+      <text class="menu-arrow">›</text>
+    </view>
+    
+    <view class="menu-item" bindtap="handleMenuTap" data-type="about">
+      <text class="menu-icon">ℹ️</text>
+      <text class="menu-text">关于我们</text>
+      <text class="menu-arrow">›</text>
+    </view>
+  </view>
+  
+  <!-- 退出登录按钮 -->
+  <view class="logout-section" wx:if="{{isLogin}}">
+    <button class="logout-btn" bindtap="handleLogout">退出登录</button>
+  </view>
+</view>
