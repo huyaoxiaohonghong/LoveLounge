@@ -1,0 +1,81 @@
+import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+import type { LoginUserVO } from '@/types'
+import { login, getUserInfo, logout } from '@/api/auth'
+
+export const useUserStore = defineStore('user', () => {
+    // 状态
+    const token = ref<string | null>(localStorage.getItem('token'))
+    const userInfo = ref<LoginUserVO | null>(null)
+
+    // 计算属性
+    const isLogin = computed(() => !!token.value)
+    const username = computed(() => userInfo.value?.username || '')
+    const nickname = computed(() => userInfo.value?.nickname || userInfo.value?.username || '')
+    const avatar = computed(() => userInfo.value?.avatar || '')
+    const roles = computed(() => userInfo.value?.roles || [])
+    const permissions = computed(() => userInfo.value?.permissions || [])
+
+    // 登录
+    async function doLogin(username: string, password: string) {
+        const res = await login({ username, password })
+        token.value = res.data.token
+        localStorage.setItem('token', res.data.token)
+    }
+
+    // 获取用户信息
+    async function getUserInfoAction() {
+        const res = await getUserInfo()
+        userInfo.value = res.data
+        return res.data
+    }
+
+    // 登出
+    async function doLogout() {
+        try {
+            await logout()
+        } finally {
+            resetState()
+        }
+    }
+
+    // 重置状态
+    function resetState() {
+        token.value = null
+        userInfo.value = null
+        localStorage.removeItem('token')
+    }
+
+    // 检查权限
+    function hasPermission(permission: string): boolean {
+        if (!permissions.value) return false
+        if (permissions.value.includes('*:*:*')) return true
+        return permissions.value.includes(permission)
+    }
+
+    // 检查角色
+    function hasRole(role: string): boolean {
+        if (!roles.value) return false
+        return roles.value.includes(role)
+    }
+
+    return {
+        // 状态
+        token,
+        userInfo,
+        // 计算属性
+        isLogin,
+        username,
+        nickname,
+        avatar,
+        roles,
+        permissions,
+        // 方法
+        login: doLogin,
+        getUserInfo: getUserInfoAction,
+        logout: doLogout,
+        resetState,
+        hasPermission,
+        hasRole
+    }
+})

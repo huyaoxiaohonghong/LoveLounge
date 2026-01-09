@@ -1,0 +1,104 @@
+// Dark Mode OLED + Glassmorphism Design System
+// =============================================
+
+// === Color Palette (Dark OLED) ===
+$primary-color: #6366F1; // Indigo
+$primary-light: #818CF8;
+$primary-dark: #4F46E5;
+
+$secondary-color: #A855F7; // Purple
+$accent-color: #22D3EE; // Cyan accent
+
+$cta-color: #F97316; // Orange CTA
+$cta-hover: #EA580C;
+
+$success-color: #10B981;
+$warning-color: #F59E0B;
+$error-color: #EF4444;
+$info-color: #06B6D4;
+
+// === Dark Mode Background (OLED) ===
+$bg-pure-black: #000000;
+$bg-dark-1: #0A0A0A;
+$bg-dark-2: #111111;
+$bg-dark-3: #1A1A1A;
+$bg-dark-4: #222222;
+$bg-dark-5: #2A2A2A;
+
+// Gradient Background
+$bg-gradient: linear-gradient(135deg, #0A0A0A 0%, #1a1a2e 50%, #16213e 100%);
+$bg-gradient-alt: linear-gradient(180deg, #000000 0%, #0A0E1A 100%);
+
+// === Text Colors ===
+$text-primary: #F8FAFC;
+$text-secondary: #94A3B8;
+$text-muted: #64748B;
+$text-inverse: #0F172A;
+
+// === Glassmorphism Dark ===
+$glass-bg: rgba(255, 255, 255, 0.05);
+$glass-bg-light: rgba(255, 255, 255, 0.08);
+$glass-bg-hover: rgba(255, 255, 255, 0.12);
+$glass-border: rgba(255, 255, 255, 0.1);
+$glass-border-light: rgba(255, 255, 255, 0.15);
+$glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+$glass-blur: blur(20px);
+
+// === Glow Effects ===
+$glow-primary: 0 0 20px rgba($primary-color, 0.3);
+$glow-accent: 0 0 20px rgba($accent-color, 0.3);
+$glow-cta: 0 0 20px rgba($cta-color, 0.3);
+$text-glow: 0 0 10px rgba($primary-light, 0.5);
+
+// === Border ===
+$border-color: rgba(255, 255, 255, 0.1);
+$border-radius-sm: 8px;
+$border-radius-md: 12px;
+$border-radius-lg: 16px;
+$border-radius-xl: 24px;
+
+// === Shadows (Dark Mode) ===
+$shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+$shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+$shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+$shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.6);
+
+// === Typography ===
+$font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+$font-body: 'Work Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+$font-mono: 'Fira Code', 'SF Mono', monospace;
+
+$font-size-xs: 12px;
+$font-size-sm: 14px;
+$font-size-base: 16px;
+$font-size-lg: 18px;
+$font-size-xl: 20px;
+$font-size-2xl: 24px;
+$font-size-3xl: 30px;
+$font-size-4xl: 36px;
+
+// === Layout ===
+$header-height: 64px;
+$sider-width: 260px;
+$sider-collapsed-width: 80px;
+
+// === Spacing ===
+$spacing-xs: 8px;
+$spacing-sm: 12px;
+$spacing-md: 16px;
+$spacing-lg: 24px;
+$spacing-xl: 32px;
+$spacing-2xl: 48px;
+
+// === Transition ===
+$transition-fast: 150ms ease-out;
+$transition-normal: 250ms ease-out;
+$transition-slow: 350ms ease-out;
+
+// === Z-Index ===
+$z-dropdown: 1000;
+$z-sticky: 1020;
+$z-fixed: 1030;
+$z-modal-backdrop: 1040;
+$z-modal: 1050;
+$z-tooltip: 1070;

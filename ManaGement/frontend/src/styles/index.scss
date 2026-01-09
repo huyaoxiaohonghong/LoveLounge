@@ -1,0 +1,838 @@
+// Dark Mode OLED + Glassmorphism Global Styles
+// ============================================
+
+@use 'variables' as *;
+
+// === Google Fonts ===
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap');
+
+// === Reset ===
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+    font-family: $font-body;
+    font-size: $font-size-base;
+    color: $text-primary;
+    background: $bg-pure-black;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+}
+
+// === Typography ===
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-family: $font-heading;
+    font-weight: 600;
+    color: $text-primary;
+}
+
+h1 {
+    font-size: $font-size-4xl;
+}
+
+h2 {
+    font-size: $font-size-3xl;
+}
+
+h3 {
+    font-size: $font-size-2xl;
+}
+
+h4 {
+    font-size: $font-size-xl;
+}
+
+h5 {
+    font-size: $font-size-lg;
+}
+
+h6 {
+    font-size: $font-size-base;
+}
+
+a {
+    color: $primary-light;
+    text-decoration: none;
+    transition: color $transition-fast;
+
+    &:hover {
+        color: $accent-color;
+    }
+}
+
+// === Scrollbar (Dark) ===
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: $bg-dark-2;
+}
+
+::-webkit-scrollbar-thumb {
+    background: $bg-dark-5;
+    border-radius: 4px;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.2);
+    }
+}
+
+// === Glassmorphism Dark Classes ===
+.glass {
+    background: $glass-bg;
+    backdrop-filter: $glass-blur;
+    -webkit-backdrop-filter: $glass-blur;
+    border: 1px solid $glass-border;
+    border-radius: $border-radius-lg;
+    box-shadow: $glass-shadow;
+}
+
+.glass-light {
+    background: $glass-bg-light;
+    backdrop-filter: $glass-blur;
+    -webkit-backdrop-filter: $glass-blur;
+    border: 1px solid $glass-border-light;
+    border-radius: $border-radius-lg;
+    box-shadow: $shadow-lg;
+}
+
+.glass-card {
+    background: $glass-bg;
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid $glass-border;
+    border-radius: $border-radius-lg;
+    box-shadow: $glass-shadow;
+    transition: all $transition-normal;
+
+    &:hover {
+        background: $glass-bg-hover;
+        border-color: $glass-border-light;
+        box-shadow: $shadow-xl, $glow-primary;
+    }
+}
+
+// === NProgress ===
+#nprogress {
+    .bar {
+        background: $accent-color !important;
+        height: 3px !important;
+        box-shadow: 0 0 10px $accent-color;
+    }
+
+    .peg {
+        box-shadow: 0 0 15px $accent-color, 0 0 5px $accent-color !important;
+    }
+}
+
+// === Page Container ===
+.page-container {
+    padding: $spacing-lg;
+    min-height: calc(100vh - #{$header-height} - 48px);
+}
+
+// === Search Form ===
+.search-form {
+    @extend .glass-card;
+    margin-bottom: $spacing-md;
+    padding: $spacing-lg;
+}
+
+// === Table Toolbar ===
+.table-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: $spacing-md;
+
+    .left,
+    .right {
+        display: flex;
+        gap: $spacing-sm;
+    }
+}
+
+// === Stat Card (Dark) ===
+.stat-card {
+    @extend .glass-card;
+    padding: $spacing-lg;
+
+    .stat-value {
+        font-size: $font-size-3xl;
+        font-weight: 700;
+        font-family: $font-heading;
+        color: $text-primary;
+        text-shadow: $text-glow;
+    }
+
+    .stat-label {
+        font-size: $font-size-sm;
+        color: $text-secondary;
+        margin-top: $spacing-xs;
+    }
+}
+
+// === Glow Text ===
+.glow-text {
+    text-shadow: $text-glow;
+}
+
+.glow-primary {
+    box-shadow: $glow-primary;
+}
+
+.glow-accent {
+    box-shadow: $glow-accent;
+}
+
+// === Flex Utilities ===
+.flex {
+    display: flex;
+}
+
+.flex-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.flex-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.flex-1 {
+    flex: 1;
+}
+
+.flex-col {
+    flex-direction: column;
+}
+
+.gap-sm {
+    gap: $spacing-sm;
+}
+
+.gap-md {
+    gap: $spacing-md;
+}
+
+.gap-lg {
+    gap: $spacing-lg;
+}
+
+// === Spacing Utilities ===
+.mt-sm {
+    margin-top: $spacing-sm;
+}
+
+.mt-md {
+    margin-top: $spacing-md;
+}
+
+.mt-lg {
+    margin-top: $spacing-lg;
+}
+
+.mb-sm {
+    margin-bottom: $spacing-sm;
+}
+
+.mb-md {
+    margin-bottom: $spacing-md;
+}
+
+.mb-lg {
+    margin-bottom: $spacing-lg;
+}
+
+.p-sm {
+    padding: $spacing-sm;
+}
+
+.p-md {
+    padding: $spacing-md;
+}
+
+.p-lg {
+    padding: $spacing-lg;
+}
+
+// === Text Utilities ===
+.text-primary {
+    color: $text-primary;
+}
+
+.text-secondary {
+    color: $text-secondary;
+}
+
+.text-muted {
+    color: $text-muted;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.text-ellipsis {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.font-heading {
+    font-family: $font-heading;
+}
+
+.font-bold {
+    font-weight: 600;
+}
+
+// ============================================
+// Ant Design Overrides for Dark OLED Theme
+// ============================================
+
+.ant-layout {
+    background: transparent !important;
+}
+
+.ant-layout-sider {
+    background: $glass-bg !important;
+    backdrop-filter: $glass-blur !important;
+    -webkit-backdrop-filter: $glass-blur !important;
+}
+
+.ant-layout-header {
+    background: $glass-bg !important;
+    backdrop-filter: $glass-blur !important;
+    -webkit-backdrop-filter: $glass-blur !important;
+    border-bottom: 1px solid $glass-border;
+}
+
+.ant-card {
+    background: $glass-bg !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border: 1px solid $glass-border !important;
+    border-radius: $border-radius-lg !important;
+    color: $text-primary !important;
+
+    .ant-card-head {
+        border-bottom: 1px solid $glass-border;
+        color: $text-primary;
+
+        .ant-card-head-title {
+            color: $text-primary;
+        }
+    }
+
+    .ant-card-body {
+        color: $text-primary;
+    }
+}
+
+.ant-table {
+    background: transparent !important;
+    color: $text-primary;
+
+    .ant-table-thead>tr>th {
+        background: rgba(255, 255, 255, 0.05) !important;
+        color: $text-primary !important;
+        font-weight: 600;
+        border-bottom: 1px solid $glass-border !important;
+    }
+
+    .ant-table-tbody>tr>td {
+        background: transparent !important;
+        color: $text-primary !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    }
+
+    .ant-table-tbody>tr:hover>td {
+        background: rgba(255, 255, 255, 0.05) !important;
+    }
+
+    .ant-table-placeholder {
+        background: transparent !important;
+        color: $text-secondary !important;
+    }
+}
+
+.ant-pagination {
+    .ant-pagination-item {
+        background: $glass-bg;
+        border-color: $glass-border;
+
+        a {
+            color: $text-primary;
+        }
+
+        &:hover,
+        &-active {
+            background: rgba($primary-color, 0.2);
+            border-color: $primary-color;
+        }
+    }
+
+    .ant-pagination-prev,
+    .ant-pagination-next {
+        .ant-pagination-item-link {
+            background: $glass-bg;
+            border-color: $glass-border;
+            color: $text-primary;
+        }
+    }
+}
+
+.ant-modal-content {
+    background: rgba(15, 15, 15, 0.98) !important;
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid $glass-border !important;
+    border-radius: $border-radius-lg !important;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+
+    .ant-modal-header {
+        background: transparent !important;
+        border-bottom: 1px solid $glass-border;
+
+        .ant-modal-title {
+            color: $text-primary !important;
+        }
+    }
+
+    .ant-modal-body {
+        color: $text-primary !important;
+    }
+
+    .ant-modal-footer {
+        border-top: 1px solid $glass-border;
+        background: transparent;
+    }
+
+    // Confirm dialog styles
+    .ant-modal-confirm-title {
+        color: $text-primary !important;
+    }
+
+    .ant-modal-confirm-content {
+        color: $text-secondary !important;
+    }
+
+    .ant-modal-confirm-btns {
+        margin-top: 24px;
+    }
+
+    // Confirm icon colors
+    .ant-modal-confirm-body {
+        .anticon-exclamation-circle {
+            color: $warning-color !important;
+        }
+
+        .anticon-info-circle {
+            color: $info-color !important;
+        }
+
+        .anticon-check-circle {
+            color: $success-color !important;
+        }
+
+        .anticon-close-circle {
+            color: $error-color !important;
+        }
+    }
+
+    .ant-modal-close {
+        color: $text-muted;
+
+        &:hover {
+            color: $text-primary;
+            background: rgba(255, 255, 255, 0.1);
+        }
+    }
+}
+
+// Popconfirm dialog
+.ant-popconfirm {
+    .ant-popover-inner {
+        background: rgba(15, 15, 15, 0.98) !important;
+        border: 1px solid $glass-border;
+        border-radius: $border-radius-md;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .ant-popconfirm-message {
+        color: $text-primary !important;
+
+        .ant-popconfirm-title {
+            color: $text-primary !important;
+        }
+
+        .ant-popconfirm-description {
+            color: $text-secondary !important;
+        }
+    }
+}
+
+// Popover general
+.ant-popover {
+    .ant-popover-inner {
+        background: rgba(15, 15, 15, 0.98) !important;
+        border: 1px solid $glass-border;
+        border-radius: $border-radius-md;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .ant-popover-inner-content {
+        color: $text-primary;
+    }
+
+    .ant-popover-title {
+        color: $text-primary !important;
+        border-bottom: 1px solid $glass-border;
+    }
+
+    .ant-popover-arrow {
+        &::before {
+            background: rgba(15, 15, 15, 0.98) !important;
+        }
+    }
+}
+
+.ant-btn {
+    border-radius: $border-radius-sm;
+    transition: all $transition-fast;
+}
+
+.ant-btn-primary {
+    background: linear-gradient(135deg, $primary-color 0%, $primary-light 100%) !important;
+    border: none !important;
+    box-shadow: $glow-primary !important;
+
+    &:hover {
+        background: linear-gradient(135deg, $primary-dark 0%, $primary-color 100%) !important;
+        transform: translateY(-1px);
+        box-shadow: 0 0 30px rgba($primary-color, 0.5) !important;
+    }
+}
+
+.ant-btn-default {
+    background: $glass-bg !important;
+    border-color: $glass-border !important;
+    color: $text-primary !important;
+
+    &:hover {
+        background: $glass-bg-hover !important;
+        border-color: $primary-color !important;
+        color: $primary-light !important;
+    }
+}
+
+.ant-btn-link {
+    color: $primary-light !important;
+
+    &:hover {
+        color: $accent-color !important;
+    }
+}
+
+.ant-btn-dangerous {
+    &.ant-btn-link {
+        color: $error-color !important;
+    }
+}
+
+.ant-menu-dark {
+    background: transparent !important;
+    color: $text-primary;
+
+    .ant-menu-item {
+        border-radius: $border-radius-sm;
+        margin: 4px 8px;
+        color: $text-secondary;
+        transition: all $transition-fast;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.05) !important;
+            color: $text-primary;
+        }
+
+        &.ant-menu-item-selected {
+            background: rgba($primary-color, 0.2) !important;
+            color: $primary-light;
+            box-shadow: inset 0 0 20px rgba($primary-color, 0.1);
+        }
+    }
+
+    .ant-menu-submenu-title {
+        color: $text-secondary;
+        border-radius: $border-radius-sm;
+        margin: 4px 8px;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.05) !important;
+            color: $text-primary;
+        }
+    }
+
+    .ant-menu-sub {
+        background: transparent !important;
+    }
+}
+
+.ant-input,
+.ant-select-selector,
+.ant-picker {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid $glass-border !important;
+    border-radius: $border-radius-sm !important;
+    color: $text-primary !important;
+
+    &::placeholder {
+        color: $text-muted !important;
+    }
+
+    &:hover,
+    &:focus {
+        border-color: $primary-color !important;
+        box-shadow: 0 0 0 2px rgba($primary-color, 0.1) !important;
+    }
+}
+
+.ant-input-affix-wrapper {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid $glass-border !important;
+
+    .ant-input {
+        background: transparent !important;
+        color: $text-primary !important;
+    }
+}
+
+.ant-select-dropdown {
+    background: rgba(10, 10, 10, 0.95) !important;
+    backdrop-filter: blur(20px);
+    border: 1px solid $glass-border;
+    border-radius: $border-radius-md;
+
+    .ant-select-item {
+        color: $text-primary;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        &-option-selected {
+            background: rgba($primary-color, 0.2) !important;
+        }
+    }
+}
+
+.ant-form-item-label>label {
+    color: $text-primary !important;
+}
+
+.ant-tag {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid $glass-border;
+    color: $text-primary;
+
+    &.ant-tag-success {
+        background: rgba($success-color, 0.15);
+        border-color: rgba($success-color, 0.3);
+        color: $success-color;
+    }
+
+    &.ant-tag-error {
+        background: rgba($error-color, 0.15);
+        border-color: rgba($error-color, 0.3);
+        color: $error-color;
+    }
+}
+
+.ant-descriptions {
+    .ant-descriptions-item-label {
+        color: $text-secondary !important;
+    }
+
+    .ant-descriptions-item-content {
+        color: $text-primary !important;
+    }
+}
+
+.ant-list-item {
+    border-color: rgba(255, 255, 255, 0.05) !important;
+    color: $text-primary;
+}
+
+.ant-checkbox-inner {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: $glass-border;
+}
+
+.ant-checkbox-checked .ant-checkbox-inner {
+    background: $primary-color;
+    border-color: $primary-color;
+}
+
+.ant-radio-inner {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: $glass-border;
+}
+
+.ant-radio-checked .ant-radio-inner {
+    border-color: $primary-color;
+
+    &::after {
+        background: $primary-color;
+    }
+}
+
+.ant-breadcrumb {
+    .ant-breadcrumb-link {
+        color: $text-secondary !important;
+    }
+
+    .ant-breadcrumb-separator {
+        color: $text-muted !important;
+    }
+}
+
+.ant-avatar {
+    background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+}
+
+.ant-badge-count {
+    box-shadow: 0 0 10px rgba($error-color, 0.5);
+}
+
+.ant-dropdown-menu {
+    background: rgba(15, 15, 15, 0.98) !important;
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid $glass-border;
+    border-radius: $border-radius-md;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    padding: 8px 0;
+
+    .ant-dropdown-menu-item {
+        color: $text-primary !important;
+        padding: 10px 16px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transition: all $transition-fast;
+
+        .anticon {
+            color: $text-secondary;
+            font-size: 16px;
+        }
+
+        span {
+            color: $text-primary !important;
+        }
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.08) !important;
+
+            .anticon {
+                color: $primary-light;
+            }
+        }
+    }
+
+    .ant-dropdown-menu-item-divider {
+        background: $glass-border;
+        margin: 8px 0;
+    }
+}
+
+// === Animation ===
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes glow {
+
+    0%,
+    100% {
+        box-shadow: $glow-primary;
+    }
+
+    50% {
+        box-shadow: 0 0 30px rgba($primary-color, 0.5);
+    }
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.7;
+    }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.4s ease-out;
+}
+
+.animate-slide-in {
+    animation: slideInLeft 0.4s ease-out;
+}
+
+.animate-glow {
+    animation: glow 2s ease-in-out infinite;
+}
+
+// === Reduced Motion ===
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

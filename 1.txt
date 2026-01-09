@@ -1,0 +1,21 @@
+帮我设计一个管理系统，management为管理端：
+技术栈
+
+Backend (Spring Boot)
+JDK: 25 (Preview Features Enabled)
+Framework: Spring Boot 4.0.x
+ORM: MyBatis-plus
+Database: MySQL 8.x
+Cache: Redis 7.x
+
+Frontend (Vue + Vite)
+Framework: Vue 3.5 + TypeScript
+Build Tool: Vite 6
+UI Library: Ant Design Vue 4.x
+State Management: Pinia
+Router: Vue Router 4
+HTTP Client: Axios
+
+miniprogram为小程序端：
+技术栈
+微信小程序原生开发
