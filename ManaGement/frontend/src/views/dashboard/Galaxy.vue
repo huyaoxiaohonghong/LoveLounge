@@ -5,10 +5,10 @@
       <div class="header-content">
         <div class="title-section">
           <h1 class="main-title">
-            <span class="title-icon">🌌</span>
-            文章星系
+            <span class="title-icon">💕</span>
+            恋与酒歌
           </h1>
-          <p class="subtitle">探索 {{ articles.length }} 篇文章组成的知识星球</p>
+          <p class="subtitle">探索 {{ articles.length }} 个浪漫故事组成的爱情宇宙</p>
         </div>
         <div class="header-stats">
           <div class="header-stat">

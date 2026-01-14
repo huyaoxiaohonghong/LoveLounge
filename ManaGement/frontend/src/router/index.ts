@@ -31,7 +31,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
                 path: 'dashboard',
                 name: 'Dashboard',
                 component: () => import('@/views/dashboard/Galaxy.vue'),
-                meta: { title: '文章星系', icon: 'GlobalOutlined' }
+                meta: { title: '恋与酒歌', icon: 'GlobalOutlined' }
             },
             // 用户管理
             {
@@ -60,38 +60,19 @@ export const asyncRoutes: RouteRecordRaw[] = [
                     }
                 ]
             },
-            // 内容管理
+            // 恋爱卡片
             {
-                path: 'content',
-                name: 'Content',
-                redirect: '/content/article',
-                meta: { title: '内容管理', icon: 'FileTextOutlined' },
-                children: [
-                    {
-                        path: 'article',
-                        name: 'ArticleList',
-                        component: () => import('@/views/content/article/index.vue'),
-                        meta: { title: '文章管理', icon: 'ReadOutlined' }
-                    },
-                    {
-                        path: 'category',
-                        name: 'CategoryList',
-                        component: () => import('@/views/content/category/index.vue'),
-                        meta: { title: '分类管理', icon: 'AppstoreOutlined' }
-                    },
-                    {
-                        path: 'tag',
-                        name: 'TagList',
-                        component: () => import('@/views/content/tag/index.vue'),
-                        meta: { title: '标签管理', icon: 'TagsOutlined' }
-                    },
-                    {
-                        path: 'file',
-                        name: 'FileList',
-                        component: () => import('@/views/content/file/index.vue'),
-                        meta: { title: '文件管理', icon: 'FolderOutlined' }
-                    }
-                ]
+                path: 'love-card',
+                name: 'LoveCard',
+                component: () => import('@/views/love-card/index.vue'),
+                meta: { title: '恋爱卡片', icon: 'HeartOutlined' }
+            },
+            // 酒馆管理
+            {
+                path: 'cocktail',
+                name: 'Cocktail',
+                component: () => import('@/views/cocktail/index.vue'),
+                meta: { title: '酒馆管理', icon: 'CoffeeOutlined' }
             },
             // 系统设置
             {
@@ -105,6 +86,12 @@ export const asyncRoutes: RouteRecordRaw[] = [
                         name: 'ConfigList',
                         component: () => import('@/views/system/config/index.vue'),
                         meta: { title: '系统配置', icon: 'ToolOutlined' }
+                    },
+                    {
+                        path: 'ai-config',
+                        name: 'AIConfig',
+                        component: () => import('@/views/system/ai-config/index.vue'),
+                        meta: { title: 'AI API配置', icon: 'RobotOutlined' }
                     },
                     {
                         path: 'dict',
