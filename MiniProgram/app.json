@@ -1,6 +1,8 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/article/list",
+    "pages/article/detail",
     "pages/login/login",
     "pages/me/me"
   ],

@@ -26,28 +26,28 @@
     <!-- 功能入口 -->
     <view class="feature-grid">
       <view class="feature-item">
-        <view class="feature-icon" style="background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);">
+        <view class="feature-icon icon-match">
           <text>💝</text>
         </view>
         <text class="feature-name">匹配</text>
       </view>
       
       <view class="feature-item">
-        <view class="feature-icon" style="background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);">
+        <view class="feature-icon icon-message">
           <text>💬</text>
         </view>
         <text class="feature-name">消息</text>
       </view>
       
       <view class="feature-item">
-        <view class="feature-icon" style="background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);">
+        <view class="feature-icon icon-activity">
           <text>🎯</text>
         </view>
         <text class="feature-name">活动</text>
       </view>
       
-      <view class="feature-item">
-        <view class="feature-icon" style="background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);">
+      <view class="feature-item" bindtap="goArticleList">
+        <view class="feature-icon icon-discovery">
           <text>🌟</text>
         </view>
         <text class="feature-name">发现</text>
@@ -59,11 +59,41 @@
   <view class="recommend-section">
     <view class="section-header">
       <text class="section-title">为你推荐</text>
-      <text class="section-more">查看更多 ›</text>
+      <text class="section-more" bindtap="goArticleList">查看更多 ›</text>
     </view>
     
     <view class="recommend-list">
-      <view class="recommend-card">
+      <!-- 加载中 -->
+      <view class="recommend-card loading-card" wx:if="{{recommendLoading}}">
+        <text class="recommend-text">加载中...</text>
+      </view>
+      
+      <!-- 推荐文章 -->
+      <view 
+        class="recommend-card article-item"
+        wx:for="{{recommendArticles}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onArticleTap"
+      >
+        <image 
+          class="article-thumb" 
+          src="{{item.cover}}" 
+          mode="aspectFill"
+          wx:if="{{item.cover}}"
+        />
+        <view class="article-info">
+          <text class="article-title">{{item.title}}</text>
+          <text class="article-summary">{{item.summary}}</text>
+          <view class="article-meta">
+            <text class="category">{{item.categoryName}}</text>
+            <text class="views">👁 {{item.viewCount || 0}}</text>
+          </view>
+        </view>
+      </view>
+      
+      <!-- 空状态 -->
+      <view class="recommend-card" wx:if="{{!recommendLoading && recommendArticles.length === 0}}">
         <view class="recommend-placeholder">
           <text>🌸</text>
         </view>

@@ -48,5 +48,5 @@ knife4j:
 # 微信小程序配置
 wechat:
   miniprogram:
-    appId: ${MP_APP_ID:your-app-id}
-    appSecret: ${MP_APP_SECRET:your-app-secret}
+    appId: wx16816174d1f6bb3e
+    appSecret: ca13487c621fed06d494fcb6a6e2bdb7

@@ -1,0 +1,6 @@
+{
+    "usingComponents": {},
+    "navigationBarTitleText": "发现",
+    "navigationStyle": "custom",
+    "enablePullDownRefresh": true
+}

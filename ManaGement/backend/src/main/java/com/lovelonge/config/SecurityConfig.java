@@ -40,6 +40,7 @@ public class SecurityConfig {
             "/api/auth/debug",
             "/api/auth/debug/**",
             "/api/mp/auth/login",
+            "/api/mp/content/**", // 小程序公开内容接口
             "/doc.html",
             "/webjars/**",
             "/v3/api-docs/**",
