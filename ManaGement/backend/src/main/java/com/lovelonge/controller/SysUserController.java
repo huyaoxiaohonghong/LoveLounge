@@ -29,7 +29,7 @@ public class SysUserController {
 
     @Operation(summary = "用户列表")
     @GetMapping
-    @PreAuthorize("hasAuthority('system:user:list')")
+    @PreAuthorize("@ss.hasPermission('system:user:list')")
     public Result<PageResult<SysUser>> list(
             @RequestParam(defaultValue = "1") Integer current,
             @RequestParam(defaultValue = "10") Integer size,
@@ -42,7 +42,7 @@ public class SysUserController {
 
     @Operation(summary = "用户详情")
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:user:query')")
+    @PreAuthorize("@ss.hasPermission('system:user:query')")
     public Result<SysUser> getById(@PathVariable Long id) {
         SysUser user = userService.getById(id);
         if (user != null) {
@@ -53,7 +53,7 @@ public class SysUserController {
 
     @Operation(summary = "创建用户")
     @PostMapping
-    @PreAuthorize("hasAuthority('system:user:add')")
+    @PreAuthorize("@ss.hasPermission('system:user:add')")
     public Result<Void> create(@Valid @RequestBody SysUserDTO dto) {
         userService.createUser(dto);
         return Result.success();
@@ -61,7 +61,7 @@ public class SysUserController {
 
     @Operation(summary = "更新用户")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:user:edit')")
+    @PreAuthorize("@ss.hasPermission('system:user:edit')")
     public Result<Void> update(@PathVariable Long id, @Valid @RequestBody SysUserDTO dto) {
         dto.setId(id);
         userService.updateUser(dto);
@@ -70,7 +70,7 @@ public class SysUserController {
 
     @Operation(summary = "删除用户")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:user:delete')")
+    @PreAuthorize("@ss.hasPermission('system:user:delete')")
     public Result<Void> delete(@PathVariable Long id) {
         userService.deleteUser(id);
         return Result.success();
@@ -78,7 +78,7 @@ public class SysUserController {
 
     @Operation(summary = "批量删除用户")
     @DeleteMapping("/batch")
-    @PreAuthorize("hasAuthority('system:user:delete')")
+    @PreAuthorize("@ss.hasPermission('system:user:delete')")
     public Result<Void> batchDelete(@RequestBody Map<String, List<Long>> params) {
         List<Long> ids = params.get("ids");
         if (ids != null && !ids.isEmpty()) {
@@ -89,7 +89,7 @@ public class SysUserController {
 
     @Operation(summary = "修改用户状态")
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('system:user:edit')")
+    @PreAuthorize("@ss.hasPermission('system:user:edit')")
     public Result<Void> updateStatus(@PathVariable Long id, @RequestBody Map<String, Integer> params) {
         Integer status = params.get("status");
         userService.updateUserStatus(id, status);
@@ -98,7 +98,7 @@ public class SysUserController {
 
     @Operation(summary = "重置密码")
     @PutMapping("/{id}/password")
-    @PreAuthorize("hasAuthority('system:user:resetPwd')")
+    @PreAuthorize("@ss.hasPermission('system:user:resetPwd')")
     public Result<Void> resetPassword(@PathVariable Long id, @RequestBody Map<String, String> params) {
         String password = params.get("password");
         userService.resetPassword(id, password);
@@ -107,14 +107,14 @@ public class SysUserController {
 
     @Operation(summary = "获取用户角色")
     @GetMapping("/{id}/roles")
-    @PreAuthorize("hasAuthority('system:user:query')")
+    @PreAuthorize("@ss.hasPermission('system:user:query')")
     public Result<List<SysRole>> getUserRoles(@PathVariable Long id) {
         return Result.success(userService.getUserRoles(id));
     }
 
     @Operation(summary = "分配用户角色")
     @PutMapping("/{id}/roles")
-    @PreAuthorize("hasAuthority('system:user:edit')")
+    @PreAuthorize("@ss.hasPermission('system:user:edit')")
     public Result<Void> assignRoles(@PathVariable Long id, @RequestBody Map<String, List<Long>> params) {
         List<Long> roleIds = params.get("roleIds");
         userService.assignUserRoles(id, roleIds);

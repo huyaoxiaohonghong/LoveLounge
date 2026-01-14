@@ -15,20 +15,30 @@ import java.time.LocalDateTime;
 public class MpUser {
 
     /**
-     * 主键ID
+     * 主键ID（内部使用）
      */
     @TableId(type = IdType.AUTO)
     private Long id;
 
     /**
-     * 微信 openId
+     * 区块链风格唯一ID（对外展示）
      */
-    private String openId;
+    private String uniqueId;
 
     /**
-     * 微信 unionId
+     * 用户名
      */
-    private String unionId;
+    private String username;
+
+    /**
+     * 密码（BCrypt加密）
+     */
+    private String password;
+
+    /**
+     * 邮箱（可选）
+     */
+    private String email;
 
     /**
      * 用户昵称
@@ -39,11 +49,6 @@ public class MpUser {
      * 用户头像
      */
     private String avatar;
-
-    /**
-     * 手机号
-     */
-    private String phone;
 
     /**
      * 性别 0-未知 1-男 2-女

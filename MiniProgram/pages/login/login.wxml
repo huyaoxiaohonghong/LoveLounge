@@ -9,6 +9,38 @@
     <text class="app-slogan">遇见美好，从这里开始</text>
   </view>
   
+  <!-- 登录表单区域 -->
+  <view class="form-section">
+    <!-- 用户名 -->
+    <view class="form-item">
+      <text class="form-icon">👤</text>
+      <input 
+        class="form-input"
+        type="text"
+        placeholder="用户名"
+        value="{{username}}"
+        bindinput="onUsernameInput"
+        maxlength="20"
+      />
+    </view>
+
+    <!-- 密码 -->
+    <view class="form-item">
+      <text class="form-icon">🔒</text>
+      <input 
+        class="form-input"
+        type="{{showPassword ? 'text' : 'password'}}"
+        placeholder="密码"
+        value="{{password}}"
+        bindinput="onPasswordInput"
+        maxlength="20"
+      />
+      <text class="toggle-password" bindtap="togglePassword">
+        {{showPassword ? '🙈' : '👁'}}
+      </text>
+    </view>
+  </view>
+
   <!-- 登录按钮区域 -->
   <view class="login-section">
     <button 
@@ -16,9 +48,14 @@
       bindtap="handleLogin"
       disabled="{{loading}}"
     >
-      <text class="btn-icon" wx:if="{{!loading}}">🔐</text>
-      <text class="btn-text">{{loading ? '登录中...' : '微信一键登录'}}</text>
+      <text class="btn-text">{{loading ? '登录中...' : '登 录'}}</text>
     </button>
+    
+    <!-- 注册入口 -->
+    <view class="register-hint">
+      <text class="hint-text">没有账号？</text>
+      <text class="register-link" bindtap="goRegister">立即注册</text>
+    </view>
     
     <view class="agreement">
       <text class="agreement-text">登录即代表同意</text>

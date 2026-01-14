@@ -33,12 +33,12 @@ public class MpUserServiceImpl implements MpUserService {
 
         LambdaQueryWrapper<MpUser> wrapper = new LambdaQueryWrapper<>();
 
-        // 关键词搜索（昵称或手机号）
+        // 关键词搜索（昵称或用户名）
         if (StrUtil.isNotBlank(keyword)) {
             wrapper.and(w -> w
                     .like(MpUser::getNickname, keyword)
                     .or()
-                    .like(MpUser::getPhone, keyword));
+                    .like(MpUser::getUsername, keyword));
         }
 
         // 状态筛选

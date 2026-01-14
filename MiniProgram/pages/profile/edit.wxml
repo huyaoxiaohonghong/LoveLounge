@@ -1,0 +1,105 @@
+<!--pages/profile/edit.wxml-->
+<view class="profile-container">
+  <!-- 自定义导航栏 -->
+  <view class="custom-navbar">
+    <view class="navbar-left" bindtap="goBack">
+      <text class="back-icon">‹</text>
+    </view>
+    <text class="navbar-title">编辑资料</text>
+    <view class="navbar-right"></view>
+  </view>
+
+  <!-- 头像区域 -->
+  <view class="avatar-section">
+    <view class="avatar-wrapper" bindtap="chooseAvatar">
+      <image 
+        class="avatar-image" 
+        src="{{userInfo.avatar || '/images/default-avatar.png'}}"
+        mode="aspectFill"
+      />
+      <view class="avatar-overlay" wx:if="{{!avatarUploading}}">
+        <text class="camera-icon">📷</text>
+      </view>
+      <view class="avatar-loading" wx:if="{{avatarUploading}}">
+        <text>上传中...</text>
+      </view>
+    </view>
+    <text class="avatar-hint">点击更换头像</text>
+  </view>
+
+  <!-- 表单区域 -->
+  <view class="form-section">
+    <!-- 昵称 -->
+    <view class="form-item">
+      <text class="form-label">昵称</text>
+      <view class="form-input-wrapper">
+        <input 
+          class="form-input"
+          type="text"
+          placeholder="请输入昵称"
+          value="{{userInfo.nickname}}"
+          bindinput="onNicknameInput"
+          maxlength="20"
+        />
+      </view>
+    </view>
+
+    <!-- 性别 -->
+    <view class="form-item">
+      <text class="form-label">性别</text>
+      <picker 
+        class="form-picker"
+        mode="selector"
+        range="{{genderOptions}}"
+        value="{{genderIndex}}"
+        bindchange="onGenderChange"
+      >
+        <view class="picker-content">
+          <text class="picker-value">{{genderOptions[genderIndex]}}</text>
+          <text class="picker-arrow">›</text>
+        </view>
+      </picker>
+    </view>
+
+    <!-- 邮箱（可选） -->
+    <view class="form-item">
+      <text class="form-label">邮箱</text>
+      <view class="form-input-wrapper">
+        <input 
+          class="form-input"
+          type="text"
+          placeholder="请输入邮箱（可选）"
+          value="{{userInfo.email}}"
+          bindinput="onEmailInput"
+        />
+      </view>
+    </view>
+
+    <!-- 用户名（只读） -->
+    <view class="form-item">
+      <text class="form-label">用户名</text>
+      <view class="form-value-wrapper">
+        <text class="form-value readonly">{{userInfo.username || '-'}}</text>
+      </view>
+    </view>
+
+    <!-- 唯一ID（只读） -->
+    <view class="form-item">
+      <text class="form-label">ID</text>
+      <view class="form-value-wrapper">
+        <text class="form-value readonly unique-id">{{userInfo.uniqueId || '-'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 保存按钮 -->
+  <view class="save-section">
+    <button 
+      class="save-btn {{loading ? 'loading' : ''}}"
+      bindtap="saveProfile"
+      disabled="{{loading}}"
+    >
+      {{loading ? '保存中...' : '保存'}}
+    </button>
+  </view>
+</view>

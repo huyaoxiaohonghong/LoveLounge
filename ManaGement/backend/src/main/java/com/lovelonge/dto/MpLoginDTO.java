@@ -10,8 +10,14 @@ import lombok.Data;
 public class MpLoginDTO {
 
     /**
-     * 微信 wx.login() 返回的 code
+     * 用户名
      */
-    @NotBlank(message = "code不能为空")
-    private String code;
+    @NotBlank(message = "用户名不能为空")
+    private String username;
+
+    /**
+     * 密码
+     */
+    @NotBlank(message = "密码不能为空")
+    private String password;
 }

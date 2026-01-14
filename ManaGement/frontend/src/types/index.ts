@@ -85,6 +85,7 @@ export interface CmsArticle {
     content: string
     cover: string
     categoryId: number
+    categoryName?: string
     authorId: number
     viewCount: number
     status: number

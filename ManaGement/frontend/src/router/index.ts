@@ -30,8 +30,8 @@ export const asyncRoutes: RouteRecordRaw[] = [
             {
                 path: 'dashboard',
                 name: 'Dashboard',
-                component: () => import('@/views/dashboard/index.vue'),
-                meta: { title: '仪表盘', icon: 'DashboardOutlined' }
+                component: () => import('@/views/dashboard/Galaxy.vue'),
+                meta: { title: '文章星系', icon: 'GlobalOutlined' }
             },
             // 用户管理
             {

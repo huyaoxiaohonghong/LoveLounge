@@ -23,7 +23,7 @@ public class MpUserManageController {
 
     @Operation(summary = "小程序用户列表")
     @GetMapping
-    @PreAuthorize("hasAuthority('mp:user:list')")
+    @PreAuthorize("@ss.hasPermission('mp:user:list')")
     public Result<PageResult<MpUserVO>> list(
             @RequestParam(defaultValue = "1") Integer current,
             @RequestParam(defaultValue = "10") Integer size,
@@ -34,14 +34,14 @@ public class MpUserManageController {
 
     @Operation(summary = "获取用户详情")
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('mp:user:query')")
+    @PreAuthorize("@ss.hasPermission('mp:user:query')")
     public Result<MpUserVO> getById(@PathVariable Long id) {
         return Result.success(mpUserService.getDetailById(id));
     }
 
     @Operation(summary = "禁用/启用用户")
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('mp:user:edit')")
+    @PreAuthorize("@ss.hasPermission('mp:user:edit')")
     public Result<Void> updateStatus(
             @PathVariable Long id,
             @RequestParam Integer status) {
@@ -51,7 +51,7 @@ public class MpUserManageController {
 
     @Operation(summary = "删除用户")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('mp:user:delete')")
+    @PreAuthorize("@ss.hasPermission('mp:user:delete')")
     public Result<Void> delete(@PathVariable Long id) {
         mpUserService.deleteUser(id);
         return Result.success();

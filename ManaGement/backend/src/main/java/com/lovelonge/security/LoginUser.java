@@ -76,6 +76,24 @@ public class LoginUser implements UserDetails {
                 .collect(Collectors.toSet());
     }
 
+    /**
+     * 检查是否拥有指定权限（支持通配符）
+     * 
+     * @param permission 权限标识
+     * @return 是否拥有权限
+     */
+    public boolean hasPermission(String permission) {
+        if (permissions == null || permissions.isEmpty()) {
+            return false;
+        }
+        // 检查是否有通配符权限（管理员）
+        if (permissions.contains("*:*:*")) {
+            return true;
+        }
+        // 精确匹配
+        return permissions.contains(permission);
+    }
+
     @Override
     public boolean isAccountNonExpired() {
         return true;

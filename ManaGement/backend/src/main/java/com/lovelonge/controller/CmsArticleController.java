@@ -25,7 +25,7 @@ public class CmsArticleController {
 
     @Operation(summary = "文章列表")
     @GetMapping
-    @PreAuthorize("hasAuthority('content:article:list')")
+    @PreAuthorize("@ss.hasPermission('content:article:list')")
     public Result<PageResult<CmsArticle>> list(
             @RequestParam(defaultValue = "1") Integer current,
             @RequestParam(defaultValue = "10") Integer size,
@@ -37,14 +37,14 @@ public class CmsArticleController {
 
     @Operation(summary = "文章详情")
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('content:article:query')")
+    @PreAuthorize("@ss.hasPermission('content:article:query')")
     public Result<CmsArticle> getById(@PathVariable Long id) {
         return Result.success(articleService.getById(id));
     }
 
     @Operation(summary = "创建文章")
     @PostMapping
-    @PreAuthorize("hasAuthority('content:article:add')")
+    @PreAuthorize("@ss.hasPermission('content:article:add')")
     public Result<Void> create(@Valid @RequestBody CmsArticleDTO dto) {
         articleService.createArticle(dto);
         return Result.success();
@@ -52,7 +52,7 @@ public class CmsArticleController {
 
     @Operation(summary = "更新文章")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('content:article:edit')")
+    @PreAuthorize("@ss.hasPermission('content:article:edit')")
     public Result<Void> update(@PathVariable Long id, @Valid @RequestBody CmsArticleDTO dto) {
         dto.setId(id);
         articleService.updateArticle(dto);
@@ -61,7 +61,7 @@ public class CmsArticleController {
 
     @Operation(summary = "删除文章")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('content:article:delete')")
+    @PreAuthorize("@ss.hasPermission('content:article:delete')")
     public Result<Void> delete(@PathVariable Long id) {
         articleService.deleteArticle(id);
         return Result.success();
@@ -69,7 +69,7 @@ public class CmsArticleController {
 
     @Operation(summary = "发布文章")
     @PutMapping("/{id}/publish")
-    @PreAuthorize("hasAuthority('content:article:edit')")
+    @PreAuthorize("@ss.hasPermission('content:article:edit')")
     public Result<Void> publish(@PathVariable Long id) {
         articleService.publishArticle(id);
         return Result.success();

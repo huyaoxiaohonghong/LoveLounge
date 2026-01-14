@@ -3,7 +3,9 @@
     "pages/index/index",
     "pages/article/list",
     "pages/article/detail",
+    "pages/profile/edit",
     "pages/login/login",
+    "pages/register/register",
     "pages/me/me"
   ],
   "window": {

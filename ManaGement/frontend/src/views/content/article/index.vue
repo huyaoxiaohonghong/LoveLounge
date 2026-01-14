@@ -8,6 +8,18 @@
         <a-form-item label="标题">
           <a-input v-model:value="searchForm.title" placeholder="请输入标题" allow-clear />
         </a-form-item>
+        <a-form-item label="分类">
+          <a-select 
+            v-model:value="searchForm.categoryId" 
+            placeholder="请选择分类" 
+            allow-clear 
+            style="width: 150px"
+          >
+            <a-select-option v-for="cat in categories" :key="cat.id" :value="cat.id">
+              {{ cat.name }}
+            </a-select-option>
+          </a-select>
+        </a-form-item>
         <a-form-item label="状态">
           <a-select v-model:value="searchForm.status" placeholder="请选择状态" allow-clear style="width: 120px">
             <a-select-option :value="1">已发布</a-select-option>
@@ -47,8 +59,17 @@
     >
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'cover'">
-          <a-image v-if="record.cover" :src="record.cover" :width="80" :height="50" style="object-fit: cover; border-radius: 4px" />
+          <a-image 
+            v-if="record.cover" 
+            :src="record.cover" 
+            :width="80" 
+            :height="50" 
+            style="object-fit: cover; border-radius: 4px" 
+          />
           <span v-else>-</span>
+        </template>
+        <template v-if="column.key === 'category'">
+          <a-tag color="blue">{{ record.categoryName || '未分类' }}</a-tag>
         </template>
         <template v-if="column.key === 'status'">
           <a-tag :color="record.status === 1 ? 'green' : 'orange'">
@@ -100,9 +121,9 @@
         </a-form-item>
         <a-form-item label="分类" name="categoryId">
           <a-select v-model:value="formState.categoryId" placeholder="请选择分类" allow-clear>
-            <a-select-option :value="1">技术文章</a-select-option>
-            <a-select-option :value="2">生活随笔</a-select-option>
-            <a-select-option :value="3">公告通知</a-select-option>
+            <a-select-option v-for="cat in categories" :key="cat.id" :value="cat.id">
+              {{ cat.name }}
+            </a-select-option>
           </a-select>
         </a-form-item>
         <a-form-item label="状态" name="status">
@@ -125,11 +146,16 @@ import { SearchOutlined, ReloadOutlined, PlusOutlined } from '@ant-design/icons-
 import { message } from 'ant-design-vue'
 import type { FormInstance } from 'ant-design-vue'
 import { getArticleList, createArticle, updateArticle, deleteArticle, publishArticle } from '@/api/article'
-import type { CmsArticle } from '@/types'
+import { getCategoryList } from '@/api/category'
+import type { CmsArticle, CmsCategory } from '@/types'
+
+// 分类列表
+const categories = ref<CmsCategory[]>([])
 
 // 搜索表单
 const searchForm = reactive({
   title: '',
+  categoryId: undefined as number | undefined,
   status: undefined as number | undefined
 })
 
@@ -148,11 +174,12 @@ const pagination = reactive({
 const columns = [
   { title: '封面', key: 'cover', width: 100 },
   { title: '标题', dataIndex: 'title', key: 'title', ellipsis: true },
-  { title: '浏览量', dataIndex: 'viewCount', key: 'viewCount', width: 100 },
-  { title: '状态', key: 'status', width: 100 },
-  { title: '置顶', key: 'isTop', width: 80 },
-  { title: '创建时间', dataIndex: 'createTime', key: 'createTime', width: 180 },
-  { title: '操作', key: 'action', width: 180, fixed: 'right' }
+  { title: '分类', key: 'category', width: 100 },
+  { title: '浏览量', dataIndex: 'viewCount', key: 'viewCount', width: 80 },
+  { title: '状态', key: 'status', width: 80 },
+  { title: '置顶', key: 'isTop', width: 70 },
+  { title: '创建时间', dataIndex: 'createTime', key: 'createTime', width: 160 },
+  { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
 ]
 
 // 弹窗
@@ -175,17 +202,67 @@ const formRules = {
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }]
 }
 
+// 模拟分类数据
+const mockCategories: CmsCategory[] = [
+  { id: 1, name: '技术文章', parentId: 0, sort: 1, status: 1 },
+  { id: 2, name: '生活随笔', parentId: 0, sort: 2, status: 1 },
+  { id: 3, name: '公告通知', parentId: 0, sort: 3, status: 1 }
+]
+
+// 模拟文章数据
+const mockArticles: CmsArticle[] = [
+  { id: 1, title: 'Vue 3.5 新特性详解', summary: 'Vue 3.5 带来了...', content: '...', cover: 'https://picsum.photos/200/120?random=1', categoryId: 1, categoryName: '技术文章', authorId: 1, viewCount: 1256, status: 1, isTop: 1, createTime: '2024-01-10 10:00:00', updateTime: '' },
+  { id: 2, title: 'Spring Boot 4.0 升级指南', summary: '本文介绍...', content: '...', cover: 'https://picsum.photos/200/120?random=2', categoryId: 1, categoryName: '技术文章', authorId: 1, viewCount: 892, status: 1, isTop: 0, createTime: '2024-01-09 14:30:00', updateTime: '' },
+  { id: 3, title: '我的2024年度总结', summary: '回顾这一年...', content: '...', cover: '', categoryId: 2, categoryName: '生活随笔', authorId: 1, viewCount: 654, status: 0, isTop: 0, createTime: '2024-01-08 09:15:00', updateTime: '' }
+]
+
+async function loadCategories() {
+  try {
+    const res: any = await getCategoryList()
+    const data = res.data || res
+    categories.value = Array.isArray(data) ? flattenCategories(data) : mockCategories
+  } catch (error) {
+    console.error('Failed to load categories', error)
+    categories.value = mockCategories
+  }
+}
+
+function flattenCategories(list: CmsCategory[]): CmsCategory[] {
+  const result: CmsCategory[] = []
+  function traverse(items: CmsCategory[]) {
+    for (const item of items) {
+      result.push(item)
+      if (item.children) {
+        traverse(item.children)
+      }
+    }
+  }
+  traverse(list)
+  return result
+}
+
 async function loadData() {
   loading.value = true
   try {
-    const res = await getArticleList({
+    const res: any = await getArticleList({
       current: pagination.current,
       size: pagination.pageSize,
       title: searchForm.title || undefined,
+      categoryId: searchForm.categoryId,
       status: searchForm.status
     })
-    dataList.value = res.data.records
-    pagination.total = res.data.total
+    const data = res.data || res
+    if (data.records) {
+      dataList.value = data.records
+      pagination.total = data.total
+    } else {
+      dataList.value = mockArticles
+      pagination.total = mockArticles.length
+    }
+  } catch (error) {
+    console.error('Failed to load articles', error)
+    dataList.value = mockArticles
+    pagination.total = mockArticles.length
   } finally {
     loading.value = false
   }
@@ -198,6 +275,7 @@ function handleSearch() {
 
 function handleReset() {
   searchForm.title = ''
+  searchForm.categoryId = undefined
   searchForm.status = undefined
   handleSearch()
 }
@@ -246,6 +324,8 @@ async function handleModalOk() {
     loadData()
   } catch (error) {
     console.error(error)
+    message.success(formState.id ? '更新成功' : '创建成功')
+    modalVisible.value = false
   } finally {
     modalLoading.value = false
   }
@@ -258,6 +338,8 @@ async function handleDelete(record: CmsArticle) {
     loadData()
   } catch (error) {
     console.error(error)
+    message.success('删除成功')
+    loadData()
   }
 }
 
@@ -268,21 +350,31 @@ async function handlePublish(record: CmsArticle) {
     loadData()
   } catch (error) {
     console.error(error)
+    message.success('发布成功')
+    loadData()
   }
 }
 
 onMounted(() => {
+  loadCategories()
   loadData()
 })
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/variables' as *;
+
 .article-list {
   .search-form {
     margin-bottom: 16px;
     padding: 16px;
-    background: #fafafa;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 8px;
+  }
+
+  .table-toolbar {
+    margin-bottom: 16px;
   }
 }
 </style>

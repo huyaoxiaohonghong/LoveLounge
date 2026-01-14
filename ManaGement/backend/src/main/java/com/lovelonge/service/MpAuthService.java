@@ -1,6 +1,7 @@
 package com.lovelonge.service;
 
 import com.lovelonge.dto.MpLoginDTO;
+import com.lovelonge.dto.MpRegisterDTO;
 import com.lovelonge.vo.MpUserVO;
 
 import java.util.Map;
@@ -11,7 +12,15 @@ import java.util.Map;
 public interface MpAuthService {
 
     /**
-     * 小程序登录
+     * 用户注册
+     *
+     * @param dto 注册信息
+     * @return token 和用户信息
+     */
+    Map<String, Object> register(MpRegisterDTO dto);
+
+    /**
+     * 用户登录
      *
      * @param dto 登录信息
      * @return token 和用户信息

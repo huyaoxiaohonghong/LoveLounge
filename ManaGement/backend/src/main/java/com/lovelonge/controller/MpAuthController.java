@@ -2,6 +2,7 @@ package com.lovelonge.controller;
 
 import com.lovelonge.common.Result;
 import com.lovelonge.dto.MpLoginDTO;
+import com.lovelonge.dto.MpRegisterDTO;
 import com.lovelonge.service.MpAuthService;
 import com.lovelonge.vo.MpUserVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,7 +25,14 @@ public class MpAuthController {
 
     private final MpAuthService mpAuthService;
 
-    @Operation(summary = "小程序登录")
+    @Operation(summary = "用户注册")
+    @PostMapping("/register")
+    public Result<Map<String, Object>> register(@Valid @RequestBody MpRegisterDTO dto) {
+        Map<String, Object> result = mpAuthService.register(dto);
+        return Result.success(result);
+    }
+
+    @Operation(summary = "用户登录")
     @PostMapping("/login")
     public Result<Map<String, Object>> login(@Valid @RequestBody MpLoginDTO dto) {
         Map<String, Object> result = mpAuthService.login(dto);

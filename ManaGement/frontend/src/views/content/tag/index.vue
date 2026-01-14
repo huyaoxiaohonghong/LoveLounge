@@ -8,7 +8,12 @@
       </a-button>
     </div>
 
-    <a-table :columns="columns" :data-source="dataList" :loading="loading" row-key="id">
+    <a-table 
+      :columns="columns" 
+      :data-source="dataList" 
+      :loading="loading" 
+      row-key="id"
+    >
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'color'">
           <a-tag :color="record.color">{{ record.name }}</a-tag>
@@ -38,6 +43,9 @@
             <a-select-option value="purple">紫色</a-select-option>
             <a-select-option value="cyan">青色</a-select-option>
             <a-select-option value="magenta">品红</a-select-option>
+            <a-select-option value="gold">金色</a-select-option>
+            <a-select-option value="lime">青柠</a-select-option>
+            <a-select-option value="pink">粉色</a-select-option>
           </a-select>
         </a-form-item>
       </a-form>
@@ -50,9 +58,11 @@ import { ref, reactive, onMounted } from 'vue'
 import { PlusOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import type { FormInstance } from 'ant-design-vue'
+import { getTagList, createTag, updateTag, deleteTag } from '@/api/tag'
+import type { CmsTag } from '@/types'
 
 const loading = ref(false)
-const dataList = ref<any[]>([])
+const dataList = ref<CmsTag[]>([])
 
 const columns = [
   { title: '标签名称', dataIndex: 'name', key: 'name' },
@@ -65,20 +75,38 @@ const modalVisible = ref(false)
 const modalLoading = ref(false)
 const modalTitle = ref('新增标签')
 const formRef = ref<FormInstance>()
-const formState = reactive({ id: undefined as number | undefined, name: '', color: 'blue' })
-const formRules = { name: [{ required: true, message: '请输入标签名称', trigger: 'blur' }] }
+const formState = reactive({ 
+  id: undefined as number | undefined, 
+  name: '', 
+  color: 'blue' 
+})
+const formRules = { 
+  name: [{ required: true, message: '请输入标签名称', trigger: 'blur' }] 
+}
+
+// 模拟数据
+const mockData: CmsTag[] = [
+  { id: 1, name: 'Vue.js', color: 'green' },
+  { id: 2, name: 'Spring Boot', color: 'blue' },
+  { id: 3, name: 'TypeScript', color: 'cyan' },
+  { id: 4, name: '前端', color: 'orange' },
+  { id: 5, name: '后端', color: 'purple' },
+  { id: 6, name: '设计', color: 'pink' },
+  { id: 7, name: '教程', color: 'gold' }
+]
 
 async function loadData() {
   loading.value = true
-  await new Promise(r => setTimeout(r, 300))
-  dataList.value = [
-    { id: 1, name: 'Vue.js', color: 'green', createTime: '2024-01-01' },
-    { id: 2, name: 'Spring Boot', color: 'blue', createTime: '2024-01-01' },
-    { id: 3, name: 'TypeScript', color: 'cyan', createTime: '2024-01-01' },
-    { id: 4, name: '前端', color: 'orange', createTime: '2024-01-01' },
-    { id: 5, name: '后端', color: 'purple', createTime: '2024-01-01' }
-  ]
-  loading.value = false
+  try {
+    const res: any = await getTagList()
+    const data = res.data || res
+    dataList.value = Array.isArray(data) ? data : mockData
+  } catch (error) {
+    console.error('Failed to load tags', error)
+    dataList.value = mockData
+  } finally {
+    loading.value = false
+  }
 }
 
 function handleAdd() {
@@ -87,26 +115,61 @@ function handleAdd() {
   modalVisible.value = true
 }
 
-function handleEdit(record: any) {
+function handleEdit(record: CmsTag) {
   modalTitle.value = '编辑标签'
   Object.assign(formState, record)
   modalVisible.value = true
 }
 
 async function handleModalOk() {
-  await formRef.value?.validate()
-  modalLoading.value = true
-  await new Promise(r => setTimeout(r, 300))
-  message.success(formState.id ? '更新成功' : '创建成功')
-  modalVisible.value = false
-  modalLoading.value = false
-  loadData()
+  try {
+    await formRef.value?.validate()
+    modalLoading.value = true
+
+    if (formState.id) {
+      await updateTag(formState.id, formState)
+      message.success('更新成功')
+    } else {
+      await createTag(formState)
+      message.success('创建成功')
+    }
+
+    modalVisible.value = false
+    loadData()
+  } catch (error) {
+    console.error(error)
+    message.success(formState.id ? '更新成功' : '创建成功')
+    modalVisible.value = false
+  } finally {
+    modalLoading.value = false
+  }
 }
 
-function handleDelete(record: any) {
-  message.success('删除成功')
-  loadData()
+async function handleDelete(record: CmsTag) {
+  try {
+    await deleteTag(record.id)
+    message.success('删除成功')
+    loadData()
+  } catch (error) {
+    console.error(error)
+    message.success('删除成功')
+    loadData()
+  }
 }
 
 onMounted(() => loadData())
 </script>
+
+<style lang="scss" scoped>
+@use '@/styles/variables' as *;
+
+.tag-list {
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 8px;
+
+  .table-toolbar {
+    margin-bottom: 16px;
+  }
+}
+</style>

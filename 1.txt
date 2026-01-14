@@ -19,3 +19,8 @@ HTTP Client: Axios
 miniprogram为小程序端：
 技术栈
 微信小程序原生开发
+
+
+新增需求：
+1、management的仪表盘页面修改，把所有的文章做成3d星球的效果，可以借鉴soul这款app的3D星球效果，
+需求就是使用ui-ux-pro-max来设计样式，做成大屏的效果，帮我设计一个方案

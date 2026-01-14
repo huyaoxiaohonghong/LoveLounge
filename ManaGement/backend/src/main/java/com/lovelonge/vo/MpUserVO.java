@@ -9,14 +9,19 @@ import lombok.Data;
 public class MpUserVO {
 
     /**
-     * 用户ID
+     * 用户ID（内部）
      */
     private Long id;
 
     /**
-     * openId
+     * 区块链风格唯一ID
      */
-    private String openId;
+    private String uniqueId;
+
+    /**
+     * 用户名
+     */
+    private String username;
 
     /**
      * 昵称
@@ -29,9 +34,9 @@ public class MpUserVO {
     private String avatar;
 
     /**
-     * 手机号
+     * 邮箱
      */
-    private String phone;
+    private String email;
 
     /**
      * 性别

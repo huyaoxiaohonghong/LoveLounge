@@ -106,7 +106,9 @@ Page({
 
         switch (type) {
             case 'profile':
-                wx.showToast({ title: '个人资料', icon: 'none' })
+                wx.navigateTo({
+                    url: '/pages/profile/edit'
+                })
                 break
             case 'settings':
                 wx.showToast({ title: '设置', icon: 'none' })

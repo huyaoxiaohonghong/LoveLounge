@@ -4,47 +4,76 @@ const { setToken, setUserInfo } = require('../../utils/storage')
 
 Page({
     data: {
-        loading: false
+        username: '',
+        password: '',
+        loading: false,
+        showPassword: false
     },
 
     /**
-     * 微信登录
+     * 输入用户名
      */
-    handleLogin() {
-        if (this.data.loading) return
+    onUsernameInput(e) {
+        this.setData({ username: e.detail.value })
+    },
 
-        this.setData({ loading: true })
+    /**
+     * 输入密码
+     */
+    onPasswordInput(e) {
+        this.setData({ password: e.detail.value })
+    },
 
-        // 1. 调用 wx.login 获取 code
-        wx.login({
-            success: (res) => {
-                if (res.code) {
-                    // 2. 将 code 发送到后端换取 token
-                    this.loginToServer(res.code)
-                } else {
-                    this.setData({ loading: false })
-                    wx.showToast({
-                        title: '获取登录凭证失败',
-                        icon: 'none'
-                    })
-                }
-            },
-            fail: () => {
-                this.setData({ loading: false })
-                wx.showToast({
-                    title: '微信登录失败',
-                    icon: 'none'
-                })
-            }
+    /**
+     * 切换密码显示
+     */
+    togglePassword() {
+        this.setData({ showPassword: !this.data.showPassword })
+    },
+
+    /**
+     * 跳转注册页
+     */
+    goRegister() {
+        wx.navigateTo({
+            url: '/pages/register/register'
         })
     },
 
     /**
-     * 调用后端登录接口
+     * 验证表单
      */
-    async loginToServer(code) {
+    validateForm() {
+        const { username, password } = this.data
+
+        if (!username || username.trim() === '') {
+            wx.showToast({ title: '请输入用户名', icon: 'none' })
+            return false
+        }
+
+        if (!password || password.length < 6) {
+            wx.showToast({ title: '请输入密码', icon: 'none' })
+            return false
+        }
+
+        return true
+    },
+
+    /**
+     * 登录
+     */
+    async handleLogin() {
+        if (this.data.loading) return
+        if (!this.validateForm()) return
+
+        const { username, password } = this.data
+        this.setData({ loading: true })
+
         try {
-            const result = await post('/api/mp/auth/login', { code })
+            const result = await post('/api/mp/auth/login', {
+                username,
+                password
+            })
 
             // 存储 token 和用户信息
             setToken(result.token)
@@ -69,6 +98,7 @@ Page({
 
         } catch (err) {
             console.error('登录失败', err)
+            wx.showToast({ title: err.message || '登录失败', icon: 'none' })
         } finally {
             this.setData({ loading: false })
         }
