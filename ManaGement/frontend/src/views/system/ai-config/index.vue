@@ -2,99 +2,166 @@
   <div class="ai-config-page">
     <div class="page-header">
       <h1 class="page-title">🤖 AI API 配置</h1>
-      <p class="page-desc">配置 Gemini 和 Imagen API 密钥用于 AI 图片生成</p>
+      <p class="page-desc">配置 AI 服务端点，测试连接后选择可用模型</p>
     </div>
 
     <a-spin :spinning="loading">
       <div class="config-cards">
-        <!-- Gemini API 配置 -->
+        <!-- 文本生成 API 配置 -->
         <div class="config-card">
           <div class="card-header">
-            <div class="card-icon gemini">✨</div>
+            <div class="card-icon text">✨</div>
             <div class="card-title">
-              <h3>Gemini API</h3>
-              <span class="card-desc">用于生成鸡尾酒图片描述</span>
+              <h3>文本生成 API</h3>
+              <span class="card-desc">用于生成鸡尾酒图片描述（支持 OpenAI / Gemini 兼容接口）</span>
             </div>
-            <a-tag :color="geminiConfig.enabled ? 'success' : 'default'">
-              {{ geminiConfig.enabled ? '已启用' : '未配置' }}
+            <a-tag :color="textConfig.connected ? 'success' : 'default'">
+              {{ textConfig.connected ? '已连接' : '未连接' }}
             </a-tag>
           </div>
           <div class="card-content">
             <a-form layout="vertical">
+              <a-form-item label="API Base URL">
+                <a-input 
+                  v-model:value="textConfig.baseUrl" 
+                  placeholder="例如: https://generativelanguage.googleapis.com/v1beta"
+                >
+                  <template #suffix>
+                    <a-tooltip title="填写 API 的基础地址，不含模型路径">
+                      <QuestionCircleOutlined style="color: rgba(255,255,255,0.5)" />
+                    </a-tooltip>
+                  </template>
+                </a-input>
+              </a-form-item>
               <a-form-item label="API Key">
                 <a-input-password 
-                  v-model:value="geminiConfig.apiKey" 
-                  placeholder="输入 Gemini API Key"
+                  v-model:value="textConfig.apiKey" 
+                  :placeholder="textConfig.baseUrl.includes('45.114.126.30') ? 'CLIProxyAPI 已配置 OAuth，可留空' : '输入 API Key'"
                 />
               </a-form-item>
-              <a-form-item label="模型">
-                <a-select v-model:value="geminiConfig.model">
-                  <a-select-option value="gemini-2.0-flash-exp">Gemini 2.0 Flash (推荐)</a-select-option>
-                  <a-select-option value="gemini-1.5-pro">Gemini 1.5 Pro</a-select-option>
-                  <a-select-option value="gemini-1.5-flash">Gemini 1.5 Flash</a-select-option>
+              <a-form-item>
+                <a-button 
+                  type="primary" 
+                  @click="testTextApi" 
+                  :loading="testing === 'text'"
+                  :disabled="!textConfig.baseUrl"
+                >
+                  🔌 测试连接 & 获取模型
+                </a-button>
+              </a-form-item>
+              
+              <!-- 模型选择 - 连接成功后显示 -->
+              <a-form-item v-if="textModels.length > 0" label="选择模型">
+                <a-select 
+                  v-model:value="textConfig.model" 
+                  placeholder="选择模型"
+                  show-search
+                  :filter-option="filterOption"
+                >
+                  <a-select-option v-for="model in textModels" :key="model.id" :value="model.id">
+                    <div class="model-option">
+                      <span class="model-name">{{ model.name || model.id }}</span>
+                      <span class="model-desc" v-if="model.description">{{ model.description }}</span>
+                    </div>
+                  </a-select-option>
                 </a-select>
               </a-form-item>
-              <a-form-item>
-                <a-space>
-                  <a-button type="primary" @click="saveGeminiConfig" :loading="saving">
-                    保存配置
-                  </a-button>
-                  <a-button @click="testGeminiApi" :loading="testing === 'gemini'">
-                    测试连接
-                  </a-button>
-                </a-space>
+              
+              <a-form-item v-if="textConfig.connected">
+                <a-button type="primary" @click="saveTextConfig" :loading="savingText">
+                  💾 保存配置
+                </a-button>
               </a-form-item>
             </a-form>
           </div>
           <div class="card-footer">
-            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">
-              📖 获取 Gemini API Key
-            </a>
+            <div class="footer-links">
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">
+                📖 Gemini API Key
+              </a>
+              <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">
+                📖 OpenAI API Key
+              </a>
+            </div>
           </div>
         </div>
 
-        <!-- Imagen API 配置 -->
+        <!-- 图片生成 API 配置 -->
         <div class="config-card">
           <div class="card-header">
-            <div class="card-icon imagen">🎨</div>
+            <div class="card-icon image">🎨</div>
             <div class="card-title">
-              <h3>Imagen API</h3>
-              <span class="card-desc">用于生成鸡尾酒图片</span>
+              <h3>图片生成 API</h3>
+              <span class="card-desc">用于生成鸡尾酒图片（支持 DALL-E / Imagen 兼容接口）</span>
             </div>
-            <a-tag :color="imagenConfig.enabled ? 'success' : 'default'">
-              {{ imagenConfig.enabled ? '已启用' : '未配置' }}
+            <a-tag :color="imageConfig.connected ? 'success' : 'default'">
+              {{ imageConfig.connected ? '已连接' : '未连接' }}
             </a-tag>
           </div>
           <div class="card-content">
             <a-form layout="vertical">
+              <a-form-item label="API Base URL">
+                <a-input 
+                  v-model:value="imageConfig.baseUrl" 
+                  placeholder="例如: https://api.openai.com/v1"
+                >
+                  <template #suffix>
+                    <a-tooltip title="填写图片生成 API 的基础地址">
+                      <QuestionCircleOutlined style="color: rgba(255,255,255,0.5)" />
+                    </a-tooltip>
+                  </template>
+                </a-input>
+              </a-form-item>
               <a-form-item label="API Key">
                 <a-input-password 
-                  v-model:value="imagenConfig.apiKey" 
-                  placeholder="输入 Imagen API Key（可选，留空使用占位图）"
+                  v-model:value="imageConfig.apiKey" 
+                  :placeholder="imageConfig.baseUrl.includes('45.114.126.30') ? 'CLIProxyAPI 已配置 OAuth，可留空' : '输入 API Key（可选）'"
                 />
               </a-form-item>
-              <a-form-item label="模型">
-                <a-select v-model:value="imagenConfig.model">
-                  <a-select-option value="imagen-3.0-generate-001">Imagen 3.0 (推荐)</a-select-option>
-                  <a-select-option value="imagen-2.0-generate-001">Imagen 2.0</a-select-option>
+              <a-form-item>
+                <a-button 
+                  type="primary" 
+                  @click="testImageApi" 
+                  :loading="testing === 'image'"
+                  :disabled="!imageConfig.baseUrl"
+                >
+                  🔌 测试连接 & 获取模型
+                </a-button>
+              </a-form-item>
+              
+              <!-- 模型选择 - 连接成功后显示 -->
+              <a-form-item v-if="imageModels.length > 0" label="选择模型">
+                <a-select 
+                  v-model:value="imageConfig.model" 
+                  placeholder="选择模型"
+                  show-search
+                  :filter-option="filterOption"
+                >
+                  <a-select-option v-for="model in imageModels" :key="model.id" :value="model.id">
+                    <div class="model-option">
+                      <span class="model-name">{{ model.name || model.id }}</span>
+                      <span class="model-desc" v-if="model.description">{{ model.description }}</span>
+                    </div>
+                  </a-select-option>
                 </a-select>
               </a-form-item>
-              <a-form-item>
-                <a-space>
-                  <a-button type="primary" @click="saveImagenConfig" :loading="saving">
-                    保存配置
-                  </a-button>
-                  <a-button @click="testImagenApi" :loading="testing === 'imagen'">
-                    测试连接
-                  </a-button>
-                </a-space>
+              
+              <a-form-item v-if="imageConfig.connected">
+                <a-button type="primary" @click="saveImageConfig" :loading="savingImage">
+                  💾 保存配置
+                </a-button>
               </a-form-item>
             </a-form>
           </div>
           <div class="card-footer">
-            <a href="https://cloud.google.com/vertex-ai/generative-ai/docs/image/generate-images" target="_blank" rel="noopener">
-              📖 了解 Imagen API
-            </a>
+            <div class="footer-links">
+              <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">
+                📖 OpenAI API Key
+              </a>
+              <a href="https://cloud.google.com/vertex-ai/generative-ai/docs/image/generate-images" target="_blank" rel="noopener">
+                📖 Imagen API
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -103,11 +170,34 @@
       <div class="usage-info">
         <h3>💡 使用说明</h3>
         <ul>
-          <li><strong>Gemini API</strong>：免费版每分钟 60 次请求，用于生成鸡尾酒的详细描述</li>
-          <li><strong>Imagen API</strong>：需要 Google Cloud 账号，用于根据描述生成图片</li>
-          <li>如果未配置 Imagen API，系统将使用占位图代替</li>
-          <li>API Key 安全存储在服务器端，不会泄露给前端</li>
+          <li><strong>自定义端点</strong>：支持任何 OpenAI 兼容的 API 接口（如 Gemini、Claude、本地模型等）</li>
+          <li><strong>测试连接</strong>：输入 URL 和 Key 后，点击测试连接会自动获取可用的模型列表</li>
+          <li><strong>选择模型</strong>：从返回的模型列表中选择要使用的模型</li>
+          <li><strong>安全存储</strong>：API Key 安全存储在服务器端，前端只显示掩码</li>
         </ul>
+      </div>
+
+      <!-- 预设快捷配置 -->
+      <div class="presets-section">
+        <h3>⚡ 快捷配置</h3>
+        <div class="preset-buttons">
+          <a-button type="primary" @click="applyPreset('cliproxy')">
+            <template #icon><ThunderboltOutlined /></template>
+            🚀 CLIProxyAPI
+          </a-button>
+          <a-button @click="applyPreset('gemini')">
+            <template #icon><ThunderboltOutlined /></template>
+            Google Gemini
+          </a-button>
+          <a-button @click="applyPreset('openai')">
+            <template #icon><ThunderboltOutlined /></template>
+            OpenAI
+          </a-button>
+          <a-button @click="applyPreset('deepseek')">
+            <template #icon><ThunderboltOutlined /></template>
+            DeepSeek
+          </a-button>
+        </div>
       </div>
     </a-spin>
   </div>
@@ -116,38 +206,83 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
+import { QuestionCircleOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
 import { get, post } from '@/utils/request'
 
+interface ModelInfo {
+  id: string
+  name?: string
+  description?: string
+}
+
 const loading = ref(false)
-const saving = ref(false)
+const savingText = ref(false)
+const savingImage = ref(false)
 const testing = ref<string | null>(null)
 
-const geminiConfig = reactive({
+const textConfig = reactive({
+  baseUrl: '',
   apiKey: '',
-  model: 'gemini-2.0-flash-exp',
-  enabled: false
+  model: '',
+  connected: false
 })
 
-const imagenConfig = reactive({
+const imageConfig = reactive({
+  baseUrl: '',
   apiKey: '',
-  model: 'imagen-3.0-generate-001',
-  enabled: false
+  model: '',
+  connected: false
 })
+
+const textModels = ref<ModelInfo[]>([])
+const imageModels = ref<ModelInfo[]>([])
+
+// 预设配置
+const presets: Record<string, { text: { baseUrl: string }, image?: { baseUrl: string } }> = {
+  cliproxy: {
+    text: { baseUrl: 'http://45.114.126.30:8317/v1' },
+    image: { baseUrl: 'http://45.114.126.30:8317/v1' }
+  },
+  gemini: {
+    text: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta' }
+  },
+  openai: {
+    text: { baseUrl: 'https://api.openai.com/v1' },
+    image: { baseUrl: 'https://api.openai.com/v1' }
+  },
+  deepseek: {
+    text: { baseUrl: 'https://api.deepseek.com/v1' }
+  }
+}
+
+const filterOption = (input: string, option: any) => {
+  return option.value.toLowerCase().includes(input.toLowerCase())
+}
 
 const fetchConfigs = async () => {
   loading.value = true
   try {
     const res = await get('/system/ai-config')
     const data = (res as any).data || res
-    if (data.gemini) {
-      geminiConfig.apiKey = data.gemini.apiKey || ''
-      geminiConfig.model = data.gemini.model || 'gemini-2.0-flash-exp'
-      geminiConfig.enabled = !!data.gemini.apiKey
+    
+    if (data.text) {
+      textConfig.baseUrl = data.text.baseUrl || ''
+      textConfig.apiKey = data.text.apiKey || ''
+      textConfig.model = data.text.model || ''
+      textConfig.connected = !!data.text.model
+      if (data.text.models) {
+        textModels.value = data.text.models
+      }
     }
-    if (data.imagen) {
-      imagenConfig.apiKey = data.imagen.apiKey || ''
-      imagenConfig.model = data.imagen.model || 'imagen-3.0-generate-001'
-      imagenConfig.enabled = !!data.imagen.apiKey
+    
+    if (data.image) {
+      imageConfig.baseUrl = data.image.baseUrl || ''
+      imageConfig.apiKey = data.image.apiKey || ''
+      imageConfig.model = data.image.model || ''
+      imageConfig.connected = !!data.image.model
+      if (data.image.models) {
+        imageModels.value = data.image.models
+      }
     }
   } catch (e) {
     console.error('Failed to fetch AI config', e)
@@ -156,77 +291,154 @@ const fetchConfigs = async () => {
   }
 }
 
-const saveGeminiConfig = async () => {
-  saving.value = true
-  try {
-    await post('/system/ai-config/gemini', {
-      apiKey: geminiConfig.apiKey,
-      model: geminiConfig.model
-    })
-    geminiConfig.enabled = !!geminiConfig.apiKey
-    message.success('Gemini 配置已保存')
-  } catch (e) {
-    console.error(e)
-  } finally {
-    saving.value = false
-  }
-}
-
-const saveImagenConfig = async () => {
-  saving.value = true
-  try {
-    await post('/system/ai-config/imagen', {
-      apiKey: imagenConfig.apiKey,
-      model: imagenConfig.model
-    })
-    imagenConfig.enabled = !!imagenConfig.apiKey
-    message.success('Imagen 配置已保存')
-  } catch (e) {
-    console.error(e)
-  } finally {
-    saving.value = false
-  }
-}
-
-const testGeminiApi = async () => {
-  if (!geminiConfig.apiKey) {
-    message.warning('请先输入 API Key')
+const testTextApi = async () => {
+  if (!textConfig.baseUrl || !textConfig.apiKey) {
+    message.warning('请先输入 URL')
     return
   }
-  testing.value = 'gemini'
+  testing.value = 'text'
   try {
-    const res = await post('/system/ai-config/test-gemini')
+    const res = await post('/system/ai-config/test', {
+      type: 'text',
+      baseUrl: textConfig.baseUrl,
+      apiKey: textConfig.apiKey
+    })
     const data = (res as any).data || res
+    
     if (data.success) {
-      message.success('Gemini API 连接成功！')
+      textModels.value = data.models || []
+      textConfig.connected = true
+      // 自动选择第一个模型
+      if (textModels.value.length > 0 && !textConfig.model) {
+        textConfig.model = textModels.value[0].id
+      }
+      // 自动保存配置
+      if (textConfig.model) {
+        await post('/system/ai-config/save', {
+          type: 'text',
+          baseUrl: textConfig.baseUrl,
+          apiKey: textConfig.apiKey,
+          model: textConfig.model
+        })
+      }
+      message.success(`连接成功！已自动保存配置（${textModels.value.length} 个模型）`)
     } else {
+      textConfig.connected = false
+      textModels.value = []
       message.error('连接失败: ' + (data.message || '未知错误'))
     }
   } catch (e: any) {
+    textConfig.connected = false
+    textModels.value = []
     message.error('测试失败: ' + (e.message || '未知错误'))
   } finally {
     testing.value = null
   }
 }
 
-const testImagenApi = async () => {
-  if (!imagenConfig.apiKey) {
-    message.warning('请先输入 API Key')
+const testImageApi = async () => {
+  if (!imageConfig.baseUrl || !imageConfig.apiKey) {
+    message.warning('请先输入 URL')
     return
   }
-  testing.value = 'imagen'
+  testing.value = 'image'
   try {
-    const res = await post('/system/ai-config/test-imagen')
+    const res = await post('/system/ai-config/test', {
+      type: 'image',
+      baseUrl: imageConfig.baseUrl,
+      apiKey: imageConfig.apiKey
+    })
     const data = (res as any).data || res
+    
     if (data.success) {
-      message.success('Imagen API 连接成功！')
+      imageModels.value = data.models || []
+      imageConfig.connected = true
+      // 自动选择第一个模型
+      if (imageModels.value.length > 0 && !imageConfig.model) {
+        imageConfig.model = imageModels.value[0].id
+      }
+      // 自动保存配置
+      if (imageConfig.model) {
+        await post('/system/ai-config/save', {
+          type: 'image',
+          baseUrl: imageConfig.baseUrl,
+          apiKey: imageConfig.apiKey,
+          model: imageConfig.model
+        })
+      }
+      message.success(`连接成功！已自动保存配置（${imageModels.value.length} 个模型）`)
     } else {
+      imageConfig.connected = false
+      imageModels.value = []
       message.error('连接失败: ' + (data.message || '未知错误'))
     }
   } catch (e: any) {
+    imageConfig.connected = false
+    imageModels.value = []
     message.error('测试失败: ' + (e.message || '未知错误'))
   } finally {
     testing.value = null
+  }
+}
+
+const saveTextConfig = async () => {
+  if (!textConfig.model) {
+    message.warning('请先选择模型')
+    return
+  }
+  savingText.value = true
+  try {
+    await post('/system/ai-config/save', {
+      type: 'text',
+      baseUrl: textConfig.baseUrl,
+      apiKey: textConfig.apiKey,
+      model: textConfig.model
+    })
+    message.success('文本生成 API 配置已保存')
+  } catch (e) {
+    console.error(e)
+  } finally {
+    savingText.value = false
+  }
+}
+
+const saveImageConfig = async () => {
+  if (!imageConfig.model) {
+    message.warning('请先选择模型')
+    return
+  }
+  savingImage.value = true
+  try {
+    await post('/system/ai-config/save', {
+      type: 'image',
+      baseUrl: imageConfig.baseUrl,
+      apiKey: imageConfig.apiKey,
+      model: imageConfig.model
+    })
+    message.success('图片生成 API 配置已保存')
+  } catch (e) {
+    console.error(e)
+  } finally {
+    savingImage.value = false
+  }
+}
+
+const applyPreset = (preset: string) => {
+  const config = presets[preset]
+  if (config) {
+    textConfig.baseUrl = config.text.baseUrl
+    textConfig.connected = false
+    textModels.value = []
+    textConfig.model = ''
+    
+    if (config.image) {
+      imageConfig.baseUrl = config.image.baseUrl
+      imageConfig.connected = false
+      imageModels.value = []
+      imageConfig.model = ''
+    }
+    
+    message.info(`已应用 ${preset.toUpperCase()} 预设，请填入 API Key 后测试连接`)
   }
 }
 
@@ -258,7 +470,7 @@ onMounted(() => {
 
 .config-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
   gap: 24px;
   margin-bottom: 32px;
 }
@@ -286,11 +498,11 @@ onMounted(() => {
       justify-content: center;
       font-size: 24px;
 
-      &.gemini {
+      &.text {
         background: linear-gradient(135deg, #667eea, #764ba2);
       }
 
-      &.imagen {
+      &.image {
         background: linear-gradient(135deg, #f093fb, #f5576c);
       }
     }
@@ -321,15 +533,34 @@ onMounted(() => {
     border-top: 1px solid rgba(255, 255, 255, 0.1);
     background: rgba(255, 255, 255, 0.02);
 
-    a {
-      color: rgba(255, 255, 255, 0.6);
-      font-size: 13px;
-      text-decoration: none;
+    .footer-links {
+      display: flex;
+      gap: 24px;
 
-      &:hover {
-        color: #fff;
+      a {
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 13px;
+        text-decoration: none;
+
+        &:hover {
+          color: #fff;
+        }
       }
     }
+  }
+}
+
+.model-option {
+  display: flex;
+  flex-direction: column;
+
+  .model-name {
+    color: #fff;
+  }
+
+  .model-desc {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.5);
   }
 }
 
@@ -338,6 +569,7 @@ onMounted(() => {
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
+  margin-bottom: 24px;
 
   h3 {
     margin: 0 0 16px;
@@ -354,6 +586,25 @@ onMounted(() => {
     strong {
       color: #fff;
     }
+  }
+}
+
+.presets-section {
+  padding: 24px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+
+  h3 {
+    margin: 0 0 16px;
+    font-size: 16px;
+    color: #fff;
+  }
+
+  .preset-buttons {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
   }
 }
 </style>

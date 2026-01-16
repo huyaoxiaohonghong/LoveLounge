@@ -12,6 +12,7 @@ import java.util.Map;
 
 /**
  * AI API 配置控制器
+ * 支持自定义 URL 和 Key，测试连接后获取模型列表
  */
 @Tag(name = "AI配置管理")
 @RestController
@@ -28,33 +29,25 @@ public class AIConfigController {
         return Result.success(aiConfigService.getConfig());
     }
 
-    @Operation(summary = "保存Gemini配置")
-    @PostMapping("/gemini")
+    @Operation(summary = "测试连接并获取模型列表")
+    @PostMapping("/test")
     @PreAuthorize("@ss.hasPermission('system:config:edit')")
-    public Result<Void> saveGeminiConfig(@RequestBody Map<String, String> config) {
-        aiConfigService.saveGeminiConfig(config.get("apiKey"), config.get("model"));
+    public Result<Map<String, Object>> testConnection(@RequestBody Map<String, String> request) {
+        String type = request.get("type");
+        String baseUrl = request.get("baseUrl");
+        String apiKey = request.get("apiKey");
+        return Result.success(aiConfigService.testConnection(type, baseUrl, apiKey));
+    }
+
+    @Operation(summary = "保存配置")
+    @PostMapping("/save")
+    @PreAuthorize("@ss.hasPermission('system:config:edit')")
+    public Result<Void> saveConfig(@RequestBody Map<String, String> request) {
+        String type = request.get("type");
+        String baseUrl = request.get("baseUrl");
+        String apiKey = request.get("apiKey");
+        String model = request.get("model");
+        aiConfigService.saveConfig(type, baseUrl, apiKey, model);
         return Result.success();
-    }
-
-    @Operation(summary = "保存Imagen配置")
-    @PostMapping("/imagen")
-    @PreAuthorize("@ss.hasPermission('system:config:edit')")
-    public Result<Void> saveImagenConfig(@RequestBody Map<String, String> config) {
-        aiConfigService.saveImagenConfig(config.get("apiKey"), config.get("model"));
-        return Result.success();
-    }
-
-    @Operation(summary = "测试Gemini连接")
-    @PostMapping("/test-gemini")
-    @PreAuthorize("@ss.hasPermission('system:config:edit')")
-    public Result<Map<String, Object>> testGemini() {
-        return Result.success(aiConfigService.testGeminiConnection());
-    }
-
-    @Operation(summary = "测试Imagen连接")
-    @PostMapping("/test-imagen")
-    @PreAuthorize("@ss.hasPermission('system:config:edit')")
-    public Result<Map<String, Object>> testImagen() {
-        return Result.success(aiConfigService.testImagenConnection());
     }
 }

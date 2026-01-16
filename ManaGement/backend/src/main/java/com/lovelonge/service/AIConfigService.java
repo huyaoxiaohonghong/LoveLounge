@@ -1,35 +1,34 @@
 package com.lovelonge.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.lovelonge.entity.AIConfig;
+import com.lovelonge.entity.AIGenerationLog;
+import com.lovelonge.mapper.AIConfigMapper;
+import com.lovelonge.mapper.AIGenerationLogMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.*;
 
 /**
  * AI API 配置服务
+ * 支持自定义 URL 和 Key，动态获取模型列表
+ * 使用数据库持久化存储配置
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AIConfigService {
 
+    private final AIConfigMapper aiConfigMapper;
+    private final AIGenerationLogMapper generationLogMapper;
     private final RestTemplate restTemplate = new RestTemplate();
 
-    // 内存存储配置（生产环境应存储到数据库或配置中心）
-    private static final Map<String, String> configStore = new ConcurrentHashMap<>();
-
-    @Value("${gemini.api.key:}")
-    private String defaultGeminiKey;
-
-    @Value("${imagen.api.key:}")
-    private String defaultImagenKey;
+    // 模型缓存（避免频繁查询）
+    private static final Map<String, List<Map<String, String>>> modelsCache = new HashMap<>();
 
     /**
      * 获取配置
@@ -37,123 +36,287 @@ public class AIConfigService {
     public Map<String, Object> getConfig() {
         Map<String, Object> result = new HashMap<>();
 
-        // Gemini 配置
-        Map<String, Object> gemini = new HashMap<>();
-        String geminiKey = configStore.getOrDefault("gemini.apiKey", defaultGeminiKey);
-        gemini.put("apiKey", maskApiKey(geminiKey));
-        gemini.put("model", configStore.getOrDefault("gemini.model", "gemini-2.0-flash-exp"));
-        result.put("gemini", gemini);
+        // 文本生成 API 配置
+        AIConfig textConfig = aiConfigMapper.selectByConfigType("text");
+        Map<String, Object> text = new HashMap<>();
+        if (textConfig != null) {
+            text.put("baseUrl", textConfig.getBaseUrl() != null ? textConfig.getBaseUrl() : "");
+            text.put("apiKey", maskApiKey(textConfig.getApiKey()));
+            text.put("model", textConfig.getModel() != null ? textConfig.getModel() : "");
+            text.put("models", modelsCache.getOrDefault("text", new ArrayList<>()));
+        } else {
+            text.put("baseUrl", "");
+            text.put("apiKey", "");
+            text.put("model", "");
+            text.put("models", new ArrayList<>());
+        }
+        result.put("text", text);
 
-        // Imagen 配置
-        Map<String, Object> imagen = new HashMap<>();
-        String imagenKey = configStore.getOrDefault("imagen.apiKey", defaultImagenKey);
-        imagen.put("apiKey", maskApiKey(imagenKey));
-        imagen.put("model", configStore.getOrDefault("imagen.model", "imagen-3.0-generate-001"));
-        result.put("imagen", imagen);
+        // 图片生成 API 配置
+        AIConfig imageConfig = aiConfigMapper.selectByConfigType("image");
+        Map<String, Object> image = new HashMap<>();
+        if (imageConfig != null) {
+            image.put("baseUrl", imageConfig.getBaseUrl() != null ? imageConfig.getBaseUrl() : "");
+            image.put("apiKey", maskApiKey(imageConfig.getApiKey()));
+            image.put("model", imageConfig.getModel() != null ? imageConfig.getModel() : "");
+            image.put("models", modelsCache.getOrDefault("image", new ArrayList<>()));
+        } else {
+            image.put("baseUrl", "");
+            image.put("apiKey", "");
+            image.put("model", "");
+            image.put("models", new ArrayList<>());
+        }
+        result.put("image", image);
 
         return result;
     }
 
     /**
-     * 保存 Gemini 配置
+     * 测试连接并获取模型列表
      */
-    public void saveGeminiConfig(String apiKey, String model) {
-        if (apiKey != null && !apiKey.isEmpty() && !apiKey.startsWith("***")) {
-            configStore.put("gemini.apiKey", apiKey);
-        }
-        if (model != null && !model.isEmpty()) {
-            configStore.put("gemini.model", model);
-        }
-    }
-
-    /**
-     * 保存 Imagen 配置
-     */
-    public void saveImagenConfig(String apiKey, String model) {
-        if (apiKey != null && !apiKey.isEmpty() && !apiKey.startsWith("***")) {
-            configStore.put("imagen.apiKey", apiKey);
-        }
-        if (model != null && !model.isEmpty()) {
-            configStore.put("imagen.model", model);
-        }
-    }
-
-    /**
-     * 测试 Gemini 连接
-     */
-    public Map<String, Object> testGeminiConnection() {
+    public Map<String, Object> testConnection(String type, String baseUrl, String apiKey) {
         Map<String, Object> result = new HashMap<>();
-        String apiKey = configStore.getOrDefault("gemini.apiKey", defaultGeminiKey);
 
-        if (apiKey == null || apiKey.isEmpty()) {
+        if (baseUrl == null || baseUrl.isEmpty()) {
             result.put("success", false);
-            result.put("message", "API Key 未配置");
+            result.put("message", "URL 不能为空");
             return result;
         }
 
         try {
-            String model = configStore.getOrDefault("gemini.model", "gemini-2.0-flash-exp");
-            String url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key="
-                    + apiKey;
+            // 获取当前配置
+            AIConfig config = aiConfigMapper.selectByConfigType(type);
+            String effectiveApiKey = apiKey;
 
-            Map<String, Object> request = new HashMap<>();
-            request.put("contents", List.of(Map.of(
-                    "parts", List.of(Map.of("text", "Hello, respond with 'OK' only.")))));
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
-
-            ResponseEntity<Map<String, Object>> response = restTemplate.exchange(url, HttpMethod.POST, entity,
-                    (Class<Map<String, Object>>) (Class<?>) Map.class);
-
-            if (response.getStatusCode().is2xxSuccessful()) {
-                result.put("success", true);
-                result.put("message", "连接成功");
-            } else {
-                result.put("success", false);
-                result.put("message", "HTTP " + response.getStatusCode());
+            // 如果传入的是掩码，使用数据库中的 key
+            if (apiKey != null && apiKey.startsWith("***") && config != null) {
+                effectiveApiKey = config.getApiKey();
             }
+
+            List<Map<String, String>> models = fetchModels(baseUrl, effectiveApiKey);
+            modelsCache.put(type, models);
+
+            result.put("success", true);
+            result.put("models", models);
+            result.put("message", "连接成功，获取到 " + models.size() + " 个模型");
         } catch (Exception e) {
-            log.error("Gemini API 测试失败", e);
+            log.error("API 连接测试失败: {}", e.getMessage());
             result.put("success", false);
             result.put("message", e.getMessage());
+            result.put("models", new ArrayList<>());
         }
 
         return result;
     }
 
     /**
-     * 测试 Imagen 连接
+     * 保存配置到数据库
      */
-    public Map<String, Object> testImagenConnection() {
-        Map<String, Object> result = new HashMap<>();
-        String apiKey = configStore.getOrDefault("imagen.apiKey", defaultImagenKey);
+    public void saveConfig(String type, String baseUrl, String apiKey, String model) {
+        AIConfig config = aiConfigMapper.selectByConfigType(type);
 
-        if (apiKey == null || apiKey.isEmpty()) {
-            result.put("success", false);
-            result.put("message", "API Key 未配置");
-            return result;
+        if (config == null) {
+            // 创建新配置
+            config = new AIConfig();
+            config.setConfigType(type);
+            config.setEnabled(true);
         }
 
-        // Imagen API 测试较复杂，这里简化为检查 API Key 格式
-        result.put("success", true);
-        result.put("message", "API Key 格式正确（实际使用时验证）");
-        return result;
+        if (baseUrl != null && !baseUrl.isEmpty()) {
+            config.setBaseUrl(baseUrl);
+        }
+        if (apiKey != null && !apiKey.isEmpty() && !apiKey.startsWith("***")) {
+            config.setApiKey(apiKey);
+        }
+        if (model != null && !model.isEmpty()) {
+            config.setModel(model);
+        }
+
+        if (config.getId() == null) {
+            aiConfigMapper.insert(config);
+            log.info("创建新的 AI 配置: type={}, model={}", type, model);
+        } else {
+            aiConfigMapper.updateById(config);
+            log.info("更新 AI 配置: type={}, model={}", type, model);
+        }
     }
 
     /**
-     * 获取实际的 Gemini API Key
+     * 保存生成记录
      */
-    public String getGeminiApiKey() {
-        return configStore.getOrDefault("gemini.apiKey", defaultGeminiKey);
+    public void saveGenerationLog(AIGenerationLog generationLog) {
+        generationLogMapper.insert(generationLog);
     }
 
     /**
-     * 获取实际的 Imagen API Key
+     * 获取生成记录列表
      */
-    public String getImagenApiKey() {
-        return configStore.getOrDefault("imagen.apiKey", defaultImagenKey);
+    public List<AIGenerationLog> getGenerationLogs(Long userId, int limit) {
+        LambdaQueryWrapper<AIGenerationLog> wrapper = new LambdaQueryWrapper<>();
+        if (userId != null) {
+            wrapper.eq(AIGenerationLog::getUserId, userId);
+        }
+        wrapper.orderByDesc(AIGenerationLog::getCreateTime);
+        wrapper.last("LIMIT " + limit);
+        return generationLogMapper.selectList(wrapper);
+    }
+
+    /**
+     * 获取模型列表
+     */
+    private List<Map<String, String>> fetchModels(String baseUrl, String apiKey) {
+        List<Map<String, String>> models = new ArrayList<>();
+
+        // 标准化 URL
+        String url = normalizeUrl(baseUrl) + "/models";
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        // 判断认证方式
+        if (baseUrl.contains("googleapis.com") && !baseUrl.contains("v1/")) {
+            if (apiKey != null && !apiKey.isEmpty()) {
+                url += "?key=" + apiKey;
+            }
+        } else {
+            if (apiKey != null && !apiKey.isEmpty()) {
+                headers.setBearerAuth(apiKey);
+            }
+        }
+
+        try {
+            HttpEntity<Void> entity = new HttpEntity<>(headers);
+            ResponseEntity<Map> response = restTemplate.exchange(url, HttpMethod.GET, entity, Map.class);
+
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                Map<String, Object> body = response.getBody();
+
+                Object modelsData = body.get("models");
+                if (modelsData == null) {
+                    modelsData = body.get("data");
+                }
+
+                if (modelsData instanceof List) {
+                    for (Object item : (List<?>) modelsData) {
+                        if (item instanceof Map) {
+                            Map<?, ?> modelInfo = (Map<?, ?>) item;
+                            Map<String, String> model = new HashMap<>();
+
+                            String id = getString(modelInfo, "name");
+                            if (id == null || id.isEmpty()) {
+                                id = getString(modelInfo, "id");
+                            }
+                            if (id != null && id.startsWith("models/")) {
+                                id = id.substring(7);
+                            }
+
+                            model.put("id", id);
+                            model.put("name", getString(modelInfo, "displayName"));
+                            if (model.get("name") == null) {
+                                model.put("name", id);
+                            }
+                            model.put("description", getString(modelInfo, "description"));
+
+                            if (id != null && !id.isEmpty()) {
+                                models.add(model);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("获取模型列表失败: {}", e.getMessage());
+            throw new RuntimeException("获取模型列表失败: " + e.getMessage());
+        }
+
+        // 如果没有获取到模型，添加默认选项
+        if (models.isEmpty()) {
+            if (baseUrl.contains("45.114.126.30:8317") || baseUrl.contains("cliproxy")) {
+                models.add(createModel("gemini-3-flash-preview", "Gemini 3 Flash Preview"));
+                models.add(createModel("gemini-2.5-pro", "Gemini 2.5 Pro"));
+                models.add(createModel("gemini-2.5-flash", "Gemini 2.5 Flash"));
+            } else if (baseUrl.contains("googleapis.com")) {
+                models.add(createModel("gemini-2.0-flash", "Gemini 2.0 Flash"));
+                models.add(createModel("gemini-1.5-pro", "Gemini 1.5 Pro"));
+                models.add(createModel("gemini-1.5-flash", "Gemini 1.5 Flash"));
+            } else if (baseUrl.contains("openai.com")) {
+                models.add(createModel("gpt-4o", "GPT-4o"));
+                models.add(createModel("gpt-4o-mini", "GPT-4o Mini"));
+                models.add(createModel("dall-e-3", "DALL-E 3"));
+            }
+        }
+
+        return models;
+    }
+
+    private Map<String, String> createModel(String id, String name) {
+        Map<String, String> model = new HashMap<>();
+        model.put("id", id);
+        model.put("name", name);
+        return model;
+    }
+
+    private String getString(Map<?, ?> map, String key) {
+        Object value = map.get(key);
+        return value != null ? value.toString() : null;
+    }
+
+    private String normalizeUrl(String url) {
+        if (url == null)
+            return "";
+        url = url.trim();
+        if (url.endsWith("/")) {
+            url = url.substring(0, url.length() - 1);
+        }
+        return url;
+    }
+
+    /**
+     * 获取配置的文本 API URL（从数据库）
+     */
+    public String getTextBaseUrl() {
+        AIConfig config = aiConfigMapper.selectByConfigType("text");
+        return config != null && config.getBaseUrl() != null ? config.getBaseUrl() : "";
+    }
+
+    /**
+     * 获取配置的文本 API Key（从数据库）
+     */
+    public String getTextApiKey() {
+        AIConfig config = aiConfigMapper.selectByConfigType("text");
+        return config != null && config.getApiKey() != null ? config.getApiKey() : "";
+    }
+
+    /**
+     * 获取配置的文本模型（从数据库）
+     */
+    public String getTextModel() {
+        AIConfig config = aiConfigMapper.selectByConfigType("text");
+        return config != null && config.getModel() != null ? config.getModel() : "";
+    }
+
+    /**
+     * 获取配置的图片 API URL（从数据库）
+     */
+    public String getImageBaseUrl() {
+        AIConfig config = aiConfigMapper.selectByConfigType("image");
+        return config != null && config.getBaseUrl() != null ? config.getBaseUrl() : "";
+    }
+
+    /**
+     * 获取配置的图片 API Key（从数据库）
+     */
+    public String getImageApiKey() {
+        AIConfig config = aiConfigMapper.selectByConfigType("image");
+        return config != null && config.getApiKey() != null ? config.getApiKey() : "";
+    }
+
+    /**
+     * 获取配置的图片模型（从数据库）
+     */
+    public String getImageModel() {
+        AIConfig config = aiConfigMapper.selectByConfigType("image");
+        return config != null && config.getModel() != null ? config.getModel() : "";
     }
 
     /**
