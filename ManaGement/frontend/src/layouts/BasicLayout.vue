@@ -140,7 +140,12 @@ import {
   SettingFilled,
   ToolOutlined,
   BookOutlined,
-  FileSearchOutlined
+  FileSearchOutlined,
+  HeartOutlined,
+  CoffeeOutlined,
+  GlobalOutlined,
+  FileImageOutlined,
+  RobotOutlined
 } from '@ant-design/icons-vue'
 import { Modal } from 'ant-design-vue'
 import { useUserStore, useAppStore } from '@/stores'
@@ -166,7 +171,12 @@ const iconMap: Record<string, any> = {
   SettingOutlined: SettingFilled,
   ToolOutlined,
   BookOutlined,
-  FileSearchOutlined
+  FileSearchOutlined,
+  HeartOutlined,
+  CoffeeOutlined,
+  GlobalOutlined,
+  FileImageOutlined,
+  RobotOutlined
 }
 
 function getIcon(iconName?: string) {

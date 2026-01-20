@@ -7,7 +7,7 @@ import com.lovelonge.entity.CocktailCreation;
 import com.lovelonge.entity.CocktailIngredient;
 import com.lovelonge.security.LoginUser;
 import com.lovelonge.service.CocktailService;
-import com.lovelonge.service.GeminiImageService;
+import com.lovelonge.service.SpringAIService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,7 @@ import java.util.Map;
 public class CocktailController {
 
     private final CocktailService cocktailService;
-    private final GeminiImageService geminiImageService;
+    private final SpringAIService springAIService;
 
     @Operation(summary = "获取所有基酒")
     @GetMapping("/bases")
@@ -102,8 +102,8 @@ public class CocktailController {
     @PostMapping("/generate-image")
     @PreAuthorize("@ss.hasPermission('cocktail:creation:add')")
     public Result<Map<String, String>> generateImage(@RequestBody CocktailCreation creation) {
-        String imageUrl = geminiImageService.generateCocktailImage(creation);
-        return Result.success(Map.of("imageUrl", imageUrl, "prompt", geminiImageService.getLastPrompt()));
+        String imageUrl = springAIService.generateCocktailImage(creation);
+        return Result.success(Map.of("imageUrl", imageUrl, "prompt", springAIService.getLastPrompt()));
     }
 
     @Operation(summary = "3D星球数据")

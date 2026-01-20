@@ -2,6 +2,7 @@ package com.lovelonge;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
 /**
  * LoveLonge Management System Application
@@ -9,6 +10,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * @author LoveLonge
  */
 @SpringBootApplication
+@ConfigurationPropertiesScan
 public class LoveLongeApplication {
 
     public static void main(String[] args) {

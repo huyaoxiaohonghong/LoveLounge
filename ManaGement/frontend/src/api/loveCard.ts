@@ -73,3 +73,13 @@ export function likeLoveCard(id: number) {
 export function getLoveCardGalaxyData() {
     return get<LoveCard[]>('/love-cards/galaxy')
 }
+
+/**
+ * AI 优化留言风格
+ */
+export function optimizeLoveMessage(message: string, style: string) {
+    return post<{ optimizedMessage: string; originalMessage: string }>('/love-cards/optimize-message', {
+        message,
+        style
+    })
+}

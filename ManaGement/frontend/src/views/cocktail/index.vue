@@ -148,29 +148,30 @@
           />
         </div>
 
-        <!-- 步骤4: AI 生成图片 -->
+        <!-- 步骤4: 选择图片 -->
         <div class="mixer-section">
-          <h4>4. AI 生成图片</h4>
+          <h4>4. 选择图片</h4>
           <div class="image-generator">
             <div class="preview-area">
               <img v-if="formData.imageUrl" :src="formData.imageUrl" alt="preview" />
               <div v-else class="placeholder">
-                <span>🎨</span>
-                <p>点击生成图片</p>
+                <span>🖼️</span>
+                <p>点击选择图片</p>
               </div>
             </div>
-            <a-button 
-              type="primary" 
-              :loading="generating"
-              @click="generateImage"
-              :disabled="!formData.baseId || !formData.name"
-            >
-              {{ generating ? '生成中...' : '🪄 AI 生成图片' }}
+            <a-button type="primary" @click="showImagePicker">
+              <PictureOutlined /> 从文件管理选择
             </a-button>
           </div>
         </div>
       </div>
     </a-modal>
+
+    <!-- 图片选择器 -->
+    <ImagePicker
+      v-model:open="imagePickerVisible"
+      @select="handleImageSelect"
+    />
 
     <!-- 详情弹窗 -->
     <a-modal v-model:open="detailVisible" :footer="null" width="500px" centered>
@@ -193,14 +194,15 @@ import { ref, reactive, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
 import { 
   PlusOutlined, EditOutlined, DeleteOutlined, 
-  EyeOutlined, HeartOutlined, CloseOutlined 
+  EyeOutlined, HeartOutlined, CloseOutlined, PictureOutlined
 } from '@ant-design/icons-vue'
+import ImagePicker from '@/components/ImagePicker.vue'
 import { 
   getCocktailBases, getCocktailIngredients, getCocktailCreationList,
   createCocktailCreation, updateCocktailCreation, deleteCocktailCreation,
-  generateCocktailImage,
   type CocktailBase, type CocktailIngredient, type CocktailCreation, type IngredientItem
 } from '@/api/cocktail'
+import type { CmsFile } from '@/types'
 
 const defaultImage = 'https://placehold.co/400x400/1a0a2e/ff6b9d?text=Cocktail'
 
@@ -213,9 +215,9 @@ const searchBaseId = ref<number>()
 const pagination = reactive({ current: 1, size: 12, total: 0 })
 const mixerVisible = ref(false)
 const detailVisible = ref(false)
+const imagePickerVisible = ref(false)
 const isEdit = ref(false)
 const submitting = ref(false)
-const generating = ref(false)
 const currentCocktail = ref<CocktailCreation>()
 
 const formData = reactive({
@@ -320,28 +322,15 @@ const getIngredientName = (id: number) => {
   return ingredients.value.find(i => i.id === id)?.name || ''
 }
 
-const generateImage = async () => {
-  if (!formData.baseId || !formData.name) {
-    message.warning('请先选择基酒并命名')
-    return
-  }
-  generating.value = true
-  try {
-    const res = await generateCocktailImage({
-      name: formData.name,
-      description: formData.description,
-      baseId: formData.baseId,
-      ingredients: formData.ingredients
-    })
-    const data = (res as any).data || res
-    formData.imageUrl = data.imageUrl
-    message.success('图片生成成功!')
-  } catch (e) {
-    console.error(e)
-    message.error('图片生成失败')
-  } finally {
-    generating.value = false
-  }
+// 显示图片选择器
+const showImagePicker = () => {
+  imagePickerVisible.value = true
+}
+
+// 处理图片选择
+const handleImageSelect = (file: CmsFile) => {
+  formData.imageUrl = file.url
+  message.success('图片已选择')
 }
 
 const handleSubmit = async () => {

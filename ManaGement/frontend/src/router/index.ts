@@ -94,6 +94,12 @@ export const asyncRoutes: RouteRecordRaw[] = [
                         meta: { title: 'AI API配置', icon: 'RobotOutlined' }
                     },
                     {
+                        path: 'file',
+                        name: 'FileList',
+                        component: () => import('@/views/content/file/index.vue'),
+                        meta: { title: '文件管理', icon: 'FileImageOutlined' }
+                    },
+                    {
                         path: 'dict',
                         name: 'DictList',
                         component: () => import('@/views/system/dict/index.vue'),

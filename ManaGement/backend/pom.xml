@@ -26,8 +26,8 @@
     <mybatis-plus.version>3.5.15</mybatis-plus.version>
     <mysql-connector.version>8.3.0</mysql-connector.version>
     <lombok.version>1.18.42</lombok.version>
+    <spring-ai.version>2.0.0-M1</spring-ai.version>
 </properties>
-
 <dependencies>
     <!-- Spring Boot Web Starter -->
     <dependency>
@@ -134,6 +134,33 @@
         <version>2.7.0</version>
     </dependency>
 
+    <!-- AWS SDK for Java v2 (S3) - For Bitiful S4 Object Storage -->
+    <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>s3</artifactId>
+        <version>2.29.51</version>
+    </dependency>
+
+    <dependency>
+        <groupId>org.springframework.ai</groupId>
+        <artifactId>spring-ai-openai</artifactId>
+        <version>${spring-ai.version}</version>
+    </dependency>
+
+    <!-- Spring Retry -->
+    <dependency>
+        <groupId>org.springframework.retry</groupId>
+        <artifactId>spring-retry</artifactId>
+        <version>2.0.11</version>
+    </dependency>
+
+    <!-- Apache HttpClient 5 (解决 SSL 握手问题) -->
+    <dependency>
+        <groupId>org.apache.httpcomponents.client5</groupId>
+        <artifactId>httpclient5</artifactId>
+        <version>5.4.1</version>
+    </dependency>
+
     <!-- Spring Boot Test Starter -->
     <dependency>
         <groupId>org.springframework.boot</groupId>
@@ -188,43 +215,4 @@
         </plugin>
     </plugins>
 </build>
-
-<repositories>
-    <repository>
-        <id>spring-milestones</id>
-        <name>Spring Milestones</name>
-        <url>https://repo.spring.io/milestone</url>
-        <snapshots>
-            <enabled>false</enabled>
-        </snapshots>
-    </repository>
-    <repository>
-        <id>spring-snapshots</id>
-        <name>Spring Snapshots</name>
-        <url>https://repo.spring.io/snapshot</url>
-        <releases>
-            <enabled>false</enabled>
-        </releases>
-    </repository>
-</repositories>
-
-<pluginRepositories>
-    <pluginRepository>
-        <id>spring-milestones</id>
-        <name>Spring Milestones</name>
-        <url>https://repo.spring.io/milestone</url>
-        <snapshots>
-            <enabled>false</enabled>
-        </snapshots>
-    </pluginRepository>
-    <pluginRepository>
-        <id>spring-snapshots</id>
-        <name>Spring Snapshots</name>
-        <url>https://repo.spring.io/snapshot</url>
-        <releases>
-            <enabled>false</enabled>
-        </releases>
-    </pluginRepository>
-</pluginRepositories>
-
 </project>

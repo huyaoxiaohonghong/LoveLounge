@@ -118,9 +118,35 @@ export interface CmsFile {
     originalName: string
     path: string
     url: string
+    thumbnailUrl?: string
+    size: number
+    sizeFormatted?: string
+    type: string
+    storageType: string
+    createTime: string
+}
+
+// 文件上传结果
+export interface FileUploadResult {
+    id: number
+    name: string
+    originalName: string
+    url: string
     size: number
     type: string
-    createTime: string
+    storageType: string
+}
+
+// 文件统计信息
+export interface FileStats {
+    totalFiles: number
+    totalSize: number
+    totalSizeFormatted: string
+    localFiles: number
+    bitifulFiles: number
+    imageFiles: number
+    videoFiles: number
+    otherFiles: number
 }
 
 // 系统配置

@@ -42,4 +42,9 @@ public class CmsFile extends BaseEntity {
      * 文件类型
      */
     private String type;
+
+    /**
+     * 存储类型: local, bitiful
+     */
+    private String storageType;
 }
