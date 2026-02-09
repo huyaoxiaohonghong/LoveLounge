@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: 51121  # 匹配Google Antigravity OAuth重定向URI
 
 spring:
   application:
@@ -76,4 +76,9 @@ storage:
     secret-key: ${BITIFUL_SECRET_KEY:mxhPTc0XOh8VIOOKnYEc9xqaa4BiP8D}
     bucket-name: ${BITIFUL_BUCKET:lovelounge}
     base-url: ${BITIFUL_BASE_URL:https://oss.chengduxiaotiantian.cn}
+
+# Gemini微服务配置
+gemini:
+  service:
+    url: ${GEMINI_SERVICE_URL:http://localhost:3001}
 
