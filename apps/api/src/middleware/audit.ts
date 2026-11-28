@@ -33,6 +33,12 @@ export const auditLogMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => 
     return
   }
 
+  const reqPath = new URL(c.req.url).pathname
+  if (reqPath.startsWith('/api/public/')) {
+    await next()
+    return
+  }
+
   const start = Date.now()
   let sanitizedParams = ''
 

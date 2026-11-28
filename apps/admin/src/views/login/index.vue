@@ -16,6 +16,12 @@
       <div class="orb orb-accent"></div>
     </div>
 
+    <!-- 访问客户端门户（独立站点） -->
+    <a class="back-portal-link" :href="portalUrl" target="_blank" rel="noopener noreferrer">
+      <ArrowLeftOutlined />
+      <span>访问客户端门户</span>
+    </a>
+
     <!-- 登录卡片 -->
     <div class="login-card">
       <!-- Logo -->
@@ -99,13 +105,15 @@
 
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
-import { useRouter } from 'vue-router'
-import { UserOutlined, LockOutlined, LoginOutlined } from '@ant-design/icons-vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ArrowLeftOutlined, UserOutlined, LockOutlined, LoginOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
 
+const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const portalUrl = import.meta.env.VITE_PORTAL_URL || 'https://lovelounge-web.pages.dev'
 
 const formRef = ref()
 const loading = ref(false)
@@ -126,7 +134,10 @@ async function handleLogin() {
     loading.value = true
     await userStore.login(formState.username, formState.password)
     message.success('登录成功，欢迎回来！')
-    router.push('/')
+    const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/')
+      ? route.query.redirect
+      : '/dashboard'
+    router.push(redirect)
   } catch (error: any) {
     console.error('Login failed:', error)
   } finally {
@@ -149,6 +160,30 @@ async function handleLogin() {
   position: relative;
   overflow: hidden;
   padding: 20px;
+}
+
+.back-portal-link {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid $glass-border;
+  color: $text-secondary;
+  font-size: 13px;
+  backdrop-filter: blur(12px);
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: $text-primary;
+    border-color: rgba($primary-color, 0.6);
+    background: rgba($primary-color, 0.16);
+  }
 }
 
 // 背景粒子

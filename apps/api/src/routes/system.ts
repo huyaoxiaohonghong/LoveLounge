@@ -4,7 +4,7 @@ import type { SysConfig } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
 import { mapDictData, mapDictType, mapSysConfig, mapSysLog, parsePagination } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
-import { CACHE_KEYS, kvGetJson, kvSetJson } from '../lib/cache'
+import { CACHE_KEYS, kvDelete, kvGetJson, kvSetJson } from '../lib/cache'
 import { authMiddleware, requirePermission } from '../middleware/auth'
 
 const system = new Hono<AppEnv>()
@@ -57,7 +57,7 @@ system.put('/configs', requirePermission('system:config:edit'), async (c) => {
     )
   )
 
-  await c.env.CACHE.delete(CACHE_KEYS.sysConfigs)
+  await kvDelete(c.env.CACHE, CACHE_KEYS.sysConfigs, CACHE_KEYS.portalData)
   return ok(c, null, '系统配置保存成功')
 })
 
@@ -77,7 +77,7 @@ system.put('/configs/:key', requirePermission('system:config:edit'), async (c) =
     .bind(key, String(body.configValue ?? ''), body.description ?? null)
     .run()
 
-  await c.env.CACHE.delete(CACHE_KEYS.sysConfigs)
+  await kvDelete(c.env.CACHE, CACHE_KEYS.sysConfigs, CACHE_KEYS.portalData)
   return ok(c, null, `配置 ${key} 已更新`)
 })
 

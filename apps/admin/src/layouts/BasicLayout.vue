@@ -70,6 +70,14 @@
         </div>
 
         <div class="header-right">
+          <!-- 打开独立客户端门户 -->
+          <a-tooltip title="在新标签页访问客户端门户">
+            <a-button type="text" class="portal-shortcut" @click="openClientPortal">
+              <GlobalOutlined />
+              <span>客户端门户</span>
+            </a-button>
+          </a-tooltip>
+
           <!-- 通知 -->
           <a-badge :count="5" class="header-action">
             <BellOutlined />
@@ -238,6 +246,11 @@ function handleMenuClick({ key }: { key: string }) {
   router.push(key)
 }
 
+function openClientPortal() {
+  const url = import.meta.env.VITE_PORTAL_URL || 'https://lovelounge-web.pages.dev'
+  window.open(url, '_blank', 'noopener,noreferrer')
+}
+
 // 退出登录
 function handleLogout() {
   Modal.confirm({
@@ -379,6 +392,22 @@ function handleLogout() {
     display: flex;
     align-items: center;
     gap: 20px;
+
+    .portal-shortcut {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: $text-secondary;
+      border-radius: 999px;
+      padding: 4px 12px;
+      border: 1px solid $glass-border;
+
+      &:hover {
+        color: $accent-color;
+        border-color: rgba($accent-color, 0.45);
+        background: rgba($accent-color, 0.08);
+      }
+    }
 
     .header-action {
       font-size: 20px;

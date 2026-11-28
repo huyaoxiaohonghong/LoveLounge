@@ -117,7 +117,7 @@ async function exchangeCodeAndPersist(
 
 // Public GET /api/gemini/oauth/callback (Google redirect endpoint - verified via HMAC state + KV PKCE)
 geminiOAuth.get('/callback', async (c) => {
-  const frontendUrl = (c.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '')
+  const frontendUrl = (c.env.FRONTEND_URL || 'http://localhost:5174').replace(/\/$/, '')
   const code = c.req.query('code')
   const state = c.req.query('state')
   const error = c.req.query('error')

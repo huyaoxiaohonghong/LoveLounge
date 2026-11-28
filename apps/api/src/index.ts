@@ -13,6 +13,7 @@ import filesRoutes from './routes/files'
 import aiConfigRoutes from './routes/aiConfig'
 import geminiOAuthRoutes from './routes/geminiOAuth'
 import systemRoutes from './routes/system'
+import publicRoutes from './routes/public'
 
 const app = new Hono<AppEnv>()
 
@@ -79,6 +80,7 @@ app.get('/api/r2/*', async (c) => {
 })
 
 // API Routes
+app.route('/api/public', publicRoutes)
 app.route('/api/auth', authRoutes)
 app.route('/api/users', usersRoutes)
 app.route('/api/roles', rolesRoutes)

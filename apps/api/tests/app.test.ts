@@ -354,4 +354,74 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     })
     expect(afterLogout.status).toBe(401)
   })
+
+  it('serves zero-auth public portal overview, redacts anonymous authors, hides private cards, and rate-limits likes', async () => {
+    // Create a private draft card (status = 0) to verify it NEVER appears on public portal
+    const privateRes = await req('/api/love-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        recipientName: '私密草稿',
+        content: '不应出现在公开门户的私密内容',
+        status: 0
+      })
+    })
+    const privateId = ((await privateRes.json()) as any).data.id
+
+    // Public portal requires NO Authorization header
+    const portalRes = await req('/api/public/portal')
+    expect(portalRes.status).toBe(200)
+    const portal = (await portalRes.json()) as any
+    expect(portal.code).toBe(200)
+    expect(portal.data.site.name).toBe('LoveLounge')
+    expect(portal.data.bases.length).toBe(6)
+    expect(portal.data.loveCards.length).toBeGreaterThanOrEqual(3)
+    expect(portal.data.cocktails.length).toBeGreaterThanOrEqual(2)
+
+    // Private card must NOT be exposed
+    expect(portal.data.loveCards.some((c: any) => c.id === privateId)).toBe(false)
+
+    // Anonymous seeded card #3 must redact senderName and never expose userId
+    const anonCard = portal.data.loveCards.find((c: any) => c.id === 3)
+    expect(anonCard).toBeTruthy()
+    expect(anonCard.senderName).toBe('匿名旅人')
+    expect(anonCard.userId).toBeUndefined()
+
+    // Public cocktails include hydrated baseName and ingredient names
+    const firstCocktail = portal.data.cocktails.find((c: any) => c.id === 1)
+    expect(firstCocktail.baseName).toBe('金酒')
+    expect(firstCocktail.ingredients[0].name).toBe('青柠汁')
+
+    // Public like increments count and rejects immediate duplicate from same IP
+    const likeRes = await req('/api/public/love-cards/1/like', {
+      method: 'POST',
+      headers: { 'CF-Connecting-IP': '203.0.113.10' }
+    })
+    expect(likeRes.status).toBe(200)
+    const likeBody = (await likeRes.json()) as any
+    expect(likeBody.data.likeCount).toBeGreaterThan(128)
+
+    const dupLikeRes = await req('/api/public/love-cards/1/like', {
+      method: 'POST',
+      headers: { 'CF-Connecting-IP': '203.0.113.10' }
+    })
+    expect(dupLikeRes.status).toBe(429)
+
+    // Public like on private card returns 404
+    const privateLikeRes = await req(`/api/public/love-cards/${privateId}/like`, {
+      method: 'POST',
+      headers: { 'CF-Connecting-IP': '203.0.113.11' }
+    })
+    expect(privateLikeRes.status).toBe(404)
+
+    // Public cocktail like + view
+    const cocktailLikeRes = await req('/api/public/cocktails/1/like', {
+      method: 'POST',
+      headers: { 'CF-Connecting-IP': '203.0.113.12' }
+    })
+    expect(cocktailLikeRes.status).toBe(200)
+
+    const viewRes = await req('/api/public/cocktails/1/view', { method: 'POST' })
+    expect(viewRes.status).toBe(200)
+  })
 })

@@ -54,7 +54,9 @@ service.interceptors.response.use(
       if (res.code === 401 || res.code === 40101 || res.code === 40102) {
         const userStore = useUserStore()
         userStore.resetState()
-        router.push('/login')
+        if (!router.currentRoute.value.meta?.public) {
+          router.push('/login')
+        }
       }
       return Promise.reject(new Error(res.message || '请求失败'))
     }
@@ -70,7 +72,9 @@ service.interceptors.response.use(
           message.error(errMsg || '未授权，请重新登录')
           const userStore = useUserStore()
           userStore.resetState()
-          router.push('/login')
+          if (!router.currentRoute.value.meta?.public) {
+            router.push('/login')
+          }
           break
         }
         case 403:

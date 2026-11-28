@@ -8,13 +8,13 @@ const constantRoutes: RouteRecordRaw[] = [
     path: '/login',
     name: 'Login',
     component: () => import('@/views/login/index.vue'),
-    meta: { title: '登录', hidden: true }
+    meta: { title: '登录管理台', public: true, hidden: true }
   },
   {
     path: '/404',
     name: 'NotFound',
     component: () => import('@/views/error/404.vue'),
-    meta: { title: '404', hidden: true }
+    meta: { title: '404', public: true, hidden: true }
   }
 ]
 
@@ -136,33 +136,37 @@ router.beforeEach(async (to, _from, next) => {
   NProgress.start()
   const userStore = useUserStore()
   const hasToken = userStore.token
+  const isPublic = Boolean(to.meta?.public || whiteList.includes(to.path))
+
+  if (isPublic) {
+    if (hasToken && to.path === '/login') {
+      next('/dashboard')
+    } else {
+      next()
+    }
+    return
+  }
 
   if (hasToken) {
-    if (to.path === '/login') {
-      next('/')
-    } else if (!userStore.userInfo) {
+    if (!userStore.userInfo) {
       try {
         await userStore.getUserInfo()
         next({ ...to, replace: true })
       } catch {
         userStore.resetState()
-        next('/login')
+        next({ path: '/login', query: { redirect: to.fullPath } })
       }
     } else {
       next()
     }
   } else {
-    if (whiteList.includes(to.path)) {
-      next()
-    } else {
-      next('/login')
-    }
+    next({ path: '/login', query: { redirect: to.fullPath } })
   }
 })
 
 router.afterEach((to) => {
   NProgress.done()
-  document.title = `${to.meta.title || ''} - LoveLounge`
+  document.title = `${to.meta.title || '管理控制台'} - LoveLounge Admin`
 })
 
 export default router

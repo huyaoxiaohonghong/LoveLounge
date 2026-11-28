@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { resolve } from 'path'
 
-// Cloudflare Pages + Vite Configuration
+// LoveLounge Public Client Portal (Cloudflare Pages: lovelounge-web)
 export default defineConfig({
   plugins: [vue()],
   resolve: {
@@ -20,21 +20,12 @@ export default defineConfig({
       }
     }
   },
-  css: {
-    preprocessorOptions: {
-      scss: {
-        additionalData: `@use "@/styles/variables.scss" as *;`
-      }
-    }
-  },
   build: {
     outDir: 'dist',
-    chunkSizeWarningLimit: 1500,
     rollupOptions: {
       output: {
         manualChunks: {
-          'ant-design-vue': ['ant-design-vue', '@ant-design/icons-vue'],
-          'vue-vendor': ['vue', 'vue-router', 'pinia'],
+          vue: ['vue'],
           three: ['three']
         }
       }

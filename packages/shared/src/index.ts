@@ -291,3 +291,58 @@ export interface SysLog {
   errorMsg?: string
   createTime: string
 }
+
+// ---------- Public Portal (No Auth Required) ----------
+
+export interface PublicLoveCard {
+  id: number
+  recipientName: string
+  content: string
+  cardStyle: LoveCardStyle
+  backgroundColor: string
+  fontStyle: string
+  isAnonymous: number
+  likeCount: number
+  viewCount: number
+  senderName: string
+  createTime: string
+}
+
+export interface PublicCocktailCreation {
+  id: number
+  name: string
+  description: string
+  baseId: number
+  baseName: string
+  baseNameEn: string
+  baseColor: string
+  alcoholContent: number
+  ingredients: IngredientItem[]
+  imageUrl: string
+  likeCount: number
+  viewCount: number
+  creatorName: string
+  createTime: string
+}
+
+export interface PortalSiteInfo {
+  name: string
+  description: string
+}
+
+export interface PortalStats {
+  loveCardCount: number
+  cocktailCount: number
+  totalLikes: number
+  totalViews: number
+  baseCount: number
+}
+
+export interface PortalOverview {
+  site: PortalSiteInfo
+  stats: PortalStats
+  loveCards: PublicLoveCard[]
+  cocktails: PublicCocktailCreation[]
+  bases: CocktailBase[]
+  ingredients: CocktailIngredient[]
+}

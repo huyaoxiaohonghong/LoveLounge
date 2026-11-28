@@ -1,162 +1,83 @@
 # LoveLounge · 恋与酒歌 (Cloudflare Full-Stack Edition)
 
-**LoveLounge（恋与酒歌）** 是一个完全运行在 **Cloudflare 边缘全栈平台**上的浪漫主题互动管理系统，集成了 **3D 恋与酒歌星球大屏**、**恋爱卡片（含 AI 6 种风格润色）**、**酒馆调酒（含 AI 生成鸡尾酒图直存 R2）**、**R2 文件管理**、**动态 AI 配置 / Google OAuth PKCE** 及完整的 **RBAC 权限与系统审计**。
+**LoveLounge（恋与酒歌）** 是一个运行于 **Cloudflare 边缘全栈平台**、**客户端与管理端彻底分离**的浪漫主题互动系统：
+- **客户端门户（`apps/web`）**：独立 Cloudflare Pages 站点，免登录、免注册、SEO 友好，展示 3D 爱情星河、恋爱卡片墙、微醺酒单与基酒风味图鉴。
+- **管理控制台（`apps/admin`）**：独立 Cloudflare Pages 站点，提供登录鉴权、恋爱卡片 AI 润色、鸡尾酒 AI 配图直存 R2、文件管理、AI API / Google OAuth PKCE 配置及完整 RBAC 与系统审计。
+- **边缘 API 后端（`apps/api`）**：统一 Cloudflare Workers 服务，同时支撑客户端公开接口（`/api/public/*`）与管理端鉴权接口，底层接入 **D1 + Workers KV + R2**。
 
 ---
 
-## 1. Cloudflare 全栈架构
+## 1. Cloudflare 全栈架构（客户端 / 管理端分离）
 
 ```text
-┌──────────────────────────────────────────────────────────────────────┐
-│                         Cloudflare Edge                              │
-│                                                                      │
-│   ┌────────────────────────┐         ┌────────────────────────────┐  │
-│   │   Cloudflare Pages     │  HTTPS  │     Cloudflare Workers     │  │
-│   │   apps/web             │ ──────► │     apps/api (Hono + TS)   │  │
-│   │   Vue 3 + AntD + 3D    │  /api/* │     Web Crypto / Zod       │  │
-│   └────────────────────────┘         └──────┬───────┬───────┬─────┘  │
-│                                             │       │       │        │
-│                    ┌────────────────────────┘       │       └───────┐│
-│                    ▼                                ▼               ▼│
-│           ┌─────────────────┐              ┌────────────────┐  ┌────────┐
-│           │  Cloudflare D1  │              │  Workers KV    │  │   R2   │
-│           │  SQLite 主数据库 │              │ 会话 & 热点缓存  │  │对象存储 │
-│           └─────────────────┘              └────────────────┘  └────────┘
-└──────────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────┐
+│                             Cloudflare Edge                                │
+│                                                                            │
+│  ┌──────────────────────────┐                                              │
+│  │  客户端门户 (Pages)       │  GET /api/public/*                          │
+│  │  apps/web · lovelounge-web│ ───────────────────┐                        │
+│  │  Vue 3 + Three.js (轻量) │                     │                        │
+│  └──────────────────────────┘                     ▼                        │
+│                                      ┌───────────────────────────────┐     │
+│  ┌──────────────────────────┐        │  Cloudflare Workers API       │     │
+│  │  管理控制台 (Pages)       │ ─────► │  apps/api · lovelounge-api    │     │
+│  │  apps/admin              │  JWT   │  Hono 4 + Zod + Web Crypto    │     │
+│  │  Vue 3 + AntD + 3D       │        └──────┬────────┬────────┬──────┘     │
+│  └──────────────────────────┘               │        │        │            │
+│                                             ▼        ▼        ▼            │
+│                                      ┌──────────┐┌────────┐┌──────────┐    │
+│                                      │    D1    ││   KV   ││    R2    │    │
+│                                      │  主数据库 ││缓存会话││ 对象存储  │    │
+│                                      └──────────┘└────────┘└──────────┘    │
+└────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 技术栈与存储分工
+### 技术栈与项目分工
 
-| 层级 | 技术选型 | 职责 |
-| :--- | :--- | :--- |
-| **前端 (`apps/web`)** | Cloudflare Pages + Vue 3.5 + TypeScript + Vite 6 + Ant Design Vue 4 + Pinia + Three.js | SPA 路由 (`public/_redirects`)、3D Love Galaxy 星球大屏、全部业务与系统管理页面 |
-| **后端 (`apps/api`)** | Cloudflare Workers + Hono 4 + TypeScript + Zod + Web Crypto API | 边缘无服务器 REST API、PBKDF2 密码哈希、HS256 JWT、AES-GCM 密钥加密、原生 Google OAuth2 PKCE |
-| **数据库 (`DB`)** | Cloudflare D1 (SQLite) | 持久化存储用户/角色/菜单、恋爱卡片、基酒/配料/鸡尾酒创作、R2 文件元数据、AI 配置与日志、系统配置/字典/审计日志 |
-| **缓存 (`CACHE`)** | Cloudflare Workers KV | 登录 Session 校验与即时登出失效、3D 星球 Galaxy 聚合缓存、基酒/配料/系统配置缓存、AI 模型列表缓存、OAuth PKCE `code_verifier` 暂存 |
-| **对象存储 (`BUCKET`)** | Cloudflare R2 | 图片/文件上传与删除、用户头像存储、AI 生成鸡尾酒图片自动转存、内置 `/api/r2/*` 边缘代理分发（亦支持绑定自定义 R2 公开域名） |
-| **共享包 (`packages/shared`)** | TypeScript | 前后端 100% 共享的实体与 API 契约类型定义 |
+| 应用 | 目录 / 包名 | Cloudflare 项目 | 职责 |
+| :--- | :--- | :--- | :--- |
+| **客户端门户** | `apps/web` (`@lovelounge/web`) | Pages `lovelounge-web` | 免登录公开门户、3D 爱情星河、恋爱卡片墙、特调酒单、基酒图鉴、SEO 收录（无 AntD/管理代码） |
+| **管理控制台** | `apps/admin` (`@lovelounge/admin`) | Pages `lovelounge-admin` | 管理员登录、内容/酒馆/AI/R2/RBAC/系统日志管理（`robots.txt` 禁止搜索引擎收录） |
+| **边缘后端** | `apps/api` (`@lovelounge/api`) | Workers `lovelounge-api` | 公开只读+限流点赞接口、PBKDF2+JWT+KV 会话、AES-GCM 密钥加密、R2 代理与原生 OAuth PKCE |
+| **共享类型** | `packages/shared` (`@lovelounge/shared`) | — | 客户端、管理端、后端 100% 共享的领域模型与 API 契约 |
 
 ---
 
-## 2. 目录结构
+## 2. 本地开发
 
-```text
-LoveLounge/
-├── package.json                 # npm workspaces 根配置与统一脚本
-├── packages/
-│   └── shared/                  # @lovelounge/shared 共享类型定义
-└── apps/
-    ├── api/                     # @lovelounge/api (Cloudflare Workers)
-    │   ├── wrangler.toml        # Workers + D1 + KV + R2 绑定配置
-    │   ├── .dev.vars.example    # 本地开发 Secret 模板
-    │   ├── migrations/
-    │   │   ├── 0001_init.sql    # D1 建表迁移脚本
-    │   │   └── seed.sql         # 默认管理员与初始业务数据
-    │   ├── src/
-    │   │   ├── index.ts         # Hono 入口、CORS、健康检查、R2 代理
-    │   │   ├── lib/             # Web Crypto、KV 缓存、响应封装、行映射
-    │   │   ├── middleware/      # JWT+KV 鉴权、权限通配符、D1 审计日志
-    │   │   ├── services/        # R2 存储服务、AI 文本/图片生成服务
-    │   │   └── routes/          # auth/users/roles/menus/loveCards/cocktail/files/aiConfig/geminiOAuth/system
-    │   └── tests/               # Vitest + SQLite D1/KV/R2 集成测试
-    └── web/                     # @lovelounge/web (Cloudflare Pages)
-        ├── public/
-        │   ├── _redirects       # Cloudflare Pages SPA fallback
-        │   └── _headers         # 安全与静态资源缓存响应头
-        ├── vite.config.ts       # 本地代理 /api -> http://127.0.0.1:8787
-        └── src/                 # Vue 3 + Ant Design Vue + Three.js 3D 星球
-```
-
----
-
-## 3. 本地开发快速启动
-
-### 环境要求
-- Node.js >= 20（推荐 22/24）
-- npm >= 10
-
-### 1. 安装依赖
 ```bash
+# 1. 安装依赖
 npm install
-```
 
-### 2. 配置本地环境变量
-```bash
+# 2. 初始化本地 D1 数据库与开发密钥
 cp apps/api/.dev.vars.example apps/api/.dev.vars
-```
-按需修改 `apps/api/.dev.vars` 中的 `JWT_SECRET` 与 `ENCRYPTION_KEY`。
-
-### 3. 初始化本地 D1 数据库
-```bash
 npm run db:migrate:local
 npm run db:seed:local
+
+# 3. 分别启动后端、客户端、管理端
+npm run dev:api    # http://127.0.0.1:8787  (Workers 本地模拟 D1/KV/R2)
+npm run dev:web    # http://localhost:5173  (客户端门户)
+npm run dev:admin  # http://localhost:5174  (管理控制台)
 ```
 
-### 4. 启动前后端开发服务
-```bash
-# 终端 1：启动 Cloudflare Workers 本地模拟器（含本地 D1 / KV / R2）
-npm run dev:api
-
-# 终端 2：启动 Vite 前端开发服务器 (http://localhost:5173)
-npm run dev:web
-```
-
-- 默认管理员账号：`admin` / `admin123`（上线前请务必修改密码）
+- 管理端默认账号：`admin` / `admin123`（上线后请立即修改密码）
 
 ---
 
-## 4. Cloudflare 生产部署指南
-
-### 1. 创建 Cloudflare 云端资源
-```bash
-npx wrangler login
-
-# 创建 D1 数据库
-npx wrangler d1 create lovelounge-db
-
-# 创建 Workers KV 命名空间
-npx wrangler kv namespace create CACHE
-
-# 创建 R2 对象存储桶
-npx wrangler r2 bucket create lovelounge-storage
-```
-将返回的 `database_id` 与 KV `id` 填入 `apps/api/wrangler.toml`。
-
-### 2. 注入生产 Secrets 并执行远程迁移
-```bash
-cd apps/api
-npx wrangler secret put JWT_SECRET
-npx wrangler secret put ENCRYPTION_KEY
-
-# 可选：启用 Google Gemini OAuth PKCE 登录
-npx wrangler secret put GOOGLE_CLIENT_ID
-npx wrangler secret put GOOGLE_CLIENT_SECRET
-
-cd ../..
-npm run db:migrate:remote
-npm run db:seed:remote
-```
-
-### 3. 部署 Workers API 与 Pages 前端
-```bash
-# 部署后端 Workers
-npm run deploy:api
-
-# 配置前端 API 地址（若与 Pages 不同域，设置 VITE_API_BASE_URL=https://lovelounge-api.<your-subdomain>.workers.dev/api）
-npm run deploy:web
-```
-
----
-
-## 5. 测试与类型检查
+## 3. 测试、构建与部署
 
 ```bash
-# 全仓库 TypeScript 类型检查
+# 全仓库类型检查（shared + api + web + admin）
 npm run typecheck
 
-# 运行 Workers API 自动化集成测试（覆盖 D1/KV/R2/加密/防越权/登出失效）
+# Workers API 自动化集成测试
 npm run test:api
 
-# 构建 Cloudflare Pages 生产产物
+# 构建客户端与管理端
 npm run build
+
+# 分别部署到 Cloudflare
+npm run deploy:api    # 部署 Workers 后端 (lovelounge-api)
+npm run deploy:web    # 部署客户端门户 Pages (lovelounge-web)
+npm run deploy:admin  # 部署管理控制台 Pages (lovelounge-admin)
 ```
