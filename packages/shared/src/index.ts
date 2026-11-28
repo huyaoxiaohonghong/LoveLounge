@@ -1,0 +1,293 @@
+// ============================================================
+// LoveLounge Shared Types & Domain Contracts
+// Shared between Cloudflare Workers API & Cloudflare Pages Web
+// ============================================================
+
+export interface ApiResponse<T = unknown> {
+  code: number
+  message: string
+  data: T
+  timestamp: number
+}
+
+export interface PageResult<T = unknown> {
+  current: number
+  size: number
+  total: number
+  pages: number
+  records: T[]
+}
+
+// ---------- Auth & RBAC ----------
+
+export interface LoginRequest {
+  username: string
+  password: string
+}
+
+export interface LoginResponse {
+  token: string
+}
+
+export interface MenuVO {
+  id: number
+  parentId: number
+  name: string
+  path?: string
+  component?: string
+  icon?: string
+  type: number // 0-目录 1-菜单 2-按钮
+  permission?: string
+  sort: number
+  visible: number
+  children?: MenuVO[]
+}
+
+export interface LoginUserVO {
+  userId: number
+  username: string
+  nickname: string
+  avatar: string
+  email?: string
+  phone?: string
+  bio?: string
+  roles: string[]
+  permissions: string[]
+  menus: MenuVO[]
+}
+
+export interface SysUser {
+  id: number
+  username: string
+  nickname: string
+  avatar: string
+  email: string
+  phone: string
+  bio?: string
+  remark?: string
+  status: number
+  roles?: SysRole[]
+  createTime: string
+  updateTime: string
+}
+
+export interface SysRole {
+  id: number
+  name: string
+  code: string
+  description: string
+  sort?: number
+  status: number
+  userCount?: number
+  createTime: string
+}
+
+export type SysMenu = MenuVO
+
+// ---------- Love Card ----------
+
+export type LoveCardStyle = 'romantic' | 'cute' | 'elegant' | 'simple'
+export type OptimizeMessageStyle =
+  | 'ancient'
+  | 'romantic'
+  | 'sweet'
+  | 'literary'
+  | 'humorous'
+  | 'poetic'
+
+export interface LoveCard {
+  id: number
+  userId: number
+  recipientName: string
+  content: string
+  cardStyle: LoveCardStyle
+  backgroundColor: string
+  fontStyle: string
+  isAnonymous: number
+  likeCount: number
+  viewCount: number
+  status: number
+  createTime: string
+  updateTime?: string
+  senderNickname?: string
+}
+
+// ---------- Cocktail / Bar ----------
+
+export interface CocktailBase {
+  id: number
+  name: string
+  nameEn: string
+  type: string
+  description: string
+  icon: string
+  color: string
+  alcoholContent: number
+  sort: number
+  status: number
+}
+
+export interface CocktailIngredient {
+  id: number
+  name: string
+  nameEn: string
+  type: string
+  description: string
+  color: string
+  icon: string
+  sort: number
+  status: number
+}
+
+export interface IngredientItem {
+  id: number
+  amount: number
+  unit: string
+  name?: string
+}
+
+export interface CocktailCreation {
+  id: number
+  userId: number
+  name: string
+  description: string
+  baseId: number
+  baseName?: string
+  ingredients: IngredientItem[]
+  imageUrl: string
+  imagePrompt: string
+  loveCardId?: number | null
+  likeCount: number
+  viewCount: number
+  status: number
+  createTime: string
+  updateTime?: string
+  creatorNickname?: string
+}
+
+// ---------- Files / Cloudflare R2 ----------
+
+export type StorageType = 'r2'
+
+export interface CmsFile {
+  id: number
+  name: string
+  originalName: string
+  path: string
+  url: string
+  thumbnailUrl?: string
+  size: number
+  sizeFormatted?: string
+  type: string
+  storageType: StorageType
+  createTime: string
+}
+
+export interface FileUploadResult {
+  id: number
+  name: string
+  originalName: string
+  url: string
+  size: number
+  type: string
+  storageType: StorageType
+}
+
+export interface FileStats {
+  totalFiles: number
+  totalSize: number
+  totalSizeFormatted: string
+  r2Files: number
+  imageFiles: number
+  videoFiles: number
+  otherFiles: number
+}
+
+// ---------- AI Config & Logs ----------
+
+export interface AIModelInfo {
+  id: string
+  name: string
+  description?: string
+}
+
+export interface AIConfigItem {
+  baseUrl: string
+  apiKey: string
+  model: string
+  models: AIModelInfo[]
+}
+
+export interface AIConfigResponse {
+  text: AIConfigItem
+  image: AIConfigItem
+}
+
+export interface AIGenerationLog {
+  id: number
+  cocktailId?: number | null
+  cocktailName?: string
+  inputDescription?: string
+  generatedPrompt?: string
+  imageUrl?: string
+  textModel?: string
+  imageModel?: string
+  generationTimeMs?: number
+  status: number
+  errorMessage?: string
+  userId?: number
+  createTime: string
+}
+
+export interface GeminiOAuthStatus {
+  authorized: boolean
+  email?: string
+  name?: string
+  picture?: string
+  textModel?: string
+  imageModel?: string
+  expiresAt?: string
+}
+
+// ---------- System Settings ----------
+
+export interface SysConfig {
+  id: number
+  configKey: string
+  configValue: string
+  description: string
+  createTime?: string
+}
+
+export interface SysDictType {
+  id: number
+  name: string
+  code: string
+  description: string
+  status: number
+  createTime?: string
+}
+
+export interface SysDictData {
+  id: number
+  dictTypeId: number
+  label: string
+  value: string
+  sort: number
+  status: number
+  createTime?: string
+}
+
+export interface SysLog {
+  id: number
+  userId?: number | null
+  username?: string
+  operation: string
+  method: string
+  params?: string
+  ip?: string
+  duration: number
+  status: number
+  errorMsg?: string
+  createTime: string
+}

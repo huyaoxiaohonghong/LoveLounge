@@ -1,0 +1,235 @@
+<template>
+  <a-modal
+    v-model:open="visible"
+    title="选择图片"
+    width="800px"
+    @ok="handleConfirm"
+    :okButtonProps="{ disabled: !selectedFile }"
+  >
+    <!-- 工具栏 -->
+    <div class="picker-toolbar">
+      <a-input-search
+        placeholder="搜索图片..."
+        style="width: 200px"
+        @search="handleSearch"
+        allowClear
+      />
+      <a-button @click="loadFiles">
+        <ReloadOutlined /> 刷新
+      </a-button>
+    </div>
+
+    <!-- 图片网格 -->
+    <div class="image-grid" v-loading="loading">
+      <div
+        v-for="file in imageFiles"
+        :key="file.id"
+        class="image-item"
+        :class="{ selected: selectedFile?.id === file.id }"
+        @click="selectFile(file)"
+      >
+        <img :src="resolveAssetUrl(file.thumbnailUrl || file.url)" :alt="file.originalName" />
+        <div class="image-name">{{ file.originalName }}</div>
+      </div>
+      <a-empty v-if="!loading && imageFiles.length === 0" description="暂无图片" />
+    </div>
+
+    <!-- 分页 -->
+    <div class="picker-pagination">
+      <a-pagination
+        v-model:current="pagination.current"
+        :total="pagination.total"
+        :pageSize="pagination.pageSize"
+        size="small"
+        @change="handlePageChange"
+      />
+    </div>
+
+    <!-- 预览选中的图片 -->
+    <div class="selected-preview" v-if="selectedFile">
+      <div class="preview-label">已选择:</div>
+      <img :src="resolveAssetUrl(selectedFile.url)" class="preview-image" />
+      <div class="preview-info">
+        <div>{{ selectedFile.originalName }}</div>
+        <div class="preview-size">{{ selectedFile.sizeFormatted }}</div>
+      </div>
+    </div>
+  </a-modal>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, watch } from 'vue'
+import { ReloadOutlined } from '@ant-design/icons-vue'
+import { getFileList } from '@/api/file'
+import { resolveAssetUrl } from '@/utils/request'
+import type { CmsFile } from '@/types'
+
+interface Props {
+  open: boolean
+}
+
+const props = defineProps<Props>()
+const emit = defineEmits<{
+  'update:open': [value: boolean]
+  'select': [file: CmsFile]
+}>()
+
+const visible = ref(false)
+const loading = ref(false)
+const searchKeyword = ref('')
+const imageFiles = ref<CmsFile[]>([])
+const selectedFile = ref<CmsFile | null>(null)
+const pagination = reactive({
+  current: 1,
+  pageSize: 12,
+  total: 0
+})
+
+// 监听 open prop
+watch(() => props.open, (val) => {
+  visible.value = val
+  if (val) {
+    selectedFile.value = null
+    loadFiles()
+  }
+})
+
+// 同步 visible 到 parent
+watch(visible, (val) => {
+  emit('update:open', val)
+})
+
+async function loadFiles() {
+  loading.value = true
+  try {
+    const res: any = await getFileList({
+      current: pagination.current,
+      size: pagination.pageSize,
+      type: 'image',
+      keyword: searchKeyword.value || undefined
+    })
+    const data = res.data || res
+    imageFiles.value = data.records || []
+    pagination.total = data.total || 0
+  } catch (e) {
+    console.error('Failed to load files', e)
+  } finally {
+    loading.value = false
+  }
+}
+
+function handleSearch(value: string) {
+  searchKeyword.value = value
+  pagination.current = 1
+  loadFiles()
+}
+
+function handlePageChange(page: number) {
+  pagination.current = page
+  loadFiles()
+}
+
+function selectFile(file: CmsFile) {
+  selectedFile.value = file
+}
+
+function handleConfirm() {
+  if (selectedFile.value) {
+    emit('select', selectedFile.value)
+  }
+  visible.value = false
+}
+</script>
+
+<style lang="scss" scoped>
+.picker-toolbar {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.image-item {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: rgba(24, 144, 255, 0.5);
+  }
+
+  &.selected {
+    border-color: #1890ff;
+    box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .image-name {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 4px 8px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.picker-pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.selected-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px;
+  background: rgba(24, 144, 255, 0.1);
+  border-radius: 8px;
+
+  .preview-label {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 13px;
+  }
+
+  .preview-image {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+
+  .preview-info {
+    flex: 1;
+    
+    .preview-size {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+  }
+}
+</style>

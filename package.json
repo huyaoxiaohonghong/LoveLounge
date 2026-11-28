@@ -1,0 +1,27 @@
+{
+  "name": "lovelounge",
+  "version": "2.0.0",
+  "private": true,
+  "description": "LoveLounge (恋与酒歌) - Cloudflare Workers + Pages + D1 + KV + R2 Full-Stack Monorepo",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@lovelounge/api",
+    "dev:web": "npm run dev --workspace=@lovelounge/web",
+    "build": "npm run build --workspace=@lovelounge/web",
+    "build:web": "npm run build --workspace=@lovelounge/web",
+    "typecheck": "npm run typecheck --workspace=@lovelounge/shared && npm run typecheck --workspace=@lovelounge/api && npm run typecheck --workspace=@lovelounge/web",
+    "test:api": "npm run test --workspace=@lovelounge/api",
+    "db:migrate:local": "npm run db:migrate:local --workspace=@lovelounge/api",
+    "db:seed:local": "npm run db:seed:local --workspace=@lovelounge/api",
+    "db:migrate:remote": "npm run db:migrate:remote --workspace=@lovelounge/api",
+    "db:seed:remote": "npm run db:seed:remote --workspace=@lovelounge/api",
+    "deploy:api": "npm run deploy --workspace=@lovelounge/api",
+    "deploy:web": "npm run deploy --workspace=@lovelounge/web"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,28 @@
+name = "lovelounge-api"
+main = "src/index.ts"
+compatibility_date = "2026-02-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+APP_ENV = "production"
+CORS_ORIGIN = "https://lovelounge-web.pages.dev,http://localhost:5173"
+R2_PUBLIC_URL = ""
+FRONTEND_URL = "https://lovelounge-web.pages.dev"
+GOOGLE_REDIRECT_URI = "https://lovelounge-api.huyaoxiaohonghong.workers.dev/api/gemini/oauth/callback"
+
+# D1 Database
+[[d1_databases]]
+binding = "DB"
+database_name = "lovelounge-db"
+database_id = "cd50524a-6226-494a-97c7-38ed0adee00c"
+migrations_dir = "migrations"
+
+# Workers KV
+[[kv_namespaces]]
+binding = "CACHE"
+id = "01c26e8ee65b42a69d2a98a0b790eb61"
+
+# R2 Object Storage
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "lovelounge-storage"

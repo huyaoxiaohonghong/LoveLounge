@@ -1,0 +1,9 @@
+# Copy this file to .dev.vars for local Wrangler development (never commit .dev.vars!)
+# In production, set these using: wrangler secret put <KEY>
+
+JWT_SECRET="replace-with-a-strong-random-32-char-secret-key"
+ENCRYPTION_KEY="replace-with-a-strong-random-32-char-aes-key"
+
+# Optional: Google OAuth PKCE credentials (if enabling Google Gemini OAuth login)
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
