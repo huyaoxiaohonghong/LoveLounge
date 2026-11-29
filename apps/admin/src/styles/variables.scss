@@ -1,76 +1,78 @@
-// Dark Mode OLED + Glassmorphism Design System
-// =============================================
+// LoveLounge · Starlit Atelier Design System (Unified with Client Salon)
+// =====================================================================
 
-// === Color Palette (Dark OLED) ===
-$primary-color: #6366F1; // Indigo
-$primary-light: #818CF8;
-$primary-dark: #4F46E5;
+// === Brand Color Palette (Velvet Obsidian + Rose + Champagne Gold) ===
+$primary-color: #e86a92; // Velvet Rose
+$primary-light: #f59bb8; // Soft Rose
+$primary-dark: #c94e76; // Deep Rose
 
-$secondary-color: #A855F7; // Purple
-$accent-color: #22D3EE; // Cyan accent
+$secondary-color: #a78bfa; // Dusty Plum
+$accent-color: #e6b87d; // Champagne Gold
 
-$cta-color: #F97316; // Orange CTA
-$cta-hover: #EA580C;
+$cta-color: #e6b87d; // Warm Champagne CTA
+$cta-hover: #d4a060;
 
-$success-color: #10B981;
-$warning-color: #F59E0B;
-$error-color: #EF4444;
-$info-color: #06B6D4;
+$success-color: #34d399;
+$warning-color: #f5b971;
+$error-color: #f87171;
+$info-color: #e6b87d;
 
-// === Dark Mode Background (OLED) ===
-$bg-pure-black: #000000;
-$bg-dark-1: #0A0A0A;
-$bg-dark-2: #111111;
-$bg-dark-3: #1A1A1A;
-$bg-dark-4: #222222;
-$bg-dark-5: #2A2A2A;
+// === Velvet Obsidian Surfaces ===
+$bg-pure-black: #09080f;
+$bg-dark-1: #0d0b15;
+$bg-dark-2: #13111e;
+$bg-dark-3: #1a1728;
+$bg-dark-4: #221e33;
+$bg-dark-5: #2c2742;
 
-// Gradient Background
-$bg-gradient: linear-gradient(135deg, #0A0A0A 0%, #1a1a2e 50%, #16213e 100%);
-$bg-gradient-alt: linear-gradient(180deg, #000000 0%, #0A0E1A 100%);
+// Ambient Gradients
+$bg-gradient: linear-gradient(145deg, #09080f 0%, #141022 52%, #0e0c18 100%);
+$bg-gradient-alt: linear-gradient(180deg, #09080f 0%, #12101c 100%);
 
-// === Text Colors ===
-$text-primary: #F8FAFC;
-$text-secondary: #94A3B8;
-$text-muted: #64748B;
-$text-inverse: #0F172A;
+// === Text Hierarchy (Warm Ivory & Muted Plum-Slate) ===
+$text-primary: #f5efe6;
+$text-secondary: #a69eb5;
+$text-muted: #736b84;
+$text-inverse: #09080f;
 
-// === Glassmorphism Dark ===
-$glass-bg: rgba(255, 255, 255, 0.05);
-$glass-bg-light: rgba(255, 255, 255, 0.08);
-$glass-bg-hover: rgba(255, 255, 255, 0.12);
-$glass-border: rgba(255, 255, 255, 0.1);
-$glass-border-light: rgba(255, 255, 255, 0.15);
-$glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+// === Atelier Glass & Hairline Surfaces ===
+$glass-bg: rgba(19, 17, 30, 0.86);
+$glass-bg-light: rgba(26, 23, 40, 0.9);
+$glass-bg-hover: rgba(34, 30, 51, 0.92);
+$glass-border: rgba(230, 184, 125, 0.16);
+$glass-border-light: rgba(230, 184, 125, 0.28);
+$glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
 $glass-blur: blur(20px);
 
-// === Glow Effects ===
-$glow-primary: 0 0 20px rgba($primary-color, 0.3);
-$glow-accent: 0 0 20px rgba($accent-color, 0.3);
-$glow-cta: 0 0 20px rgba($cta-color, 0.3);
-$text-glow: 0 0 10px rgba($primary-light, 0.5);
+// === Subtle Warm Glows ===
+$glow-primary: 0 8px 24px rgba($primary-color, 0.24);
+$glow-accent: 0 8px 24px rgba($accent-color, 0.2);
+$glow-cta: 0 8px 24px rgba($cta-color, 0.24);
+$text-glow: 0 0 18px rgba($accent-color, 0.24);
 
-// === Border ===
-$border-color: rgba(255, 255, 255, 0.1);
+// === Radii & Borders ===
+$border-color: rgba(230, 184, 125, 0.16);
 $border-radius-sm: 8px;
 $border-radius-md: 12px;
 $border-radius-lg: 16px;
-$border-radius-xl: 24px;
+$border-radius-xl: 22px;
 
-// === Shadows (Dark Mode) ===
-$shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-$shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
-$shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
-$shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.6);
+// === Elevation Shadows ===
+$shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+$shadow-md: 0 6px 20px rgba(0, 0, 0, 0.36);
+$shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.46);
+$shadow-xl: 0 20px 56px rgba(0, 0, 0, 0.56);
 
 // === Typography ===
-$font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-$font-body: 'Work Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-$font-mono: 'Fira Code', 'SF Mono', monospace;
+$font-serif: 'Noto Serif SC', 'Songti SC', Georgia, serif;
+$font-display-en: 'Cormorant Garamond', Georgia, serif;
+$font-heading: 'Noto Serif SC', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+$font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+$font-mono: 'SF Mono', 'Fira Code', ui-monospace, monospace;
 
 $font-size-xs: 12px;
 $font-size-sm: 14px;
-$font-size-base: 16px;
+$font-size-base: 15px;
 $font-size-lg: 18px;
 $font-size-xl: 20px;
 $font-size-2xl: 24px;
@@ -79,8 +81,8 @@ $font-size-4xl: 36px;
 
 // === Layout ===
 $header-height: 64px;
-$sider-width: 260px;
-$sider-collapsed-width: 80px;
+$sider-width: 248px;
+$sider-collapsed-width: 78px;
 
 // === Spacing ===
 $spacing-xs: 8px;
@@ -90,10 +92,10 @@ $spacing-lg: 24px;
 $spacing-xl: 32px;
 $spacing-2xl: 48px;
 
-// === Transition ===
-$transition-fast: 150ms ease-out;
-$transition-normal: 250ms ease-out;
-$transition-slow: 350ms ease-out;
+// === Transitions ===
+$transition-fast: 160ms ease-out;
+$transition-normal: 240ms ease-out;
+$transition-slow: 340ms ease-out;
 
 // === Z-Index ===
 $z-dropdown: 1000;

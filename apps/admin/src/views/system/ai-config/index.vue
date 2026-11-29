@@ -634,28 +634,28 @@ const handleGoogleAuth = async () => {
       width: 700,
       content: h('div', { style: 'padding: 20px 0;' }, [
         h('div', { style: 'margin-bottom: 20px;' }, [
-          h('p', { style: 'font-weight: bold; margin-bottom: 10px;' }, '步骤 1: 复制并访问授权链接'),
-          h('p', { style: 'font-size: 12px; color: #666; margin-bottom: 10px;' }, '点击下方链接或复制到浏览器中打开：'),
+          h('p', { style: 'font-weight: 600; color: #f5efe6; margin-bottom: 8px;' }, '步骤 1: 复制并访问授权链接'),
+          h('p', { style: 'font-size: 12.5px; color: #a69eb5; margin-bottom: 10px;' }, '点击下方链接或复制到浏览器中打开：'),
           h('a', {
             href: authUrl,
             target: '_blank',
-            style: 'color: #1890ff; word-break: break-all; display: block; padding: 8px; background: #f0f0f0; border-radius: 4px; margin-bottom: 10px;'
+            style: 'color: #e6b87d; word-break: break-all; display: block; padding: 10px 12px; background: rgba(9, 8, 15, 0.85); border: 1px solid rgba(230, 184, 125, 0.24); border-radius: 10px; margin-bottom: 10px;'
           }, authUrl),
           h('button', {
             onClick: () => {
               navigator.clipboard.writeText(authUrl)
               message.success('已复制授权链接')
             },
-            style: 'padding: 4px 15px; background: #1890ff; color: white; border: none; border-radius: 4px; cursor: pointer;'
-          }, '📋 复制链接')
+            style: 'padding: 6px 16px; background: linear-gradient(135deg, #e86a92, #b77e50); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 500;'
+          }, '复制授权链接')
         ]),
-        h('div', { style: 'margin-top: 30px;' }, [
-          h('p', { style: 'font-weight: bold; margin-bottom: 10px;' }, '步骤 2: 完成授权后，粘贴回调链接'),
-          h('p', { style: 'font-size: 12px; color: #666; margin-bottom: 10px;' }, '在浏览器中完成授权后，复制地址栏的完整URL并粘贴到下方：'),
+        h('div', { style: 'margin-top: 24px;' }, [
+          h('p', { style: 'font-weight: 600; color: #f5efe6; margin-bottom: 8px;' }, '步骤 2: 完成授权后，粘贴回调链接'),
+          h('p', { style: 'font-size: 12.5px; color: #a69eb5; margin-bottom: 10px;' }, '在浏览器中完成授权后，复制地址栏的完整URL并粘贴到下方：'),
           h('textarea', {
             id: 'callback-url-input',
-            placeholder: '粘贴回调URL（类似：http://localhost:8787/api/gemini/oauth/callback?code=...&state=...）',
-            style: 'width: 100%; height: 80px; padding: 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; resize: vertical;'
+            placeholder: '粘贴回调URL（类似：https://lovelounge-api.huyaoxiaohonghong.workers.dev/api/gemini/oauth/callback?code=...&state=...）',
+            style: 'width: 100%; height: 86px; padding: 10px 12px; background: rgba(9, 8, 15, 0.85); color: #f5efe6; border: 1px solid rgba(230, 184, 125, 0.24); border-radius: 10px; font-size: 12.5px; resize: vertical;'
           })
         ])
       ]),
@@ -813,36 +813,41 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .ai-config-page {
-  padding: 24px;
+  padding: 0;
 }
 
 .page-header {
-  margin-bottom: 32px;
+  margin-bottom: 24px;
+  padding: 26px 32px;
+  border-radius: 20px;
+  border: 1px solid rgba(230, 184, 125, 0.16);
+  background: linear-gradient(135deg, rgba(232, 106, 146, 0.14) 0%, rgba(230, 184, 125, 0.08) 58%, rgba(19, 17, 30, 0.92) 100%);
 
   .page-title {
+    font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif;
     font-size: 28px;
     font-weight: 700;
-    color: #fff;
+    color: #f5efe6;
     margin: 0 0 8px;
   }
 
   .page-desc {
-    color: rgba(255, 255, 255, 0.6);
+    color: #a69eb5;
     margin: 0;
   }
 }
 
 .config-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
-  gap: 24px;
-  margin-bottom: 32px;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 22px;
+  margin-bottom: 26px;
 }
 
 .config-card {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(24, 20, 36, 0.94), rgba(15, 13, 24, 0.96));
+  border: 1px solid rgba(230, 184, 125, 0.16);
+  border-radius: 18px;
   overflow: hidden;
 
   .card-header {
@@ -850,24 +855,26 @@ onMounted(() => {
     align-items: center;
     gap: 16px;
     padding: 20px 24px;
-    background: rgba(255, 255, 255, 0.03);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(230, 184, 125, 0.04);
+    border-bottom: 1px solid rgba(230, 184, 125, 0.12);
 
     .card-icon {
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
       border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
+      font-size: 22px;
 
       &.text {
-        background: linear-gradient(135deg, #667eea, #764ba2);
+        background: linear-gradient(135deg, rgba(230, 184, 125, 0.28), rgba(167, 139, 250, 0.25));
+        border: 1px solid rgba(230, 184, 125, 0.35);
       }
 
       &.image {
-        background: linear-gradient(135deg, #f093fb, #f5576c);
+        background: linear-gradient(135deg, rgba(232, 106, 146, 0.3), rgba(230, 184, 125, 0.24));
+        border: 1px solid rgba(232, 106, 146, 0.38);
       }
     }
 
@@ -973,31 +980,32 @@ onMounted(() => {
 }
 
 .oauth-card {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(24, 20, 36, 0.94), rgba(15, 13, 24, 0.96));
+  border: 1px solid rgba(230, 184, 125, 0.16);
+  border-radius: 18px;
   overflow: hidden;
-  margin-bottom: 32px;
+  margin-bottom: 26px;
 
   .card-header {
     display: flex;
     align-items: center;
     gap: 16px;
     padding: 20px 24px;
-    background: rgba(255, 255, 255, 0.03);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(230, 184, 125, 0.04);
+    border-bottom: 1px solid rgba(230, 184, 125, 0.12);
 
     .card-icon {
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
       border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
+      font-size: 22px;
 
       &.oauth {
-        background: linear-gradient(135deg, #4285f4, #34a853);
+        background: linear-gradient(135deg, rgba(230, 184, 125, 0.25), rgba(52, 211, 153, 0.22));
+        border: 1px solid rgba(230, 184, 125, 0.35);
       }
     }
 

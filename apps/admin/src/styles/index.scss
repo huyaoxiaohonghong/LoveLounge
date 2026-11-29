@@ -1,29 +1,33 @@
-// Dark Mode OLED + Glassmorphism Global Styles
-// ============================================
+// LoveLounge · Starlit Atelier Global Admin Styles
+// ================================================
 
 @use 'variables' as *;
 
-// === Google Fonts ===
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap');
-
 // === Reset ===
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
 html,
 body {
-    width: 100%;
-    height: 100%;
-    font-family: $font-body;
-    font-size: $font-size-base;
-    color: $text-primary;
-    background: $bg-pure-black;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+  width: 100%;
+  min-height: 100%;
+  font-family: $font-body;
+  font-size: $font-size-base;
+  color: $text-primary;
+  background: $bg-pure-black;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba($primary-color, 0.3);
+  color: #fff;
 }
 
 // === Typography ===
@@ -33,806 +37,399 @@ h3,
 h4,
 h5,
 h6 {
-    font-family: $font-heading;
-    font-weight: 600;
-    color: $text-primary;
-}
-
-h1 {
-    font-size: $font-size-4xl;
-}
-
-h2 {
-    font-size: $font-size-3xl;
-}
-
-h3 {
-    font-size: $font-size-2xl;
-}
-
-h4 {
-    font-size: $font-size-xl;
-}
-
-h5 {
-    font-size: $font-size-lg;
-}
-
-h6 {
-    font-size: $font-size-base;
+  font-family: $font-heading;
+  font-weight: 600;
+  color: $text-primary;
 }
 
 a {
-    color: $primary-light;
-    text-decoration: none;
-    transition: color $transition-fast;
+  color: $accent-color;
+  text-decoration: none;
+  transition: color $transition-fast;
 
-    &:hover {
-        color: $accent-color;
-    }
+  &:hover {
+    color: $primary-light;
+  }
 }
 
-// === Scrollbar (Dark) ===
+// === Scrollbar ===
 ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-    background: $bg-dark-2;
+  background: $bg-dark-1;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: $bg-dark-5;
-    border-radius: 4px;
+  background: rgba($accent-color, 0.22);
+  border-radius: 999px;
 
-    &:hover {
-        background: rgba(255, 255, 255, 0.2);
-    }
+  &:hover {
+    background: rgba($primary-color, 0.5);
+  }
 }
 
-// === Glassmorphism Dark Classes ===
+// === Atelier Surface Classes ===
 .glass {
-    background: $glass-bg;
-    backdrop-filter: $glass-blur;
-    -webkit-backdrop-filter: $glass-blur;
-    border: 1px solid $glass-border;
-    border-radius: $border-radius-lg;
-    box-shadow: $glass-shadow;
+  background: $glass-bg;
+  backdrop-filter: $glass-blur;
+  -webkit-backdrop-filter: $glass-blur;
+  border: 1px solid $glass-border;
+  border-radius: $border-radius-lg;
+  box-shadow: $glass-shadow;
 }
 
 .glass-light {
-    background: $glass-bg-light;
-    backdrop-filter: $glass-blur;
-    -webkit-backdrop-filter: $glass-blur;
-    border: 1px solid $glass-border-light;
-    border-radius: $border-radius-lg;
-    box-shadow: $shadow-lg;
+  background: $glass-bg-light;
+  backdrop-filter: $glass-blur;
+  -webkit-backdrop-filter: $glass-blur;
+  border: 1px solid $glass-border-light;
+  border-radius: $border-radius-lg;
+  box-shadow: $shadow-lg;
 }
 
 .glass-card {
-    background: $glass-bg;
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid $glass-border;
-    border-radius: $border-radius-lg;
-    box-shadow: $glass-shadow;
-    transition: all $transition-normal;
+  background: linear-gradient(160deg, rgba(24, 21, 37, 0.92), rgba(16, 14, 26, 0.94));
+  border: 1px solid $glass-border;
+  border-radius: $border-radius-lg;
+  box-shadow: $shadow-md;
+  transition: border-color $transition-normal, box-shadow $transition-normal;
 
-    &:hover {
-        background: $glass-bg-hover;
-        border-color: $glass-border-light;
-        box-shadow: $shadow-xl, $glow-primary;
-    }
+  &:hover {
+    border-color: $glass-border-light;
+  }
 }
 
 // === NProgress ===
 #nprogress {
-    .bar {
-        background: $accent-color !important;
-        height: 3px !important;
-        box-shadow: 0 0 10px $accent-color;
-    }
+  .bar {
+    background: linear-gradient(90deg, $accent-color, $primary-color) !important;
+    height: 2.5px !important;
+    box-shadow: 0 0 10px rgba($primary-color, 0.5);
+  }
 
-    .peg {
-        box-shadow: 0 0 15px $accent-color, 0 0 5px $accent-color !important;
-    }
+  .peg {
+    box-shadow: 0 0 12px $primary-color !important;
+  }
 }
 
-// === Page Container ===
+// === Common Page Patterns ===
 .page-container {
-    padding: $spacing-lg;
-    min-height: calc(100vh - #{$header-height} - 48px);
+  min-height: calc(100vh - #{$header-height} - 56px);
 }
 
-// === Search Form ===
 .search-form {
-    @extend .glass-card;
-    margin-bottom: $spacing-md;
-    padding: $spacing-lg;
+  @extend .glass-card;
+  margin-bottom: $spacing-md;
+  padding: 20px 24px;
 }
 
-// === Table Toolbar ===
 .table-toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: $spacing-md;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: $spacing-md;
 
-    .left,
-    .right {
-        display: flex;
-        gap: $spacing-sm;
-    }
-}
-
-// === Stat Card (Dark) ===
-.stat-card {
-    @extend .glass-card;
-    padding: $spacing-lg;
-
-    .stat-value {
-        font-size: $font-size-3xl;
-        font-weight: 700;
-        font-family: $font-heading;
-        color: $text-primary;
-        text-shadow: $text-glow;
-    }
-
-    .stat-label {
-        font-size: $font-size-sm;
-        color: $text-secondary;
-        margin-top: $spacing-xs;
-    }
-}
-
-// === Glow Text ===
-.glow-text {
-    text-shadow: $text-glow;
-}
-
-.glow-primary {
-    box-shadow: $glow-primary;
-}
-
-.glow-accent {
-    box-shadow: $glow-accent;
-}
-
-// === Flex Utilities ===
-.flex {
-    display: flex;
-}
-
-.flex-center {
+  .left,
+  .right {
     display: flex;
     align-items: center;
-    justify-content: center;
-}
-
-.flex-between {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.flex-1 {
-    flex: 1;
-}
-
-.flex-col {
-    flex-direction: column;
-}
-
-.gap-sm {
     gap: $spacing-sm;
+  }
 }
 
-.gap-md {
-    gap: $spacing-md;
-}
+.stat-card {
+  @extend .glass-card;
+  padding: 22px 24px;
 
-.gap-lg {
-    gap: $spacing-lg;
-}
-
-// === Spacing Utilities ===
-.mt-sm {
-    margin-top: $spacing-sm;
-}
-
-.mt-md {
-    margin-top: $spacing-md;
-}
-
-.mt-lg {
-    margin-top: $spacing-lg;
-}
-
-.mb-sm {
-    margin-bottom: $spacing-sm;
-}
-
-.mb-md {
-    margin-bottom: $spacing-md;
-}
-
-.mb-lg {
-    margin-bottom: $spacing-lg;
-}
-
-.p-sm {
-    padding: $spacing-sm;
-}
-
-.p-md {
-    padding: $spacing-md;
-}
-
-.p-lg {
-    padding: $spacing-lg;
-}
-
-// === Text Utilities ===
-.text-primary {
-    color: $text-primary;
-}
-
-.text-secondary {
-    color: $text-secondary;
-}
-
-.text-muted {
-    color: $text-muted;
-}
-
-.text-center {
-    text-align: center;
-}
-
-.text-ellipsis {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.font-heading {
-    font-family: $font-heading;
-}
-
-.font-bold {
+  .stat-value {
+    font-family: $font-display-en;
+    font-size: 32px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: $text-primary;
+  }
+
+  .stat-label {
+    font-size: 13px;
+    color: $text-secondary;
+    margin-top: 6px;
+  }
 }
 
-// ============================================
-// Ant Design Overrides for Dark OLED Theme
-// ============================================
+// === Utilities ===
+.flex { display: flex; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.flex-1 { flex: 1; }
+.flex-col { flex-direction: column; }
+.gap-sm { gap: $spacing-sm; }
+.gap-md { gap: $spacing-md; }
+.gap-lg { gap: $spacing-lg; }
+.mt-sm { margin-top: $spacing-sm; }
+.mt-md { margin-top: $spacing-md; }
+.mt-lg { margin-top: $spacing-lg; }
+.mb-sm { margin-bottom: $spacing-sm; }
+.mb-md { margin-bottom: $spacing-md; }
+.mb-lg { margin-bottom: $spacing-lg; }
+.p-sm { padding: $spacing-sm; }
+.p-md { padding: $spacing-md; }
+.p-lg { padding: $spacing-lg; }
+.text-primary { color: $text-primary; }
+.text-secondary { color: $text-secondary; }
+.text-muted { color: $text-muted; }
+.text-center { text-align: center; }
+.text-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.font-heading { font-family: $font-heading; }
+.font-bold { font-weight: 600; }
+
+// ====================================================
+// Ant Design Vue Refinements for Starlit Atelier Theme
+// ====================================================
 
 .ant-layout {
-    background: transparent !important;
-}
-
-.ant-layout-sider {
-    background: $glass-bg !important;
-    backdrop-filter: $glass-blur !important;
-    -webkit-backdrop-filter: $glass-blur !important;
-}
-
-.ant-layout-header {
-    background: $glass-bg !important;
-    backdrop-filter: $glass-blur !important;
-    -webkit-backdrop-filter: $glass-blur !important;
-    border-bottom: 1px solid $glass-border;
+  background: transparent !important;
 }
 
 .ant-card {
-    background: $glass-bg !important;
-    backdrop-filter: blur(20px) !important;
-    -webkit-backdrop-filter: blur(20px) !important;
-    border: 1px solid $glass-border !important;
-    border-radius: $border-radius-lg !important;
+  background: linear-gradient(160deg, rgba(23, 20, 36, 0.94), rgba(16, 14, 25, 0.96)) !important;
+  border: 1px solid $glass-border !important;
+  border-radius: $border-radius-lg !important;
+  box-shadow: $shadow-sm;
+
+  .ant-card-head {
+    border-bottom: 1px solid rgba($accent-color, 0.12) !important;
+    min-height: 54px;
+
+    .ant-card-head-title {
+      font-family: $font-heading;
+      font-size: 16px;
+      font-weight: 600;
+      color: $text-primary;
+    }
+  }
+}
+
+.ant-statistic {
+  .ant-statistic-title {
+    color: $text-secondary !important;
+    font-size: 13px;
+  }
+
+  .ant-statistic-content {
+    font-variant-numeric: tabular-nums;
     color: $text-primary !important;
-
-    .ant-card-head {
-        border-bottom: 1px solid $glass-border;
-        color: $text-primary;
-
-        .ant-card-head-title {
-            color: $text-primary;
-        }
-    }
-
-    .ant-card-body {
-        color: $text-primary;
-    }
+  }
 }
 
-.ant-table {
+.ant-table-wrapper {
+  .ant-table {
     background: transparent !important;
-    color: $text-primary;
+    font-variant-numeric: tabular-nums;
+  }
 
-    .ant-table-thead>tr>th {
-        background: rgba(255, 255, 255, 0.05) !important;
-        color: $text-primary !important;
-        font-weight: 600;
-        border-bottom: 1px solid $glass-border !important;
+  .ant-table-thead > tr > th {
+    background: rgba($accent-color, 0.05) !important;
+    color: $accent-color !important;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    border-bottom: 1px solid rgba($accent-color, 0.14) !important;
+
+    &::before {
+      display: none !important;
     }
+  }
 
-    .ant-table-tbody>tr>td {
-        background: transparent !important;
-        color: $text-primary !important;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
-    }
+  .ant-table-tbody > tr > td {
+    border-bottom: 1px solid rgba($accent-color, 0.08) !important;
+    transition: background $transition-fast;
+  }
 
-    .ant-table-tbody>tr:hover>td {
-        background: rgba(255, 255, 255, 0.05) !important;
-    }
-
-    .ant-table-placeholder {
-        background: transparent !important;
-        color: $text-secondary !important;
-    }
-}
-
-.ant-pagination {
-    .ant-pagination-item {
-        background: $glass-bg;
-        border-color: $glass-border;
-
-        a {
-            color: $text-primary;
-        }
-
-        &:hover,
-        &-active {
-            background: rgba($primary-color, 0.2);
-            border-color: $primary-color;
-        }
-    }
-
-    .ant-pagination-prev,
-    .ant-pagination-next {
-        .ant-pagination-item-link {
-            background: $glass-bg;
-            border-color: $glass-border;
-            color: $text-primary;
-        }
-    }
-}
-
-.ant-modal-content {
-    background: rgba(15, 15, 15, 0.98) !important;
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid $glass-border !important;
-    border-radius: $border-radius-lg !important;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
-
-    .ant-modal-header {
-        background: transparent !important;
-        border-bottom: 1px solid $glass-border;
-
-        .ant-modal-title {
-            color: $text-primary !important;
-        }
-    }
-
-    .ant-modal-body {
-        color: $text-primary !important;
-    }
-
-    .ant-modal-footer {
-        border-top: 1px solid $glass-border;
-        background: transparent;
-    }
-
-    // Confirm dialog styles
-    .ant-modal-confirm-title {
-        color: $text-primary !important;
-    }
-
-    .ant-modal-confirm-content {
-        color: $text-secondary !important;
-    }
-
-    .ant-modal-confirm-btns {
-        margin-top: 24px;
-    }
-
-    // Confirm icon colors
-    .ant-modal-confirm-body {
-        .anticon-exclamation-circle {
-            color: $warning-color !important;
-        }
-
-        .anticon-info-circle {
-            color: $info-color !important;
-        }
-
-        .anticon-check-circle {
-            color: $success-color !important;
-        }
-
-        .anticon-close-circle {
-            color: $error-color !important;
-        }
-    }
-
-    .ant-modal-close {
-        color: $text-muted;
-
-        &:hover {
-            color: $text-primary;
-            background: rgba(255, 255, 255, 0.1);
-        }
-    }
-}
-
-// Popconfirm dialog
-.ant-popconfirm {
-    .ant-popover-inner {
-        background: rgba(15, 15, 15, 0.98) !important;
-        border: 1px solid $glass-border;
-        border-radius: $border-radius-md;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-    }
-
-    .ant-popconfirm-message {
-        color: $text-primary !important;
-
-        .ant-popconfirm-title {
-            color: $text-primary !important;
-        }
-
-        .ant-popconfirm-description {
-            color: $text-secondary !important;
-        }
-    }
-}
-
-// Popover general
-.ant-popover {
-    .ant-popover-inner {
-        background: rgba(15, 15, 15, 0.98) !important;
-        border: 1px solid $glass-border;
-        border-radius: $border-radius-md;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-    }
-
-    .ant-popover-inner-content {
-        color: $text-primary;
-    }
-
-    .ant-popover-title {
-        color: $text-primary !important;
-        border-bottom: 1px solid $glass-border;
-    }
-
-    .ant-popover-arrow {
-        &::before {
-            background: rgba(15, 15, 15, 0.98) !important;
-        }
-    }
+  .ant-table-tbody > tr:hover > td {
+    background: rgba($primary-color, 0.06) !important;
+  }
 }
 
 .ant-btn {
-    border-radius: $border-radius-sm;
-    transition: all $transition-fast;
+  border-radius: 10px;
+  font-weight: 500;
+  transition: all $transition-fast;
 }
 
 .ant-btn-primary {
-    background: linear-gradient(135deg, $primary-color 0%, $primary-light 100%) !important;
-    border: none !important;
-    box-shadow: $glow-primary !important;
+  background: linear-gradient(135deg, $primary-color 0%, #c8557c 60%, #b77e50 100%) !important;
+  border: 1px solid rgba($accent-color, 0.25) !important;
+  box-shadow: 0 6px 18px rgba($primary-color, 0.25) !important;
 
-    &:hover {
-        background: linear-gradient(135deg, $primary-dark 0%, $primary-color 100%) !important;
-        transform: translateY(-1px);
-        box-shadow: 0 0 30px rgba($primary-color, 0.5) !important;
-    }
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba($primary-color, 0.38) !important;
+  }
 }
 
 .ant-btn-default {
-    background: $glass-bg !important;
-    border-color: $glass-border !important;
-    color: $text-primary !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-color: $glass-border !important;
+  color: $text-primary !important;
 
-    &:hover {
-        background: $glass-bg-hover !important;
-        border-color: $primary-color !important;
-        color: $primary-light !important;
-    }
+  &:hover:not(:disabled) {
+    background: rgba($accent-color, 0.1) !important;
+    border-color: rgba($accent-color, 0.45) !important;
+    color: $accent-color !important;
+  }
 }
 
 .ant-btn-link {
+  color: $accent-color !important;
+
+  &:hover {
     color: $primary-light !important;
+  }
 
-    &:hover {
-        color: $accent-color !important;
-    }
-}
-
-.ant-btn-dangerous {
-    &.ant-btn-link {
-        color: $error-color !important;
-    }
-}
-
-.ant-menu-dark {
-    background: transparent !important;
-    color: $text-primary;
-
-    .ant-menu-item {
-        border-radius: $border-radius-sm;
-        margin: 4px 8px;
-        color: $text-secondary;
-        transition: all $transition-fast;
-
-        &:hover {
-            background: rgba(255, 255, 255, 0.05) !important;
-            color: $text-primary;
-        }
-
-        &.ant-menu-item-selected {
-            background: rgba($primary-color, 0.2) !important;
-            color: $primary-light;
-            box-shadow: inset 0 0 20px rgba($primary-color, 0.1);
-        }
-    }
-
-    .ant-menu-submenu-title {
-        color: $text-secondary;
-        border-radius: $border-radius-sm;
-        margin: 4px 8px;
-
-        &:hover {
-            background: rgba(255, 255, 255, 0.05) !important;
-            color: $text-primary;
-        }
-    }
-
-    .ant-menu-sub {
-        background: transparent !important;
-    }
+  &.ant-btn-dangerous {
+    color: $error-color !important;
+  }
 }
 
 .ant-input,
+.ant-input-affix-wrapper,
+.ant-input-number,
 .ant-select-selector,
 .ant-picker {
-    background: rgba(255, 255, 255, 0.05) !important;
-    border: 1px solid $glass-border !important;
-    border-radius: $border-radius-sm !important;
+  background: rgba(11, 10, 18, 0.65) !important;
+  border-color: $glass-border !important;
+  border-radius: 10px !important;
+
+  &:hover,
+  &:focus,
+  &:focus-within {
+    border-color: rgba($accent-color, 0.52) !important;
+    box-shadow: 0 0 0 2px rgba($accent-color, 0.1) !important;
+  }
+}
+
+.ant-input-affix-wrapper .ant-input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.ant-modal-content {
+  background: #161322 !important;
+  border: 1px solid rgba($accent-color, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: $shadow-xl !important;
+
+  .ant-modal-header {
+    background: transparent !important;
+    border-bottom: 1px solid rgba($accent-color, 0.12);
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+
+    .ant-modal-title {
+      font-family: $font-heading;
+      font-size: 18px;
+      color: $text-primary !important;
+    }
+  }
+
+  .ant-modal-footer {
+    border-top: 1px solid rgba($accent-color, 0.1);
+    padding-top: 14px;
+  }
+}
+
+.ant-dropdown-menu,
+.ant-select-dropdown,
+.ant-popover-inner {
+  background: #1a1728 !important;
+  border: 1px solid rgba($accent-color, 0.2) !important;
+  border-radius: 12px !important;
+  box-shadow: $shadow-lg !important;
+}
+
+.ant-menu-dark {
+  background: transparent !important;
+
+  .ant-menu-item,
+  .ant-menu-submenu-title {
+    border-radius: 10px !important;
+    margin: 3px 10px !important;
+    width: calc(100% - 20px) !important;
+    color: $text-secondary !important;
+    transition: all $transition-fast;
+
+    &:hover {
+      background: rgba($accent-color, 0.08) !important;
+      color: $text-primary !important;
+    }
+  }
+
+  .ant-menu-item-selected {
+    position: relative;
+    background: linear-gradient(90deg, rgba($primary-color, 0.18), rgba($accent-color, 0.08)) !important;
     color: $text-primary !important;
+    border: 1px solid rgba($primary-color, 0.28);
 
-    &::placeholder {
-        color: $text-muted !important;
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, $primary-color, $accent-color);
     }
 
-    &:hover,
-    &:focus {
-        border-color: $primary-color !important;
-        box-shadow: 0 0 0 2px rgba($primary-color, 0.1) !important;
+    .anticon {
+      color: $primary-light !important;
     }
-}
+  }
 
-.ant-input-affix-wrapper {
-    background: rgba(255, 255, 255, 0.05) !important;
-    border: 1px solid $glass-border !important;
-
-    .ant-input {
-        background: transparent !important;
-        color: $text-primary !important;
-    }
-}
-
-.ant-select-dropdown {
-    background: rgba(10, 10, 10, 0.95) !important;
-    backdrop-filter: blur(20px);
-    border: 1px solid $glass-border;
-    border-radius: $border-radius-md;
-
-    .ant-select-item {
-        color: $text-primary;
-
-        &:hover {
-            background: rgba(255, 255, 255, 0.05);
-        }
-
-        &-option-selected {
-            background: rgba($primary-color, 0.2) !important;
-        }
-    }
-}
-
-.ant-form-item-label>label {
-    color: $text-primary !important;
-}
-
-.ant-tag {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid $glass-border;
-    color: $text-primary;
-
-    &.ant-tag-success {
-        background: rgba($success-color, 0.15);
-        border-color: rgba($success-color, 0.3);
-        color: $success-color;
-    }
-
-    &.ant-tag-error {
-        background: rgba($error-color, 0.15);
-        border-color: rgba($error-color, 0.3);
-        color: $error-color;
-    }
-}
-
-.ant-descriptions {
-    .ant-descriptions-item-label {
-        color: $text-secondary !important;
-    }
-
-    .ant-descriptions-item-content {
-        color: $text-primary !important;
-    }
-}
-
-.ant-list-item {
-    border-color: rgba(255, 255, 255, 0.05) !important;
-    color: $text-primary;
-}
-
-.ant-checkbox-inner {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: $glass-border;
-}
-
-.ant-checkbox-checked .ant-checkbox-inner {
-    background: $primary-color;
-    border-color: $primary-color;
-}
-
-.ant-radio-inner {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: $glass-border;
-}
-
-.ant-radio-checked .ant-radio-inner {
-    border-color: $primary-color;
-
-    &::after {
-        background: $primary-color;
-    }
+  .ant-menu-sub {
+    background: transparent !important;
+  }
 }
 
 .ant-breadcrumb {
-    .ant-breadcrumb-link {
-        color: $text-secondary !important;
-    }
+  .ant-breadcrumb-link {
+    color: $text-secondary !important;
+    font-size: 13.5px;
+  }
 
-    .ant-breadcrumb-separator {
-        color: $text-muted !important;
-    }
+  li:last-child .ant-breadcrumb-link {
+    color: $text-primary !important;
+    font-weight: 500;
+  }
+
+  .ant-breadcrumb-separator {
+    color: rgba($accent-color, 0.45) !important;
+  }
+}
+
+.ant-tag {
+  border-radius: 999px;
+  padding-inline: 10px;
 }
 
 .ant-avatar {
-    background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+  background: linear-gradient(135deg, $primary-color 0%, #b57c4b 100%);
 }
 
-.ant-badge-count {
-    box-shadow: 0 0 10px rgba($error-color, 0.5);
-}
-
-.ant-dropdown-menu {
-    background: rgba(15, 15, 15, 0.98) !important;
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid $glass-border;
-    border-radius: $border-radius-md;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-    padding: 8px 0;
-
-    .ant-dropdown-menu-item {
-        color: $text-primary !important;
-        padding: 10px 16px;
-        font-size: 14px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        transition: all $transition-fast;
-
-        .anticon {
-            color: $text-secondary;
-            font-size: 16px;
-        }
-
-        span {
-            color: $text-primary !important;
-        }
-
-        &:hover {
-            background: rgba(255, 255, 255, 0.08) !important;
-
-            .anticon {
-                color: $primary-light;
-            }
-        }
-    }
-
-    .ant-dropdown-menu-item-divider {
-        background: $glass-border;
-        margin: 8px 0;
-    }
-}
-
-// === Animation ===
+// === Keyframes ===
 @keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes slideInLeft {
-    from {
-        opacity: 0;
-        transform: translateX(-20px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
-@keyframes glow {
-
-    0%,
-    100% {
-        box-shadow: $glow-primary;
-    }
-
-    50% {
-        box-shadow: 0 0 30px rgba($primary-color, 0.5);
-    }
-}
-
-@keyframes pulse {
-
-    0%,
-    100% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: 0.7;
-    }
-}
-
-.animate-fade-in {
-    animation: fadeIn 0.4s ease-out;
-}
-
-.animate-slide-in {
-    animation: slideInLeft 0.4s ease-out;
-}
-
-.animate-glow {
-    animation: glow 2s ease-in-out infinite;
-}
-
-// === Reduced Motion ===
-@media (prefers-reduced-motion: reduce) {
-
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-    }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

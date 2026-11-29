@@ -28,45 +28,54 @@
         </button>
       </div>
 
-      <div class="galaxy-hint">拖拽旋转星河 · 悬停预览 · 点击星球查看完整内容</div>
+      <div class="galaxy-hint">
+        <span class="coord-tag">RA 18h 36m · DEC +38° 47′</span>
+        <span>拖拽旋转星河 · 悬停预览 · 点击星球展信</span>
+      </div>
     </div>
 
     <div ref="containerRef" class="galaxy-stage">
+      <!-- Subtle corner framing ticks -->
+      <span class="corner tl" aria-hidden="true"></span>
+      <span class="corner tr" aria-hidden="true"></span>
+      <span class="corner bl" aria-hidden="true"></span>
+      <span class="corner br" aria-hidden="true"></span>
+
       <!-- Loading overlay -->
       <div v-if="loading" class="stage-overlay">
         <div class="orbit-loader"></div>
-        <p>正在点亮星河...</p>
+        <p>正在点亮星河观测台...</p>
       </div>
 
       <!-- WebGL fallback -->
       <div v-else-if="webglError" class="stage-overlay fallback">
         <p class="fallback-title">当前设备未启用 WebGL 3D 渲染</p>
-        <p class="fallback-desc">你可以直接向下浏览完整的恋爱卡片墙与微醺酒单</p>
+        <p class="fallback-desc">你可以直接向下浏览完整的恋爱卡片墙与深夜微醺酒单</p>
       </div>
 
       <!-- Hover tooltip -->
       <transition name="fade">
         <div v-if="hoveredItem" class="planet-tooltip" :style="tooltipStyle">
           <div class="tooltip-badge">
-            {{ hoveredItem.type === 'card' ? '恋爱卡片' : '特调鸡尾酒' }}
+            {{ hoveredItem.type === 'card' ? 'LOVE LETTER · 恋爱卡片' : 'SIGNATURE POUR · 特调' }}
           </div>
           <h4 class="tooltip-title">{{ hoveredItem.title }}</h4>
           <p class="tooltip-excerpt">{{ hoveredItem.excerpt }}</p>
           <div class="tooltip-meta">
             <span>
               <svg viewBox="0 0 24 24" class="ico" aria-hidden="true">
-                <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
-                <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+                <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.7" />
+                <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7" />
               </svg>
               {{ hoveredItem.views }}
             </span>
             <span>
               <svg viewBox="0 0 24 24" class="ico" aria-hidden="true">
-                <path d="M12 20.5 4.8 13.7a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.3-.3a4.9 4.9 0 0 1 6.9 6.9L12 20.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                <path d="M12 20.5 4.8 13.7a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.3-.3a4.9 4.9 0 0 1 6.9 6.9L12 20.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
               </svg>
               {{ hoveredItem.likes }}
             </span>
-            <span class="tooltip-cta">点击展开 →</span>
+            <span class="tooltip-cta">展信细读 →</span>
           </div>
         </div>
       </transition>
@@ -90,8 +99,9 @@
       <!-- Bottom legend -->
       <div v-if="!webglError" class="stage-legend">
         <span class="legend-item">
-          <i class="dot dot-card"></i> 柔光球体 · 恋爱卡片
+          <i class="dot dot-card"></i> 柔光星体 · 恋爱卡片
         </span>
+        <span class="legend-sep"></span>
         <span class="legend-item">
           <i class="dot dot-cocktail"></i> 晶格星体 · 特调鸡尾酒
         </span>
@@ -158,7 +168,7 @@ const planets = computed<GalaxyPlanet[]>(() => {
         type: 'card',
         title: card.recipientName ? `致 ${card.recipientName}` : '致远方的你',
         excerpt: card.content.length > 44 ? `${card.content.slice(0, 44)}…` : card.content,
-        color: card.backgroundColor || '#FF6B9D',
+        color: card.backgroundColor || '#E86A92',
         views: card.viewCount,
         likes: card.likeCount,
         card
@@ -174,7 +184,7 @@ const planets = computed<GalaxyPlanet[]>(() => {
         type: 'cocktail',
         title: cocktail.name,
         excerpt: desc.length > 44 ? `${desc.slice(0, 44)}…` : desc,
-        color: cocktail.baseColor && cocktail.baseColor !== '#FFFFFF' ? cocktail.baseColor : '#C084FC',
+        color: cocktail.baseColor && cocktail.baseColor !== '#FFFFFF' ? cocktail.baseColor : '#E6B87D',
         views: cocktail.viewCount,
         likes: cocktail.likeCount,
         cocktail
@@ -222,9 +232,9 @@ function buildPlanets() {
     const material = new THREE.MeshStandardMaterial({
       color,
       emissive: color,
-      emissiveIntensity: 0.36 + ratio * 0.35,
-      metalness: item.type === 'cocktail' ? 0.45 : 0.2,
-      roughness: item.type === 'cocktail' ? 0.35 : 0.55
+      emissiveIntensity: 0.34 + ratio * 0.32,
+      metalness: item.type === 'cocktail' ? 0.5 : 0.18,
+      roughness: item.type === 'cocktail' ? 0.32 : 0.52
     })
 
     const mesh = new THREE.Mesh(geometry, material)
@@ -259,9 +269,9 @@ function initScene() {
     const height = containerRef.value.clientHeight || 520
 
     scene = new THREE.Scene()
-    scene.fog = new THREE.FogExp2(0x060614, 0.0012)
+    scene.fog = new THREE.FogExp2(0x09080f, 0.00125)
 
-    camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 2000)
+    camera = new THREE.PerspectiveCamera(54, width / height, 0.1, 2000)
     camera.position.set(0, 82, 268)
 
     renderer = new THREE.WebGLRenderer({
@@ -271,7 +281,7 @@ function initScene() {
     })
     renderer.setSize(width, height)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.setClearColor(0x050512, 1)
+    renderer.setClearColor(0x09080f, 1)
     containerRef.value.appendChild(renderer.domElement)
 
     controls = new OrbitControls(camera, renderer.domElement)
@@ -281,66 +291,70 @@ function initScene() {
     controls.minDistance = 120
     controls.maxDistance = 440
     controls.autoRotate = autoRotate.value
-    controls.autoRotateSpeed = 0.45
+    controls.autoRotateSpeed = 0.42
 
     raycaster = new THREE.Raycaster()
     mouse = new THREE.Vector2()
 
-    scene.add(new THREE.AmbientLight(0x8892b0, 0.7))
-    const roseLight = new THREE.PointLight(0xff6b9d, 1.8, 600)
-    roseLight.position.set(0, 20, 0)
+    // Velvet Speakeasy Lighting
+    scene.add(new THREE.AmbientLight(0x9a92a8, 0.72))
+
+    const roseLight = new THREE.PointLight(0xe86a92, 1.75, 620)
+    roseLight.position.set(0, 18, 0)
     scene.add(roseLight)
 
-    const goldLight = new THREE.PointLight(0xf5b971, 1.1, 650)
-    goldLight.position.set(160, 90, 140)
-    scene.add(goldLight)
+    const champagneLight = new THREE.PointLight(0xe6b87d, 1.35, 680)
+    champagneLight.position.set(170, 95, 140)
+    scene.add(champagneLight)
 
-    const violetLight = new THREE.PointLight(0xc084fc, 1.1, 650)
-    violetLight.position.set(-160, -70, -120)
-    scene.add(violetLight)
+    const plumLight = new THREE.PointLight(0xa78bfa, 1.0, 620)
+    plumLight.position.set(-165, -70, -120)
+    scene.add(plumLight)
 
-    const starCount = 3200
+    // Warm ivory & gold starfield
+    const starCount = 3000
     const starsGeo = new THREE.BufferGeometry()
     const positions = new Float32Array(starCount * 3)
     const colors = new Float32Array(starCount * 3)
     for (let i = 0; i < starCount; i++) {
       const i3 = i * 3
-      const r = 520 + Math.random() * 520
+      const r = 500 + Math.random() * 540
       const t = Math.random() * Math.PI * 2
       const p = Math.acos(2 * Math.random() - 1)
       positions[i3] = r * Math.sin(p) * Math.cos(t)
       positions[i3 + 1] = r * Math.sin(p) * Math.sin(t)
       positions[i3 + 2] = r * Math.cos(p)
 
-      const b = 0.55 + Math.random() * 0.45
+      const b = 0.52 + Math.random() * 0.48
       colors[i3] = b
-      colors[i3 + 1] = b * 0.88
-      colors[i3 + 2] = Math.min(1, b + 0.12)
+      colors[i3 + 1] = b * 0.92
+      colors[i3 + 2] = b * 0.84
     }
     starsGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
     starsGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
     starField = new THREE.Points(
       starsGeo,
       new THREE.PointsMaterial({
-        size: 1.5,
+        size: 1.45,
         vertexColors: true,
         transparent: true,
-        opacity: 0.78,
+        opacity: 0.76,
         sizeAttenuation: true
       })
     )
     scene.add(starField)
 
+    // Central luminous velvet core
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(14, 32, 32),
-      new THREE.MeshBasicMaterial({ color: 0xff6b9d, transparent: true, opacity: 0.28 })
+      new THREE.SphereGeometry(13, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0xe86a92, transparent: true, opacity: 0.26 })
     )
     scene.add(core)
 
     const halo = new THREE.Mesh(
-      new THREE.SphereGeometry(28, 32, 32),
+      new THREE.SphereGeometry(29, 32, 32),
       new THREE.MeshBasicMaterial({
-        color: 0xc084fc,
+        color: 0xe6b87d,
         transparent: true,
         opacity: 0.08,
         side: THREE.BackSide
@@ -348,19 +362,20 @@ function initScene() {
     )
     scene.add(halo)
 
+    // Champagne & rose celestial astrolabe rings
     ringGroup = new THREE.Group()
-    ;[108, 154].forEach((r, idx) => {
+    ;[104, 152, 186].forEach((r, idx) => {
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(r - 0.35, r + 0.35, 96),
+        new THREE.RingGeometry(r - 0.3, r + 0.3, 128),
         new THREE.MeshBasicMaterial({
-          color: idx === 0 ? 0xff6b9d : 0xf5b971,
+          color: idx === 1 ? 0xe86a92 : 0xe6b87d,
           transparent: true,
-          opacity: 0.14,
+          opacity: idx === 2 ? 0.08 : 0.16,
           side: THREE.DoubleSide
         })
       )
-      ring.rotation.x = Math.PI / 2 + (idx === 0 ? 0.22 : -0.18)
-      ring.rotation.y = idx === 0 ? 0.15 : -0.25
+      ring.rotation.x = Math.PI / 2 + (idx === 0 ? 0.24 : idx === 1 ? -0.18 : 0.08)
+      ring.rotation.y = idx === 0 ? 0.16 : idx === 1 ? -0.26 : 0.34
       ringGroup!.add(ring)
     })
     scene.add(ringGroup)
@@ -386,14 +401,14 @@ function animate() {
   const t = Date.now() * 0.001
 
   if (starField) {
-    starField.rotation.y += 0.00018
+    starField.rotation.y += 0.00016
   }
   if (ringGroup) {
-    ringGroup.rotation.z += 0.0006
+    ringGroup.rotation.z += 0.00045
   }
   planetMeshes.forEach((mesh) => {
-    mesh.rotation.y += 0.004
-    mesh.position.y = mesh.userData.baseY + Math.sin(t * 1.1 + mesh.userData.phase) * 3.2
+    mesh.rotation.y += 0.0036
+    mesh.position.y = mesh.userData.baseY + Math.sin(t * 1.05 + mesh.userData.phase) * 3.0
   })
 
   renderer.render(scene, camera)
@@ -416,11 +431,11 @@ function onMouseMove(event: MouseEvent) {
 
   if (hits.length > 0) {
     const mesh = hits[0].object as THREE.Mesh
-    mesh.scale.multiplyScalar(1.28)
+    mesh.scale.multiplyScalar(1.26)
     hoveredItem.value = mesh.userData.item as GalaxyPlanet
 
-    const left = Math.min(Math.max(event.clientX - rect.left + 16, 12), rect.width - 280)
-    const top = Math.min(Math.max(event.clientY - rect.top + 16, 12), rect.height - 140)
+    const left = Math.min(Math.max(event.clientX - rect.left + 16, 12), rect.width - 284)
+    const top = Math.min(Math.max(event.clientY - rect.top + 16, 12), rect.height - 148)
     tooltipStyle.value = { left: `${left}px`, top: `${top}px` }
     renderer.domElement.style.cursor = 'pointer'
   } else {
@@ -495,10 +510,13 @@ onUnmounted(() => {
 </script>
 
 <style lang="scss" scoped>
+$serif: 'Noto Serif SC', 'Songti SC', Georgia, serif;
+$display-en: 'Cormorant Garamond', Georgia, serif;
+
 .public-galaxy {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .galaxy-toolbar {
@@ -506,7 +524,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 14px;
 }
 
 .filter-pills {
@@ -521,50 +539,96 @@ onUnmounted(() => {
   gap: 8px;
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(248, 250, 252, 0.74);
+  border: 1px solid rgba(230, 184, 125, 0.18);
+  background: rgba(255, 255, 255, 0.025);
+  color: rgba(245, 239, 230, 0.72);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.22s ease;
+  transition: all 0.24s ease;
 
   span {
-    font-size: 12px;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
     padding: 1px 7px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(248, 250, 252, 0.85);
+    background: rgba(230, 184, 125, 0.12);
+    color: #e6b87d;
   }
 
   &:hover {
-    border-color: rgba(255, 107, 157, 0.45);
-    color: #fff;
+    border-color: rgba(230, 184, 125, 0.45);
+    color: #f5efe6;
   }
 
   &.active {
-    background: linear-gradient(135deg, rgba(255, 107, 157, 0.25), rgba(192, 132, 252, 0.25));
-    border-color: rgba(255, 107, 157, 0.65);
+    background: linear-gradient(135deg, rgba(232, 106, 146, 0.22), rgba(230, 184, 125, 0.18));
+    border-color: rgba(230, 184, 125, 0.58);
     color: #fff;
-    box-shadow: 0 0 24px rgba(255, 107, 157, 0.2);
+    box-shadow: 0 6px 22px rgba(232, 106, 146, 0.16);
   }
 }
 
 .galaxy-hint {
-  font-size: 13px;
-  color: rgba(203, 213, 225, 0.6);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: rgba(166, 158, 181, 0.78);
+
+  .coord-tag {
+    font-family: $display-en;
+    font-style: italic;
+    font-size: 13.5px;
+    letter-spacing: 0.8px;
+    color: rgba(230, 184, 125, 0.75);
+    padding-right: 12px;
+    border-right: 1px solid rgba(230, 184, 125, 0.2);
+  }
 }
 
 .galaxy-stage {
   position: relative;
-  height: 520px;
+  height: 540px;
   border-radius: 22px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: radial-gradient(ellipse at center, #0e0c28 0%, #050512 100%);
+  border: 1px solid rgba(230, 184, 125, 0.2);
+  background: radial-gradient(ellipse at center, #141024 0%, #09080f 100%);
   box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 28px 72px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(230, 184, 125, 0.14);
+}
+
+// Fine observatory corner ticks
+.corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  z-index: 11;
+  pointer-events: none;
+  border-color: rgba(230, 184, 125, 0.45);
+  border-style: solid;
+
+  &.tl {
+    top: 12px;
+    left: 12px;
+    border-width: 1px 0 0 1px;
+  }
+  &.tr {
+    top: 12px;
+    right: 12px;
+    border-width: 1px 1px 0 0;
+  }
+  &.bl {
+    bottom: 12px;
+    left: 12px;
+    border-width: 0 0 1px 1px;
+  }
+  &.br {
+    bottom: 12px;
+    right: 12px;
+    border-width: 0 1px 1px 0;
+  }
 }
 
 .stage-overlay {
@@ -574,36 +638,37 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  background: rgba(5, 5, 18, 0.84);
+  gap: 14px;
+  background: rgba(9, 8, 15, 0.86);
   z-index: 20;
 
   p {
     margin: 0;
-    color: rgba(226, 232, 240, 0.78);
+    color: rgba(245, 239, 230, 0.78);
     font-size: 14px;
   }
 
   &.fallback {
     .fallback-title {
-      font-size: 18px;
+      font-family: $serif;
+      font-size: 19px;
       font-weight: 600;
-      color: #f8fafc;
+      color: #f5efe6;
     }
     .fallback-desc {
-      color: rgba(203, 213, 225, 0.68);
+      color: rgba(166, 158, 181, 0.76);
     }
   }
 }
 
 .orbit-loader {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  border: 2.5px solid rgba(255, 107, 157, 0.22);
-  border-top-color: #ff6b9d;
-  border-right-color: #f5b971;
-  animation: spin 0.9s linear infinite;
+  border: 2px solid rgba(230, 184, 125, 0.18);
+  border-top-color: #e6b87d;
+  border-right-color: #e86a92;
+  animation: spin 1s linear infinite;
 }
 
 @keyframes spin {
@@ -614,46 +679,47 @@ onUnmounted(() => {
 
 .planet-tooltip {
   position: absolute;
-  width: 264px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: rgba(11, 12, 26, 0.94);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  width: 272px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(16, 14, 26, 0.95);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(230, 184, 125, 0.3);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
   pointer-events: none;
   z-index: 15;
 
   .tooltip-badge {
-    display: inline-block;
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: rgba(255, 107, 157, 0.18);
-    color: #ff9ec0;
+    font-size: 10px;
+    letter-spacing: 1.6px;
+    color: #e6b87d;
     margin-bottom: 6px;
   }
 
   .tooltip-title {
     margin: 0 0 6px;
-    font-size: 15px;
+    font-family: $serif;
+    font-size: 16px;
     font-weight: 600;
-    color: #fff;
+    color: #f5efe6;
   }
 
   .tooltip-excerpt {
-    margin: 0 0 10px;
-    font-size: 12px;
-    line-height: 1.6;
-    color: rgba(203, 213, 225, 0.78);
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: rgba(245, 239, 230, 0.74);
   }
 
   .tooltip-meta {
     display: flex;
     align-items: center;
     gap: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(230, 184, 125, 0.12);
     font-size: 12px;
-    color: rgba(203, 213, 225, 0.65);
+    font-variant-numeric: tabular-nums;
+    color: rgba(166, 158, 181, 0.8);
 
     span {
       display: inline-flex;
@@ -668,7 +734,7 @@ onUnmounted(() => {
 
     .tooltip-cta {
       margin-left: auto;
-      color: #f5b971;
+      color: #e86a92;
       font-weight: 500;
     }
   }
@@ -676,8 +742,8 @@ onUnmounted(() => {
 
 .stage-controls {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 22px;
+  right: 22px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -685,41 +751,42 @@ onUnmounted(() => {
 }
 
 .ctrl-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(10, 11, 24, 0.72);
-  backdrop-filter: blur(10px);
-  color: #f8fafc;
-  font-size: 16px;
+  border: 1px solid rgba(230, 184, 125, 0.22);
+  background: rgba(16, 14, 26, 0.76);
+  backdrop-filter: blur(12px);
+  color: #f5efe6;
+  font-size: 15px;
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 107, 157, 0.5);
+    background: rgba(230, 184, 125, 0.15);
+    border-color: rgba(230, 184, 125, 0.55);
   }
 
   &.active {
-    background: rgba(255, 107, 157, 0.24);
-    border-color: rgba(255, 107, 157, 0.65);
-    color: #ffd1e0;
+    background: rgba(232, 106, 146, 0.22);
+    border-color: rgba(232, 106, 146, 0.65);
+    color: #ffd5e3;
   }
 }
 
 .stage-legend {
   position: absolute;
-  left: 16px;
-  bottom: 14px;
+  left: 22px;
+  bottom: 20px;
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 14px;
-  padding: 8px 14px;
+  gap: 12px;
+  padding: 8px 16px;
   border-radius: 999px;
-  background: rgba(10, 11, 24, 0.72);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(16, 14, 26, 0.78);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(230, 184, 125, 0.2);
   z-index: 10;
 
   .legend-item {
@@ -727,23 +794,29 @@ onUnmounted(() => {
     align-items: center;
     gap: 7px;
     font-size: 12px;
-    color: rgba(226, 232, 240, 0.75);
+    color: rgba(245, 239, 230, 0.78);
+  }
+
+  .legend-sep {
+    width: 1px;
+    height: 12px;
+    background: rgba(230, 184, 125, 0.22);
   }
 
   .dot {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     display: inline-block;
 
     &.dot-card {
-      background: #ff6b9d;
-      box-shadow: 0 0 10px #ff6b9d;
+      background: #e86a92;
+      box-shadow: 0 0 10px #e86a92;
     }
 
     &.dot-cocktail {
-      background: #c084fc;
-      box-shadow: 0 0 10px #c084fc;
+      background: #e6b87d;
+      box-shadow: 0 0 10px #e6b87d;
     }
   }
 }
@@ -760,11 +833,11 @@ onUnmounted(() => {
 
 @media (max-width: 768px) {
   .galaxy-stage {
-    height: 400px;
+    height: 410px;
   }
 
-  .galaxy-hint {
-    font-size: 12px;
+  .galaxy-hint .coord-tag {
+    display: none;
   }
 }
 </style>

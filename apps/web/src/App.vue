@@ -1,5 +1,8 @@
 <template>
   <div class="portal-page">
+    <!-- Reading Progress Hairline -->
+    <div class="scroll-progress" :style="{ transform: `scaleX(${scrollProgress})` }" aria-hidden="true"></div>
+
     <!-- Toast Notification -->
     <transition name="toast-pop">
       <div v-if="toast.visible" class="portal-toast" :class="toast.type" role="status">
@@ -7,15 +10,16 @@
       </div>
     </transition>
 
-    <!-- Ambient Atmospheric Backdrop -->
+    <!-- Velvet Atmospheric Backdrop + Tactile Film Grain -->
     <div class="portal-backdrop" aria-hidden="true">
       <div class="nebula nebula-rose"></div>
-      <div class="nebula nebula-violet"></div>
-      <div class="nebula nebula-amber"></div>
+      <div class="nebula nebula-champagne"></div>
+      <div class="nebula nebula-plum"></div>
       <div class="star-grid"></div>
+      <div class="film-grain"></div>
     </div>
 
-    <!-- Sticky Glass Navigation (Pure Public Visitor Navigation — Zero Login Chrome) -->
+    <!-- Sticky Velvet Glass Navigation -->
     <header class="portal-nav" :class="{ scrolled: isScrolled }">
       <div class="nav-inner">
         <a href="#top" class="brand" @click.prevent="scrollTo('top')">
@@ -24,22 +28,27 @@
           </span>
           <span class="brand-text">
             <strong>{{ siteInfo.name }}</strong>
-            <small>恋与酒歌</small>
+            <small>恋与酒歌 · Velvet Salon</small>
           </span>
         </a>
 
         <nav class="nav-links" aria-label="主导航">
-          <a href="#galaxy" @click.prevent="scrollTo('galaxy')">星河漫游</a>
-          <a href="#cards" @click.prevent="scrollTo('cards')">恋爱卡片墙</a>
-          <a href="#cocktails" @click.prevent="scrollTo('cocktails')">微醺酒单</a>
-          <a href="#spirits" @click.prevent="scrollTo('spirits')">基酒图鉴</a>
+          <a
+            v-for="nav in navItems"
+            :key="nav.id"
+            :href="`#${nav.id}`"
+            :class="{ active: activeSection === nav.id }"
+            @click.prevent="scrollTo(nav.id)"
+          >
+            {{ nav.label }}
+          </a>
         </nav>
 
         <div class="nav-actions">
           <button type="button" class="nav-explore" @click="scrollTo('galaxy')">
-            <span>探索 3D 星河</span>
+            <span>进入星河观测台</span>
             <svg viewBox="0 0 24 24" class="ico" aria-hidden="true">
-              <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
 
@@ -50,7 +59,7 @@
             @click="mobileMenuOpen = !mobileMenuOpen"
           >
             <svg viewBox="0 0 24 24" class="ico-lg" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+              <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
             </svg>
           </button>
         </div>
@@ -59,23 +68,32 @@
       <!-- Mobile Dropdown Nav -->
       <transition name="slide-down">
         <div v-if="mobileMenuOpen" class="mobile-nav">
-          <a href="#galaxy" @click.prevent="scrollTo('galaxy')">星河漫游</a>
-          <a href="#cards" @click.prevent="scrollTo('cards')">恋爱卡片墙</a>
-          <a href="#cocktails" @click.prevent="scrollTo('cocktails')">微醺酒单</a>
-          <a href="#spirits" @click.prevent="scrollTo('spirits')">基酒图鉴</a>
+          <a
+            v-for="nav in navItems"
+            :key="nav.id"
+            :href="`#${nav.id}`"
+            :class="{ active: activeSection === nav.id }"
+            @click.prevent="scrollTo(nav.id)"
+          >
+            {{ nav.label }}
+          </a>
         </div>
       </transition>
     </header>
 
     <main id="top" class="portal-main">
-      <!-- Hero Section -->
+      <!-- Editorial Magazine Hero -->
       <section class="hero-section">
         <div class="hero-grid">
           <div class="hero-copy">
-            <div class="hero-eyebrow">
-              <span class="pulse-dot"></span>
-              <span>公开漫游 · 无需登录与注册</span>
+            <div class="hero-edition">
+              <span class="edition-dot"></span>
+              <span class="edition-en">NOCTURNE EDITION 2026</span>
+              <span class="edition-sep">/</span>
+              <span>免登录公开漫游</span>
             </div>
+
+            <p class="hero-whisper">Between Starlight &amp; Midnight Pours</p>
 
             <h1 class="hero-title">
               在星河与微醺之间，<br />
@@ -84,18 +102,18 @@
 
             <p class="hero-desc">
               {{ siteInfo.description }}
-              打开网址即可漫游 3D 爱情宇宙、阅读来自旅人的温柔寄语，品味深夜酒馆的专属特调鸡尾酒配方。
+              打开网址即可步入星夜沙龙：漫游 3D 爱情宇宙、展读旅人留下的温柔信笺，翻阅深夜酒馆的专属特调酒单。
             </p>
 
             <div class="hero-buttons">
               <button type="button" class="btn-hero primary" @click="scrollTo('galaxy')">
                 <span>漫游 3D 爱情星河</span>
                 <svg viewBox="0 0 24 24" class="ico" aria-hidden="true">
-                  <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </button>
-              <button type="button" class="btn-hero ghost" @click="scrollTo('cards')">
-                <span>浏览恋爱卡片墙</span>
+              <button type="button" class="btn-hero ghost" @click="scrollTo('cocktails')">
+                <span>翻阅深夜酒单</span>
               </button>
             </div>
 
@@ -103,60 +121,57 @@
             <div class="hero-metrics">
               <div class="metric-item">
                 <strong>{{ stats.loveCardCount }}</strong>
-                <span>公开恋爱卡片</span>
+                <span>封公开信笺</span>
               </div>
               <div class="metric-divider"></div>
               <div class="metric-item">
                 <strong>{{ stats.cocktailCount }}</strong>
-                <span>酒馆特调配方</span>
+                <span>款原创特调</span>
               </div>
               <div class="metric-divider"></div>
               <div class="metric-item">
                 <strong>{{ stats.totalLikes.toLocaleString() }}</strong>
-                <span>累计心动点赞</span>
+                <span>次心动点赞</span>
               </div>
               <div class="metric-divider"></div>
               <div class="metric-item">
                 <strong>{{ stats.baseCount }}</strong>
-                <span>馆藏经典基酒</span>
+                <span>种馆藏基酒</span>
               </div>
             </div>
           </div>
 
-          <!-- Featured Tonight's Preview -->
+          <!-- Tactile Salon Showcase (Wax-Seal Letter + Bartender Tasting Card) -->
           <div class="hero-showcase">
             <article
               v-if="featuredCard"
               class="showcase-card letter-preview"
-              :style="{ '--card-tint': featuredCard.backgroundColor || '#FF6B9D' }"
+              :style="{ '--card-tint': featuredCard.backgroundColor || '#E86A92' }"
               @click="openCardDetail(featuredCard)"
             >
-              <div class="showcase-label">
-                <span>今晚精选信笺</span>
-                <span class="mini-stat">
-                  <svg viewBox="0 0 24 24" class="ico-sm" aria-hidden="true">
-                    <path d="M12 20.5 4.8 13.7a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.3-.3a4.9 4.9 0 0 1 6.9 6.9L12 20.5Z" fill="currentColor" />
-                  </svg>
-                  {{ featuredCard.likeCount }}
-                </span>
-              </div>
-              <p class="preview-recipient">To {{ featuredCard.recipientName || '远方的你' }}</p>
-              <p class="preview-quote">“{{ featuredCard.content }}”</p>
-              <div class="preview-footer">
-                <span>—— {{ featuredCard.senderName }}</span>
-                <span class="read-link">展开阅读 →</span>
+              <div class="inner-frame">
+                <div class="showcase-label">
+                  <span class="label-en">TONIGHT'S LETTER · 今晚信笺</span>
+                  <span class="wax-seal" aria-hidden="true">♥</span>
+                </div>
+                <p class="preview-recipient">DEAR {{ featuredCard.recipientName || '远方的你' }}</p>
+                <p class="preview-quote">“{{ featuredCard.content }}”</p>
+                <div class="preview-footer">
+                  <span>—— {{ featuredCard.senderName }}</span>
+                  <span class="read-link">展信细读 · {{ featuredCard.likeCount }} 心动 →</span>
+                </div>
               </div>
             </article>
 
             <article
               v-if="featuredCocktail"
               class="showcase-card drink-preview"
-              :style="{ '--drink-tint': featuredCocktail.baseColor || '#C084FC' }"
+              :style="{ '--drink-tint': featuredCocktail.baseColor || '#E6B87D' }"
               @click="openCocktailDetail(featuredCocktail)"
             >
               <div class="showcase-label">
-                <span>酒馆今日推荐</span>
-                <span class="mini-stat">{{ featuredCocktail.baseName }} · {{ featuredCocktail.alcoholContent }}%</span>
+                <span class="label-en">HEAD BARTENDER'S POUR · 今日推荐</span>
+                <span class="mini-stat">{{ featuredCocktail.baseName }} · {{ featuredCocktail.alcoholContent }}°</span>
               </div>
               <div class="drink-preview-body">
                 <div class="drink-mini-art">
@@ -165,10 +180,10 @@
                     :src="resolveAssetUrl(featuredCocktail.imageUrl)"
                     :alt="featuredCocktail.name"
                   />
-                  <svg v-else viewBox="0 0 64 64" class="mini-glass-svg" aria-hidden="true">
-                    <path d="M14 14 L50 14 L34 34 L34 50 L44 50 L44 54 L20 54 L20 50 L30 50 L30 34 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
-                    <path d="M21 21 L43 21 L32 33 Z" fill="currentColor" opacity="0.42" />
-                    <circle cx="38" cy="18" r="3" fill="#FF6B9D" />
+                  <svg v-else viewBox="0 0 80 80" class="mini-glass-svg" aria-hidden="true">
+                    <path d="M18 20 L62 20 L42 44 L42 63 L54 63 L54 67 L26 67 L26 63 L38 63 L38 44 Z" fill="none" stroke="#E6B87D" stroke-width="1.8" stroke-linejoin="round" />
+                    <path d="M26 27 L54 27 L40 42 Z" fill="currentColor" opacity="0.52" />
+                    <circle cx="48" cy="24" r="3.4" fill="#E86A92" />
                   </svg>
                 </div>
                 <div class="drink-preview-info">
@@ -186,12 +201,17 @@
         </div>
       </section>
 
+      <div class="editorial-divider" aria-hidden="true"><span>✦</span></div>
+
       <!-- Section 1: 3D Love Galaxy -->
       <section id="galaxy" class="portal-section">
         <div class="section-head">
-          <div class="section-eyebrow">01 · INTERACTIVE 3D UNIVERSE</div>
+          <div class="section-eyebrow">
+            <span class="sec-num">01</span>
+            <span class="sec-en">CELESTIAL OBSERVATORY</span>
+          </div>
           <h2>3D 爱情星河</h2>
-          <p>每一封恋爱卡片与每一杯酒馆特调，都是一颗在夜空中缓缓旋转的星辰。点击任意星体即可查看完整故事。</p>
+          <p>每一封恋爱卡片与每一杯深夜特调，都是一颗悬于丝绒夜空中的星辰。轻触星体，聆听背后的浪漫故事。</p>
         </div>
 
         <PublicGalaxyCanvas
@@ -203,19 +223,24 @@
         />
       </section>
 
-      <!-- Section 2: Love Cards Wall -->
+      <div class="editorial-divider" aria-hidden="true"><span>✦</span></div>
+
+      <!-- Section 2: Love Cards Stationery Wall -->
       <section id="cards" class="portal-section">
         <div class="section-head split">
           <div>
-            <div class="section-eyebrow">02 · LOVE LETTERS</div>
+            <div class="section-eyebrow">
+              <span class="sec-num">02</span>
+              <span class="sec-en">VELVET STATIONERY WALL</span>
+            </div>
             <h2>恋爱卡片墙</h2>
-            <p>公开展示来自星河的温柔寄语，支持按风格筛选、关键词搜索与匿名心动点赞。</p>
+            <p>珍藏旅人寄出的公开情书与温柔碎语，支持按风格筛选、关键词检索与一键复制心动文案。</p>
           </div>
 
           <div class="section-search">
             <svg viewBox="0 0 24 24" class="search-icon" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.9" />
-              <path d="m20 20-3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+              <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.7" />
+              <path d="m20 20-3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
             </svg>
             <input
               v-model.trim="cardKeyword"
@@ -274,24 +299,27 @@
             v-for="card in filteredCards"
             :key="card.id"
             class="love-card-item"
-            :style="{ '--card-accent': card.backgroundColor || '#FF6B9D' }"
+            :style="{ '--card-accent': card.backgroundColor || '#E86A92' }"
             @click="openCardDetail(card)"
           >
-            <div class="card-glow-bar"></div>
+            <span class="quote-ornament" aria-hidden="true">“</span>
             <div class="card-top">
-              <span class="card-to">To {{ card.recipientName || '远方的你' }}</span>
+              <span class="card-to">DEAR · {{ card.recipientName || '远方的你' }}</span>
               <span class="card-style-tag">{{ getCardStyleLabel(card.cardStyle) }}</span>
             </div>
 
-            <p class="card-body">“{{ card.content }}”</p>
+            <p class="card-body">{{ card.content }}</p>
 
             <div class="card-footer">
-              <span class="card-sender">—— {{ card.senderName }}</span>
+              <span class="card-sender">
+                <i class="seal-dot"></i>
+                {{ card.senderName }}
+              </span>
               <div class="card-actions">
                 <span class="stat-pill">
                   <svg viewBox="0 0 24 24" class="ico-sm" aria-hidden="true">
-                    <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
-                    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+                    <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.7" />
+                    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7" />
                   </svg>
                   {{ card.viewCount }}
                 </span>
@@ -306,7 +334,7 @@
                       d="M12 20.5 4.8 13.7a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.3-.3a4.9 4.9 0 0 1 6.9 6.9L12 20.5Z"
                       :fill="likedCardIds.has(card.id) ? 'currentColor' : 'none'"
                       stroke="currentColor"
-                      stroke-width="1.8"
+                      stroke-width="1.7"
                       stroke-linejoin="round"
                     />
                   </svg>
@@ -318,19 +346,24 @@
         </div>
       </section>
 
-      <!-- Section 3: Cocktail Lounge Menu -->
+      <div class="editorial-divider" aria-hidden="true"><span>✦</span></div>
+
+      <!-- Section 3: Midnight Speakeasy Tasting Menu -->
       <section id="cocktails" class="portal-section">
         <div class="section-head split">
           <div>
-            <div class="section-eyebrow">03 · MIDNIGHT MIXOLOGY</div>
+            <div class="section-eyebrow">
+              <span class="sec-num">03</span>
+              <span class="sec-en">SPEAKEASY TASTING MENU</span>
+            </div>
             <h2>微醺酒馆 · 特调酒单</h2>
-            <p>探索每一杯原创鸡尾酒的基酒搭配、精准配料比例与风味故事。</p>
+            <p>每一杯特调都记录着独一无二的基酒风骨与配料比例。点击酒杯即可打开完整调酒手记。</p>
           </div>
 
           <div class="section-search">
             <svg viewBox="0 0 24 24" class="search-icon" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.9" />
-              <path d="m20 20-3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+              <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.7" />
+              <path d="m20 20-3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
             </svg>
             <input
               v-model.trim="cocktailKeyword"
@@ -379,7 +412,7 @@
             v-for="drink in filteredCocktails"
             :key="drink.id"
             class="cocktail-card"
-            :style="{ '--drink-accent': drink.baseColor || '#C084FC' }"
+            :style="{ '--drink-accent': drink.baseColor || '#E6B87D' }"
             @click="openCocktailDetail(drink)"
           >
             <div class="cocktail-visual">
@@ -391,26 +424,68 @@
               />
               <div v-else class="cocktail-art-fallback">
                 <div class="art-halo"></div>
-                <svg viewBox="0 0 120 120" class="art-glass-svg" aria-hidden="true">
+                <!-- Rocks Tumbler for Whiskey / Brandy -->
+                <svg
+                  v-if="getGlassVariant(drink.baseNameEn) === 'rocks'"
+                  viewBox="0 0 120 120"
+                  class="art-glass-svg"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient :id="`liq-${drink.id}`" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" :stop-color="drink.baseColor || '#D4A574'" stop-opacity="0.9" />
+                      <stop offset="100%" stop-color="#8B4513" stop-opacity="0.72" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M32 32 L88 32 L82 94 Q81 98 76 98 L44 98 Q39 98 38 94 Z" fill="none" stroke="rgba(230,184,125,0.78)" stroke-width="2.1" stroke-linejoin="round" />
+                  <path d="M35 56 L85 56 L81 93 Q80 95 76 95 L44 95 Q40 95 39 93 Z" :fill="`url(#liq-${drink.id})`" />
+                  <rect x="48" y="61" width="22" height="20" rx="3" transform="rotate(-10 59 71)" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" />
+                  <path d="M40 38 Q60 44 80 38" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="1.2" />
+                </svg>
+
+                <!-- Highball Glass for Rum / Tequila -->
+                <svg
+                  v-else-if="getGlassVariant(drink.baseNameEn) === 'highball'"
+                  viewBox="0 0 120 120"
+                  class="art-glass-svg"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient :id="`liq-${drink.id}`" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" :stop-color="drink.baseColor || '#FFE4B5'" stop-opacity="0.82" />
+                      <stop offset="100%" stop-color="#E86A92" stop-opacity="0.74" />
+                    </linearGradient>
+                  </defs>
+                  <line x1="74" y1="12" x2="60" y2="92" stroke="#E6B87D" stroke-width="2" stroke-linecap="round" />
+                  <circle cx="80" cy="28" r="10" fill="rgba(230,184,125,0.2)" stroke="#E6B87D" stroke-width="1.6" />
+                  <path d="M40 24 L80 24 L76 98 L44 98 Z" fill="none" stroke="rgba(230,184,125,0.78)" stroke-width="2.1" stroke-linejoin="round" />
+                  <path d="M42 40 L78 40 L75 96 L45 96 Z" :fill="`url(#liq-${drink.id})`" />
+                  <circle cx="54" cy="54" r="2.2" fill="rgba(255,255,255,0.75)" />
+                  <circle cx="65" cy="68" r="1.8" fill="rgba(255,255,255,0.65)" />
+                  <circle cx="57" cy="80" r="2.5" fill="rgba(255,255,255,0.55)" />
+                </svg>
+
+                <!-- Coupe / Martini Glass for Gin / Vodka / Default -->
+                <svg v-else viewBox="0 0 120 120" class="art-glass-svg" aria-hidden="true">
                   <defs>
                     <linearGradient :id="`liq-${drink.id}`" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" :stop-color="drink.baseColor || '#C084FC'" stop-opacity="0.88" />
-                      <stop offset="100%" stop-color="#FF6B9D" stop-opacity="0.72" />
+                      <stop offset="0%" :stop-color="drink.baseColor || '#A78BFA'" stop-opacity="0.88" />
+                      <stop offset="100%" stop-color="#E86A92" stop-opacity="0.78" />
                     </linearGradient>
                   </defs>
                   <path
-                    d="M26 26 L94 26 L63 64 L63 94 L82 94 L82 99 L38 99 L38 94 L57 94 L57 64 Z"
+                    d="M24 28 L96 28 L63 65 L63 95 L82 95 L82 99 L38 99 L38 95 L57 95 L57 65 Z"
                     fill="none"
-                    stroke="rgba(255,255,255,0.68)"
-                    stroke-width="2.4"
+                    stroke="rgba(230,184,125,0.78)"
+                    stroke-width="2.1"
                     stroke-linejoin="round"
                   />
-                  <path d="M36 36 L84 36 L60 61 Z" :fill="`url(#liq-${drink.id})`" />
-                  <line x1="70" y1="14" x2="54" y2="54" stroke="#F5B971" stroke-width="2" stroke-linecap="round" />
-                  <circle cx="72" cy="30" r="5" fill="#FF6B9D" />
-                  <circle cx="54" cy="45" r="2" fill="rgba(255,255,255,0.75)" />
-                  <circle cx="64" cy="49" r="1.6" fill="rgba(255,255,255,0.65)" />
+                  <path d="M35 38 L85 38 L60 62 Z" :fill="`url(#liq-${drink.id})`" />
+                  <line x1="74" y1="15" x2="54" y2="54" stroke="#E6B87D" stroke-width="1.8" stroke-linecap="round" />
+                  <circle cx="71" cy="31" r="4.6" fill="#E86A92" />
+                  <circle cx="53" cy="46" r="1.8" fill="rgba(255,255,255,0.78)" />
                 </svg>
+
                 <span class="art-caption">{{ drink.baseNameEn }} Signature</span>
               </div>
 
@@ -434,8 +509,8 @@
               <div class="cocktail-footer">
                 <span class="stat-pill">
                   <svg viewBox="0 0 24 24" class="ico-sm" aria-hidden="true">
-                    <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
-                    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+                    <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.7" />
+                    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7" />
                   </svg>
                   {{ drink.viewCount }} 次品鉴
                 </span>
@@ -450,7 +525,7 @@
                       d="M12 20.5 4.8 13.7a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.3-.3a4.9 4.9 0 0 1 6.9 6.9L12 20.5Z"
                       :fill="likedCocktailIds.has(drink.id) ? 'currentColor' : 'none'"
                       stroke="currentColor"
-                      stroke-width="1.8"
+                      stroke-width="1.7"
                       stroke-linejoin="round"
                     />
                   </svg>
@@ -462,29 +537,38 @@
         </div>
       </section>
 
-      <!-- Section 4: Base Spirits Atlas -->
+      <div class="editorial-divider" aria-hidden="true"><span>✦</span></div>
+
+      <!-- Section 4: Cellar Spirits Atlas -->
       <section id="spirits" class="portal-section">
         <div class="section-head">
-          <div class="section-eyebrow">04 · SPIRITS ATLAS</div>
+          <div class="section-eyebrow">
+            <span class="sec-num">04</span>
+            <span class="sec-en">CELLAR SPIRITS ATLAS</span>
+          </div>
           <h2>基酒风味图鉴</h2>
-          <p>六大经典烈酒基酒构成微醺酒馆的灵魂风味。点击任意基酒即可筛选对应的特调酒单。</p>
+          <p>六大经典烈酒基酒构成微醺酒馆的灵魂风味。点击任意馆藏基酒即可定位相关特调酒单。</p>
         </div>
 
         <div class="spirits-grid">
           <article
-            v-for="base in bases"
+            v-for="(base, idx) in bases"
             :key="base.id"
             class="spirit-card"
             :style="{ '--spirit-color': base.color }"
             @click="selectSpiritAndScroll(base.id)"
           >
+            <div class="spirit-meta-top">
+              <span class="spirit-no">NO. 0{{ idx + 1 }}</span>
+              <span class="spirit-abv">{{ base.alcoholContent }}° ABV</span>
+            </div>
+
             <div class="spirit-head">
               <div class="spirit-swatch"></div>
               <div>
                 <h3>{{ base.name }}</h3>
                 <span class="spirit-en">{{ base.nameEn }}</span>
               </div>
-              <span class="spirit-abv">{{ base.alcoholContent }}°</span>
             </div>
 
             <p class="spirit-desc">{{ base.description }}</p>
@@ -494,15 +578,15 @@
             </div>
 
             <div class="spirit-foot">
-              <span>{{ countCocktailsByBase(base.id) }} 款相关特调</span>
-              <span class="spirit-link">筛选酒单 →</span>
+              <span>{{ countCocktailsByBase(base.id) }} 款馆藏特调</span>
+              <span class="spirit-link">定位酒单 →</span>
             </div>
           </article>
         </div>
       </section>
     </main>
 
-    <!-- Footer -->
+    <!-- Salon Footer -->
     <footer class="portal-footer">
       <div class="footer-inner">
         <div class="footer-brand">
@@ -514,19 +598,18 @@
         </div>
 
         <div class="footer-links">
-          <a href="#galaxy" @click.prevent="scrollTo('galaxy')">3D 爱情星河</a>
-          <a href="#cards" @click.prevent="scrollTo('cards')">恋爱卡片墙</a>
-          <a href="#cocktails" @click.prevent="scrollTo('cocktails')">微醺酒单</a>
-          <a href="#spirits" @click.prevent="scrollTo('spirits')">基酒图鉴</a>
+          <a v-for="nav in navItems" :key="nav.id" :href="`#${nav.id}`" @click.prevent="scrollTo(nav.id)">
+            {{ nav.label }}
+          </a>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <span>© 2026 LoveLounge · Powered by Cloudflare Pages, Workers, D1, KV &amp; R2</span>
+        <span>© 2026 LoveLounge Salon · Powered by Cloudflare Pages, Workers, D1, KV &amp; R2</span>
       </div>
     </footer>
 
-    <!-- Bespoke Glass Modal: Love Card Detail -->
+    <!-- Bespoke Glass Modal: Love Card Stationery Sheet -->
     <transition name="modal-fade">
       <div
         v-if="activeCard"
@@ -540,16 +623,18 @@
 
           <div
             class="letter-sheet"
-            :style="{ '--sheet-color': activeCard.backgroundColor || '#FF6B9D' }"
+            :style="{ '--sheet-color': activeCard.backgroundColor || '#E86A92' }"
           >
-            <div class="sheet-top">
-              <span class="sheet-to">To {{ activeCard.recipientName || '远方的你' }}</span>
-              <span class="sheet-style">{{ getCardStyleLabel(activeCard.cardStyle) }}</span>
-            </div>
-            <p class="sheet-content">“{{ activeCard.content }}”</p>
-            <div class="sheet-sign">
-              <span>—— {{ activeCard.senderName }}</span>
-              <small v-if="activeCard.createTime">{{ formatDate(activeCard.createTime) }}</small>
+            <div class="sheet-inner-border">
+              <div class="sheet-top">
+                <span class="sheet-to">DEAR · {{ activeCard.recipientName || '远方的你' }}</span>
+                <span class="sheet-style">{{ getCardStyleLabel(activeCard.cardStyle) }}</span>
+              </div>
+              <p class="sheet-content">“{{ activeCard.content }}”</p>
+              <div class="sheet-sign">
+                <span>—— {{ activeCard.senderName }}</span>
+                <small v-if="activeCard.createTime">{{ formatDate(activeCard.createTime) }}</small>
+              </div>
             </div>
           </div>
 
@@ -570,7 +655,7 @@
                     d="M12 20.5 4.8 13.7a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.3-.3a4.9 4.9 0 0 1 6.9 6.9L12 20.5Z"
                     :fill="likedCardIds.has(activeCard.id) ? 'currentColor' : 'none'"
                     stroke="currentColor"
-                    stroke-width="1.8"
+                    stroke-width="1.7"
                     stroke-linejoin="round"
                   />
                 </svg>
@@ -582,7 +667,7 @@
       </div>
     </transition>
 
-    <!-- Bespoke Glass Modal: Cocktail Detail -->
+    <!-- Bespoke Glass Modal: Bartender's Tasting Sheet -->
     <transition name="modal-fade">
       <div
         v-if="activeCocktail"
@@ -594,7 +679,7 @@
         <div class="modal-panel wide">
           <button type="button" class="modal-close" aria-label="关闭" @click="closeModals">×</button>
 
-          <div class="cocktail-modal-hero" :style="{ '--drink-accent': activeCocktail.baseColor || '#C084FC' }">
+          <div class="cocktail-modal-hero" :style="{ '--drink-accent': activeCocktail.baseColor || '#E6B87D' }">
             <img
               v-if="activeCocktail.imageUrl"
               :src="resolveAssetUrl(activeCocktail.imageUrl)"
@@ -603,19 +688,19 @@
             <div v-else class="cocktail-modal-art">
               <svg viewBox="0 0 120 120" class="art-glass-svg" aria-hidden="true">
                 <path
-                  d="M26 26 L94 26 L63 64 L63 94 L82 94 L82 99 L38 99 L38 94 L57 94 L57 64 Z"
+                  d="M24 28 L96 28 L63 65 L63 95 L82 95 L82 99 L38 99 L38 95 L57 95 L57 65 Z"
                   fill="none"
-                  stroke="rgba(255,255,255,0.72)"
-                  stroke-width="2.4"
+                  stroke="rgba(230,184,125,0.82)"
+                  stroke-width="2.1"
                   stroke-linejoin="round"
                 />
-                <path d="M36 36 L84 36 L60 61 Z" :fill="activeCocktail.baseColor || '#C084FC'" opacity="0.72" />
-                <circle cx="72" cy="30" r="5" fill="#FF6B9D" />
+                <path d="M35 38 L85 38 L60 62 Z" :fill="activeCocktail.baseColor || '#E6B87D'" opacity="0.72" />
+                <circle cx="71" cy="31" r="4.6" fill="#E86A92" />
               </svg>
             </div>
             <div class="cocktail-modal-head">
               <span class="modal-base-pill">
-                {{ activeCocktail.baseName }} ({{ activeCocktail.baseNameEn }}) · {{ activeCocktail.alcoholContent }}% ABV
+                {{ activeCocktail.baseName }} · {{ activeCocktail.baseNameEn }} · {{ activeCocktail.alcoholContent }}% ABV
               </span>
               <h2>{{ activeCocktail.name }}</h2>
               <p class="modal-creator">调酒师：{{ activeCocktail.creatorName }}</p>
@@ -625,18 +710,23 @@
           <p class="modal-desc">{{ activeCocktail.description || '一杯在深夜星河下缓缓绽放的微醺特调。' }}</p>
 
           <div class="recipe-box">
-            <h4>特调配方清单</h4>
+            <div class="recipe-head">
+              <h4>特调配方手记</h4>
+              <span>RECIPE PROPORTIONS</span>
+            </div>
             <ul v-if="activeCocktail.ingredients.length" class="recipe-list">
               <li>
                 <span class="ing-name">基酒 · {{ activeCocktail.baseName }}</span>
+                <span class="ing-dots"></span>
                 <span class="ing-amount">{{ activeCocktail.alcoholContent }}% ABV</span>
               </li>
               <li v-for="ing in activeCocktail.ingredients" :key="ing.id">
                 <span class="ing-name">{{ ing.name }}</span>
+                <span class="ing-dots"></span>
                 <span class="ing-amount">{{ ing.amount }} {{ ing.unit }}</span>
               </li>
             </ul>
-            <p v-else class="recipe-empty">纯饮基酒风味，建议加冰慢品。</p>
+            <p v-else class="recipe-empty">纯饮基酒风味，建议搭配大块老冰慢品。</p>
           </div>
 
           <div class="modal-actions">
@@ -653,7 +743,7 @@
                     d="M12 20.5 4.8 13.7a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.3-.3a4.9 4.9 0 0 1 6.9 6.9L12 20.5Z"
                     :fill="likedCocktailIds.has(activeCocktail.id) ? 'currentColor' : 'none'"
                     stroke="currentColor"
-                    stroke-width="1.8"
+                    stroke-width="1.7"
                     stroke-linejoin="round"
                   />
                 </svg>
@@ -684,8 +774,17 @@ import {
   type PublicLoveCard
 } from '@/api/portal'
 
+const navItems = [
+  { id: 'galaxy', label: '星河漫游' },
+  { id: 'cards', label: '恋爱卡片墙' },
+  { id: 'cocktails', label: '微醺酒单' },
+  { id: 'spirits', label: '基酒图鉴' }
+] as const
+
 const loading = ref(true)
 const isScrolled = ref(false)
+const scrollProgress = ref(0)
+const activeSection = ref<string>('galaxy')
 const mobileMenuOpen = ref(false)
 
 const toast = reactive({
@@ -816,6 +915,13 @@ function getCardStyleLabel(style: string): string {
   return map[style] || '浪漫'
 }
 
+function getGlassVariant(baseEn?: string): 'rocks' | 'highball' | 'coupe' {
+  const lower = (baseEn || '').toLowerCase()
+  if (lower.includes('whiskey') || lower.includes('brandy')) return 'rocks'
+  if (lower.includes('rum') || lower.includes('tequila')) return 'highball'
+  return 'coupe'
+}
+
 function formatDate(raw: string): string {
   return raw ? raw.slice(0, 10) : ''
 }
@@ -883,7 +989,7 @@ async function handleLikeCard(card: PublicLoveCard) {
     nextSet.add(card.id)
     likedCardIds.value = nextSet
     saveIdSet(LIKED_CARDS_KEY, nextSet)
-    showToast('已送出一颗心动 ❤️')
+    showToast('已送出一颗心动 ♥')
   } catch (err) {
     showToast(err instanceof Error ? err.message : '点赞失败，请稍后重试', 'warn')
   }
@@ -900,7 +1006,7 @@ async function handleLikeCocktail(drink: PublicCocktailCreation) {
     nextSet.add(drink.id)
     likedCocktailIds.value = nextSet
     saveIdSet(LIKED_COCKTAILS_KEY, nextSet)
-    showToast('已为这杯特调点赞 🍸')
+    showToast('已为这杯特调点赞 ✦')
   } catch (err) {
     showToast(err instanceof Error ? err.message : '点赞失败，请稍后重试', 'warn')
   }
@@ -933,7 +1039,19 @@ async function fetchPortal() {
 }
 
 function handleScroll() {
-  isScrolled.value = window.scrollY > 24
+  const y = window.scrollY
+  isScrolled.value = y > 24
+  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+  scrollProgress.value = Math.min(1, Math.max(0, y / maxScroll))
+
+  // Scroll-spy active section
+  for (const item of [...navItems].reverse()) {
+    const el = document.getElementById(item.id)
+    if (el && el.getBoundingClientRect().top <= 160) {
+      activeSection.value = item.id
+      break
+    }
+  }
 }
 
 function handleKeydown(event: KeyboardEvent) {
@@ -956,23 +1074,39 @@ onUnmounted(() => {
 </script>
 
 <style lang="scss" scoped>
-$serif-font: 'Noto Serif SC', 'Songti SC', Georgia, serif;
-$rose: #ff6b9d;
-$violet: #c084fc;
-$amber: #f5b971;
-$midnight: #060612;
+$serif: 'Noto Serif SC', 'Songti SC', Georgia, serif;
+$display-en: 'Cormorant Garamond', Georgia, serif;
+$rose: #e86a92;
+$rose-soft: #f59bb8;
+$champagne: #e6b87d;
+$plum: #a78bfa;
+$obsidian: #09080f;
+$ivory: #f5efe6;
+$muted: #a69eb5;
 
 .portal-page {
   position: relative;
   min-height: 100vh;
-  background: $midnight;
-  color: #f8fafc;
+  background: $obsidian;
+  color: $ivory;
   overflow-x: hidden;
 }
 
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, $champagne, $rose, $plum);
+  z-index: 250;
+  pointer-events: none;
+}
+
 .ico {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
 }
 
 .ico-sm {
@@ -992,19 +1126,19 @@ $midnight: #060612;
   left: 50%;
   transform: translateX(-50%);
   z-index: 300;
-  padding: 10px 20px;
+  padding: 10px 22px;
   border-radius: 999px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
-  color: #fff;
-  background: rgba(16, 16, 36, 0.94);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba($rose, 0.55);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  color: $ivory;
+  background: rgba(18, 16, 28, 0.95);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba($champagne, 0.48);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
 
   &.warn {
-    border-color: rgba($amber, 0.65);
-    color: #fde68a;
+    border-color: rgba($rose, 0.65);
+    color: #ffd5e3;
   }
 }
 
@@ -1019,7 +1153,7 @@ $midnight: #060612;
   transform: translate(-50%, -10px);
 }
 
-// === Ambient Backdrop ===
+// === Velvet Backdrop + Film Grain ===
 .portal-backdrop {
   position: fixed;
   inset: 0;
@@ -1030,45 +1164,53 @@ $midnight: #060612;
   .nebula {
     position: absolute;
     border-radius: 50%;
-    filter: blur(120px);
-    opacity: 0.24;
+    filter: blur(130px);
+    opacity: 0.2;
   }
 
   .nebula-rose {
-    width: 680px;
-    height: 680px;
-    top: -220px;
+    width: 700px;
+    height: 700px;
+    top: -240px;
     right: -120px;
     background: radial-gradient(circle, $rose 0%, transparent 70%);
   }
 
-  .nebula-violet {
-    width: 620px;
-    height: 620px;
-    top: 34%;
-    left: -200px;
-    background: radial-gradient(circle, $violet 0%, transparent 70%);
+  .nebula-champagne {
+    width: 640px;
+    height: 640px;
+    top: 38%;
+    left: -220px;
+    background: radial-gradient(circle, $champagne 0%, transparent 70%);
+    opacity: 0.14;
   }
 
-  .nebula-amber {
-    width: 520px;
-    height: 520px;
-    bottom: -180px;
+  .nebula-plum {
+    width: 560px;
+    height: 560px;
+    bottom: -200px;
     right: 12%;
-    background: radial-gradient(circle, $amber 0%, transparent 70%);
+    background: radial-gradient(circle, $plum 0%, transparent 70%);
     opacity: 0.16;
   }
 
   .star-grid {
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
-    background-size: 46px 46px;
-    mask-image: radial-gradient(ellipse at 50% 20%, rgba(0, 0, 0, 0.7), transparent 78%);
+    background-image: radial-gradient(rgba(230, 184, 125, 0.16) 1px, transparent 1px);
+    background-size: 52px 52px;
+    mask-image: radial-gradient(ellipse at 50% 18%, rgba(0, 0, 0, 0.72), transparent 76%);
+  }
+
+  .film-grain {
+    position: absolute;
+    inset: 0;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 }
 
-// === Sticky Top Nav ===
+// === Sticky Salon Navigation ===
 .portal-nav {
   position: fixed;
   top: 0;
@@ -1079,17 +1221,17 @@ $midnight: #060612;
   border-bottom: 1px solid transparent;
 
   &.scrolled {
-    background: rgba(8, 8, 22, 0.82);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-bottom-color: rgba(255, 255, 255, 0.08);
+    background: rgba(11, 10, 18, 0.84);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border-bottom-color: rgba($champagne, 0.14);
   }
 }
 
 .nav-inner {
   max-width: 1240px;
   margin: 0 auto;
-  height: 74px;
+  height: 76px;
   padding: 0 28px;
   display: flex;
   align-items: center;
@@ -1101,7 +1243,7 @@ $midnight: #060612;
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  color: #fff;
+  color: $ivory;
 
   .brand-mark {
     width: 40px;
@@ -1110,30 +1252,31 @@ $midnight: #060612;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, rgba($rose, 0.22), rgba($violet, 0.22));
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: linear-gradient(135deg, rgba($rose, 0.18), rgba($champagne, 0.16));
+    border: 1px solid rgba($champagne, 0.3);
 
     img {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
     }
   }
 
   .brand-text {
     display: flex;
     flex-direction: column;
-    line-height: 1.15;
+    line-height: 1.18;
 
     strong {
-      font-size: 17px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
+      font-family: $display-en;
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
     }
 
     small {
       font-size: 11px;
-      color: rgba(245, 185, 113, 0.85);
-      letter-spacing: 2px;
+      color: rgba($champagne, 0.84);
+      letter-spacing: 1.4px;
     }
   }
 }
@@ -1141,16 +1284,27 @@ $midnight: #060612;
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba($champagne, 0.14);
 
   a {
-    color: rgba(226, 232, 240, 0.76);
-    font-size: 14px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    color: rgba($ivory, 0.72);
+    font-size: 13.5px;
     font-weight: 500;
-    transition: color 0.2s ease;
+    transition: all 0.22s ease;
 
     &:hover {
       color: #fff;
+    }
+
+    &.active {
+      background: rgba($champagne, 0.15);
+      color: $champagne;
     }
   }
 }
@@ -1164,21 +1318,21 @@ $midnight: #060612;
 .nav-explore {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   padding: 9px 18px;
   border-radius: 999px;
-  border: 1px solid rgba($rose, 0.45);
-  background: linear-gradient(135deg, rgba($rose, 0.2), rgba($violet, 0.2));
-  color: #fff;
+  border: 1px solid rgba($champagne, 0.42);
+  background: linear-gradient(135deg, rgba($rose, 0.18), rgba($champagne, 0.14));
+  color: $ivory;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.22s ease;
+  transition: all 0.24s ease;
 
   &:hover {
-    border-color: rgba($rose, 0.8);
+    border-color: rgba($champagne, 0.78);
     transform: translateY(-1px);
-    box-shadow: 0 8px 24px rgba($rose, 0.25);
+    box-shadow: 0 8px 24px rgba($rose, 0.2);
   }
 }
 
@@ -1187,9 +1341,9 @@ $midnight: #060612;
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: #fff;
+  border: 1px solid rgba($champagne, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: $ivory;
   cursor: pointer;
 }
 
@@ -1197,14 +1351,18 @@ $midnight: #060612;
   display: flex;
   flex-direction: column;
   padding: 12px 24px 20px;
-  background: rgba(9, 9, 24, 0.96);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(13, 12, 22, 0.97);
+  border-bottom: 1px solid rgba($champagne, 0.16);
   gap: 12px;
 
   a {
-    color: rgba(226, 232, 240, 0.85);
+    color: rgba($ivory, 0.8);
     font-size: 15px;
     padding: 6px 0;
+
+    &.active {
+      color: $champagne;
+    }
   }
 }
 
@@ -1214,53 +1372,90 @@ $midnight: #060612;
   z-index: 1;
   max-width: 1240px;
   margin: 0 auto;
-  padding: 112px 28px 60px;
+  padding: 118px 28px 60px;
+}
+
+// === Editorial Divider ===
+.editorial-divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0;
+  color: rgba($champagne, 0.45);
+  font-size: 12px;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba($champagne, 0.22), transparent);
+  }
 }
 
 // === Hero ===
 .hero-section {
-  padding: 28px 0 88px;
+  padding: 24px 0 72px;
 }
 
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  gap: 52px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 56px;
   align-items: center;
 }
 
-.hero-eyebrow {
+.hero-edition {
   display: inline-flex;
   align-items: center;
   gap: 9px;
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba($champagne, 0.06);
+  border: 1px solid rgba($champagne, 0.22);
   font-size: 12px;
-  color: rgba(245, 185, 113, 0.92);
-  margin-bottom: 24px;
+  color: rgba($ivory, 0.82);
+  margin-bottom: 18px;
 
-  .pulse-dot {
-    width: 7px;
-    height: 7px;
+  .edition-dot {
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: $rose;
-    box-shadow: 0 0 12px $rose;
+    box-shadow: 0 0 10px $rose;
+  }
+
+  .edition-en {
+    letter-spacing: 1.6px;
+    font-size: 11px;
+    color: $champagne;
+    font-weight: 600;
+  }
+
+  .edition-sep {
+    color: rgba($champagne, 0.38);
   }
 }
 
+.hero-whisper {
+  font-family: $display-en;
+  font-style: italic;
+  font-size: 20px;
+  color: rgba($champagne, 0.85);
+  letter-spacing: 0.6px;
+  margin: 0 0 10px;
+}
+
 .hero-title {
-  font-family: $serif-font;
-  font-size: clamp(36px, 4.8vw, 58px);
+  font-family: $serif;
+  font-size: clamp(36px, 4.6vw, 56px);
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  line-height: 1.24;
   margin: 0 0 22px;
-  color: #fff;
+  color: $ivory;
 
   .gradient-accent {
-    background: linear-gradient(100deg, #ff85b3 0%, #f5b971 52%, #c084fc 100%);
+    background: linear-gradient(100deg, $rose-soft 0%, $champagne 58%, #f8e4c8 100%);
     background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -1268,10 +1463,10 @@ $midnight: #060612;
 }
 
 .hero-desc {
-  font-size: 16px;
-  line-height: 1.85;
-  color: rgba(203, 213, 225, 0.78);
-  max-width: 560px;
+  font-size: 15.5px;
+  line-height: 1.9;
+  color: rgba($muted, 0.94);
+  max-width: 540px;
   margin: 0 0 32px;
 }
 
@@ -1279,7 +1474,7 @@ $midnight: #060612;
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  margin-bottom: 44px;
+  margin-bottom: 42px;
 }
 
 .btn-hero {
@@ -1288,31 +1483,31 @@ $midnight: #060612;
   gap: 10px;
   padding: 14px 28px;
   border-radius: 999px;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.25s ease;
 
   &.primary {
-    border: none;
+    border: 1px solid rgba($champagne, 0.35);
     color: #fff;
-    background: linear-gradient(135deg, $rose 0%, #9b5de5 100%);
-    box-shadow: 0 12px 34px rgba($rose, 0.34);
+    background: linear-gradient(135deg, $rose 0%, #c8557c 55%, #b57c4b 100%);
+    box-shadow: 0 12px 32px rgba($rose, 0.28);
 
     &:hover {
       transform: translateY(-2px);
-      box-shadow: 0 16px 40px rgba($rose, 0.5);
+      box-shadow: 0 16px 40px rgba($rose, 0.42);
     }
   }
 
   &.ghost {
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(255, 255, 255, 0.04);
-    color: #f8fafc;
+    border: 1px solid rgba($champagne, 0.3);
+    background: rgba($champagne, 0.05);
+    color: $ivory;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba($amber, 0.55);
+      background: rgba($champagne, 0.13);
+      border-color: rgba($champagne, 0.6);
     }
   }
 }
@@ -1321,12 +1516,12 @@ $midnight: #060612;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 22px;
+  gap: 24px;
   padding: 18px 26px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(16px);
+  background: rgba(18, 16, 28, 0.72);
+  border: 1px solid rgba($champagne, 0.16);
+  backdrop-filter: blur(18px);
 
   .metric-item {
     display: flex;
@@ -1334,22 +1529,24 @@ $midnight: #060612;
     gap: 2px;
 
     strong {
-      font-size: 24px;
-      font-weight: 700;
-      color: #fff;
-      line-height: 1.2;
+      font-family: $display-en;
+      font-size: 28px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: $ivory;
+      line-height: 1.1;
     }
 
     span {
       font-size: 12px;
-      color: rgba(148, 163, 184, 0.85);
+      color: rgba($muted, 0.88);
     }
   }
 
   .metric-divider {
     width: 1px;
     height: 30px;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba($champagne, 0.16);
   }
 }
 
@@ -1362,65 +1559,85 @@ $midnight: #060612;
 
 .showcase-card {
   position: relative;
-  padding: 24px;
   border-radius: 22px;
-  background: rgba(16, 16, 36, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(155deg, rgba(24, 20, 36, 0.88), rgba(14, 12, 22, 0.92));
+  border: 1px solid rgba($champagne, 0.2);
   backdrop-filter: blur(22px);
   cursor: pointer;
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.26s ease, border-color 0.26s ease, box-shadow 0.26s ease;
   overflow: hidden;
 
   &:hover {
     transform: translateY(-4px);
-    border-color: rgba($rose, 0.45);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    border-color: rgba($champagne, 0.5);
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.56);
   }
 
-  &.letter-preview::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 3px;
-    background: linear-gradient(90deg, var(--card-tint), $amber);
+  &.letter-preview {
+    padding: 10px;
   }
 
-  &.drink-preview::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 3px;
-    background: linear-gradient(90deg, var(--drink-tint), $violet);
+  &.drink-preview {
+    padding: 22px 24px;
   }
+}
+
+.inner-frame {
+  padding: 20px 22px;
+  border-radius: 15px;
+  border: 1px solid color-mix(in srgb, var(--card-tint) 30%, rgba(230, 184, 125, 0.18));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--card-tint) 11%, transparent) 0%,
+    transparent 65%
+  );
 }
 
 .showcase-label {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12px;
-  color: rgba(245, 185, 113, 0.9);
   margin-bottom: 12px;
 
+  .label-en {
+    font-size: 10.5px;
+    letter-spacing: 1.8px;
+    color: rgba($champagne, 0.88);
+    font-weight: 600;
+  }
+
   .mini-stat {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: rgba(255, 158, 192, 0.92);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: $rose-soft;
   }
 }
 
+.wax-seal {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, $rose, #9e2a50);
+  box-shadow: 0 4px 12px rgba($rose, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+}
+
 .preview-recipient {
-  font-size: 13px;
-  color: rgba(203, 213, 225, 0.7);
-  margin: 0 0 8px;
+  font-size: 11.5px;
+  letter-spacing: 1.5px;
+  color: rgba($muted, 0.88);
+  margin: 0 0 10px;
 }
 
 .preview-quote {
-  font-family: $serif-font;
-  font-size: 19px;
-  line-height: 1.75;
-  color: #fff;
+  font-family: $serif;
+  font-size: 18.5px;
+  line-height: 1.8;
+  color: $ivory;
   margin: 0 0 16px;
 }
 
@@ -1428,11 +1645,11 @@ $midnight: #060612;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
-  color: rgba(148, 163, 184, 0.85);
+  font-size: 12.5px;
+  color: rgba($muted, 0.85);
 
   .read-link {
-    color: $rose;
+    color: $champagne;
     font-weight: 500;
   }
 }
@@ -1448,8 +1665,8 @@ $midnight: #060612;
   height: 78px;
   flex-shrink: 0;
   border-radius: 16px;
-  background: radial-gradient(circle at 35% 30%, rgba($violet, 0.3), rgba(8, 8, 22, 0.9));
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: radial-gradient(circle at 35% 30%, rgba($champagne, 0.16), rgba(11, 10, 18, 0.94));
+  border: 1px solid rgba($champagne, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1463,8 +1680,8 @@ $midnight: #060612;
   }
 
   .mini-glass-svg {
-    width: 46px;
-    height: 46px;
+    width: 52px;
+    height: 52px;
   }
 }
 
@@ -1472,17 +1689,17 @@ $midnight: #060612;
   min-width: 0;
 
   h3 {
-    margin: 0 0 6px;
+    margin: 0 0 5px;
     font-size: 18px;
-    font-family: $serif-font;
-    color: #fff;
+    font-family: $serif;
+    color: $ivory;
   }
 
   p {
     margin: 0 0 10px;
     font-size: 13px;
-    line-height: 1.55;
-    color: rgba(203, 213, 225, 0.75);
+    line-height: 1.6;
+    color: rgba($muted, 0.86);
   }
 }
 
@@ -1495,19 +1712,20 @@ $midnight: #060612;
     font-size: 11px;
     padding: 3px 9px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    color: rgba(226, 232, 240, 0.82);
+    background: rgba($champagne, 0.08);
+    border: 1px solid rgba($champagne, 0.14);
+    color: rgba($ivory, 0.82);
   }
 }
 
 // === Sections Common ===
 .portal-section {
-  padding: 56px 0;
+  padding: 58px 0;
   scroll-margin-top: 86px;
 }
 
 .section-head {
-  margin-bottom: 28px;
+  margin-bottom: 30px;
 
   &.split {
     display: flex;
@@ -1518,42 +1736,56 @@ $midnight: #060612;
   }
 
   .section-eyebrow {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 2.2px;
-    color: $amber;
-    margin-bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+
+    .sec-num {
+      font-family: $display-en;
+      font-style: italic;
+      font-size: 16px;
+      color: $rose-soft;
+    }
+
+    .sec-en {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2.4px;
+      color: $champagne;
+    }
   }
 
   h2 {
-    font-family: $serif-font;
-    font-size: clamp(26px, 3vw, 34px);
+    font-family: $serif;
+    font-size: clamp(26px, 3vw, 35px);
     font-weight: 700;
     margin: 0 0 10px;
-    color: #fff;
+    color: $ivory;
   }
 
   p {
     margin: 0;
-    font-size: 15px;
-    color: rgba(203, 213, 225, 0.72);
+    font-size: 14.5px;
+    line-height: 1.75;
+    color: rgba($muted, 0.88);
     max-width: 620px;
   }
 }
 
 .section-search {
   position: relative;
-  width: 300px;
+  width: 304px;
   max-width: 100%;
 
   .search-icon {
     position: absolute;
-    left: 14px;
+    left: 15px;
     top: 50%;
     transform: translateY(-50%);
-    width: 16px;
-    height: 16px;
-    color: rgba(148, 163, 184, 0.8);
+    width: 15px;
+    height: 15px;
+    color: rgba($champagne, 0.72);
   }
 
   input {
@@ -1561,20 +1793,20 @@ $midnight: #060612;
     height: 42px;
     padding: 0 16px 0 40px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.05);
-    color: #fff;
-    font-size: 14px;
+    border: 1px solid rgba($champagne, 0.2);
+    background: rgba(18, 16, 28, 0.75);
+    color: $ivory;
+    font-size: 13.5px;
     outline: none;
     transition: border-color 0.2s ease, background 0.2s ease;
 
     &::placeholder {
-      color: rgba(148, 163, 184, 0.72);
+      color: rgba($muted, 0.65);
     }
 
     &:focus {
-      border-color: rgba($rose, 0.65);
-      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba($champagne, 0.58);
+      background: rgba(24, 21, 38, 0.9);
     }
   }
 }
@@ -1585,7 +1817,7 @@ $midnight: #060612;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 26px;
 }
 
 .filter-group {
@@ -1600,9 +1832,9 @@ $midnight: #060612;
   gap: 7px;
   padding: 7px 15px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(226, 232, 240, 0.76);
+  border: 1px solid rgba($champagne, 0.16);
+  background: rgba(255, 255, 255, 0.025);
+  color: rgba($ivory, 0.74);
   font-size: 13px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1616,13 +1848,13 @@ $midnight: #060612;
   }
 
   &:hover {
-    color: #fff;
-    border-color: rgba(255, 255, 255, 0.3);
+    color: $ivory;
+    border-color: rgba($champagne, 0.42);
   }
 
   &.active {
-    background: rgba($rose, 0.2);
-    border-color: rgba($rose, 0.7);
+    background: rgba($rose, 0.18);
+    border-color: rgba($rose, 0.65);
     color: #fff;
   }
 }
@@ -1631,8 +1863,8 @@ $midnight: #060612;
   display: inline-flex;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(18, 16, 28, 0.75);
+  border: 1px solid rgba($champagne, 0.16);
 }
 
 .sort-btn {
@@ -1640,22 +1872,22 @@ $midnight: #060612;
   border-radius: 999px;
   border: none;
   background: transparent;
-  color: rgba(203, 213, 225, 0.7);
+  color: rgba($muted, 0.82);
   font-size: 12px;
   cursor: pointer;
   transition: all 0.2s ease;
 
   &.active {
-    background: rgba(255, 255, 255, 0.12);
-    color: #fff;
+    background: rgba($champagne, 0.18);
+    color: $champagne;
   }
 }
 
-// === Love Cards Grid ===
+// === Stationery Love Cards Grid ===
 .cards-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 22px;
 }
 
 .love-card-item {
@@ -1663,60 +1895,80 @@ $midnight: #060612;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 24px;
-  min-height: 224px;
+  padding: 26px 24px 22px;
+  min-height: 238px;
   border-radius: 20px;
   background: linear-gradient(
     160deg,
-    color-mix(in srgb, var(--card-accent) 13%, rgba(16, 16, 36, 0.92)) 0%,
-    rgba(13, 13, 28, 0.92) 100%
+    color-mix(in srgb, var(--card-accent) 11%, rgba(20, 17, 32, 0.94)) 0%,
+    rgba(13, 12, 22, 0.96) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba($champagne, 0.16);
   cursor: pointer;
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.26s ease, border-color 0.26s ease, box-shadow 0.26s ease;
   overflow: hidden;
 
-  .card-glow-bar {
+  &::after {
+    content: '';
     position: absolute;
-    inset: 0 0 auto 0;
-    height: 3px;
-    background: linear-gradient(90deg, var(--card-accent), transparent 85%);
+    inset: 8px;
+    border-radius: 13px;
+    border: 1px solid rgba($champagne, 0.08);
+    pointer-events: none;
   }
 
   &:hover {
     transform: translateY(-4px);
-    border-color: color-mix(in srgb, var(--card-accent) 60%, transparent);
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    border-color: color-mix(in srgb, var(--card-accent) 55%, rgba(230, 184, 125, 0.4));
+    box-shadow: 0 22px 46px rgba(0, 0, 0, 0.5);
   }
 }
 
+.quote-ornament {
+  position: absolute;
+  top: 12px;
+  right: 22px;
+  font-family: $display-en;
+  font-size: 84px;
+  line-height: 1;
+  color: color-mix(in srgb, var(--card-accent) 18%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+
 .card-top {
+  position: relative;
+  z-index: 1;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 
   .card-to {
-    font-size: 13px;
+    font-size: 11.5px;
+    letter-spacing: 1.4px;
     font-weight: 600;
-    color: rgba(248, 250, 252, 0.9);
+    color: rgba($champagne, 0.9);
   }
 
   .card-style-tag {
     font-size: 11px;
-    padding: 2px 9px;
+    padding: 2px 10px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(226, 232, 240, 0.78);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba($champagne, 0.14);
+    color: rgba($ivory, 0.8);
   }
 }
 
 .card-body {
-  font-family: $serif-font;
+  position: relative;
+  z-index: 1;
+  font-family: $serif;
   font-size: 16px;
-  line-height: 1.85;
-  color: rgba(248, 250, 252, 0.95);
-  margin: 0 0 22px;
+  line-height: 1.9;
+  color: rgba($ivory, 0.95);
+  margin: 0 0 24px;
   display: -webkit-box;
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
@@ -1724,16 +1976,29 @@ $midnight: #060612;
 }
 
 .card-footer {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid rgba($champagne, 0.11);
 
   .card-sender {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-size: 13px;
-    color: rgba(148, 163, 184, 0.86);
+    color: rgba($muted, 0.9);
+
+    .seal-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--card-accent);
+      box-shadow: 0 0 8px var(--card-accent);
+    }
   }
 
   .card-actions {
@@ -1748,7 +2013,8 @@ $midnight: #060612;
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  color: rgba(148, 163, 184, 0.8);
+  font-variant-numeric: tabular-nums;
+  color: rgba($muted, 0.82);
 }
 
 .like-btn {
@@ -1757,30 +2023,31 @@ $midnight: #060612;
   gap: 5px;
   padding: 5px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(248, 250, 252, 0.82);
+  border: 1px solid rgba($champagne, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba($ivory, 0.82);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover {
-    border-color: rgba($rose, 0.6);
-    color: #ff9ec0;
+    border-color: rgba($rose, 0.65);
+    color: $rose-soft;
   }
 
   &.liked {
     background: rgba($rose, 0.2);
-    border-color: rgba($rose, 0.7);
-    color: #ff85b3;
+    border-color: rgba($rose, 0.72);
+    color: $rose-soft;
   }
 }
 
-// === Cocktails Grid ===
+// === Speakeasy Cocktails Grid ===
 .cocktails-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
+  gap: 24px;
 }
 
 .cocktail-card {
@@ -1788,29 +2055,30 @@ $midnight: #060612;
   flex-direction: column;
   border-radius: 20px;
   overflow: hidden;
-  background: rgba(15, 15, 32, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(20, 17, 32, 0.9), rgba(13, 12, 22, 0.96));
+  border: 1px solid rgba($champagne, 0.16);
   cursor: pointer;
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.26s ease, border-color 0.26s ease, box-shadow 0.26s ease;
 
   &:hover {
     transform: translateY(-4px);
-    border-color: rgba($violet, 0.55);
-    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
+    border-color: rgba($champagne, 0.48);
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.52);
   }
 }
 
 .cocktail-visual {
   position: relative;
-  height: 210px;
-  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--drink-accent) 26%, #13122b), #080818);
+  height: 220px;
+  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--drink-accent) 22%, #191529), #0b0a14);
+  border-bottom: 1px solid rgba($champagne, 0.12);
   overflow: hidden;
 
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.4s ease;
+    transition: transform 0.45s ease;
   }
 
   .cocktail-card:hover & img {
@@ -1819,15 +2087,16 @@ $midnight: #060612;
 
   .abv-badge {
     position: absolute;
-    top: 12px;
-    left: 12px;
-    padding: 4px 10px;
+    top: 13px;
+    left: 13px;
+    padding: 4px 11px;
     border-radius: 999px;
-    background: rgba(6, 6, 18, 0.74);
+    background: rgba(9, 8, 15, 0.78);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba($champagne, 0.26);
     font-size: 11px;
-    color: rgba(248, 250, 252, 0.92);
+    font-variant-numeric: tabular-nums;
+    color: $champagne;
   }
 }
 
@@ -1843,26 +2112,27 @@ $midnight: #060612;
 
   .art-halo {
     position: absolute;
-    width: 130px;
-    height: 130px;
+    width: 140px;
+    height: 140px;
     border-radius: 50%;
     background: radial-gradient(circle, var(--drink-accent), transparent 70%);
-    opacity: 0.22;
-    filter: blur(18px);
+    opacity: 0.2;
+    filter: blur(20px);
   }
 
   .art-glass-svg {
-    width: 96px;
-    height: 96px;
+    width: 102px;
+    height: 102px;
     position: relative;
     z-index: 1;
   }
 
   .art-caption {
-    font-size: 11px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: rgba(226, 232, 240, 0.45);
+    font-family: $display-en;
+    font-style: italic;
+    font-size: 13px;
+    letter-spacing: 1.6px;
+    color: rgba($champagne, 0.55);
   }
 }
 
@@ -1870,7 +2140,7 @@ $midnight: #060612;
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 20px;
+  padding: 22px;
 }
 
 .cocktail-title-row {
@@ -1882,23 +2152,23 @@ $midnight: #060612;
 
   h3 {
     margin: 0;
-    font-family: $serif-font;
-    font-size: 19px;
-    color: #fff;
+    font-family: $serif;
+    font-size: 20px;
+    color: $ivory;
   }
 
   .creator-tag {
     font-size: 12px;
-    color: rgba(148, 163, 184, 0.75);
+    color: rgba($muted, 0.78);
     white-space: nowrap;
   }
 }
 
 .cocktail-desc {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
   font-size: 13.5px;
-  line-height: 1.7;
-  color: rgba(203, 213, 225, 0.76);
+  line-height: 1.75;
+  color: rgba($muted, 0.88);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1909,93 +2179,111 @@ $midnight: #060612;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 
   span {
     font-size: 11.5px;
-    padding: 3px 9px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.055);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    color: rgba(226, 232, 240, 0.82);
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba($champagne, 0.06);
+    border: 1px solid rgba($champagne, 0.14);
+    color: rgba($ivory, 0.82);
   }
 }
 
 .cocktail-footer {
   margin-top: auto;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid rgba($champagne, 0.11);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-// === Spirits Atlas ===
+// === Cellar Spirits Atlas ===
 .spirits-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
 }
 
 .spirit-card {
-  padding: 22px;
+  padding: 22px 24px;
   border-radius: 18px;
-  background: rgba(15, 15, 32, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(160deg, rgba(20, 17, 32, 0.85), rgba(13, 12, 22, 0.94));
+  border: 1px solid rgba($champagne, 0.15);
   cursor: pointer;
-  transition: all 0.22s ease;
+  transition: all 0.24s ease;
 
   &:hover {
     transform: translateY(-3px);
-    border-color: rgba($amber, 0.45);
-    background: rgba(22, 22, 46, 0.85);
+    border-color: rgba($champagne, 0.48);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+  }
+}
+
+.spirit-meta-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+
+  .spirit-no {
+    font-family: $display-en;
+    font-style: italic;
+    font-size: 13px;
+    letter-spacing: 1.4px;
+    color: rgba($muted, 0.72);
+  }
+
+  .spirit-abv {
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: $champagne;
   }
 }
 
 .spirit-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 13px;
+  margin-bottom: 14px;
 
   .spirit-swatch {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: radial-gradient(circle at 30% 30%, var(--spirit-color), rgba(255, 255, 255, 0.12));
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    box-shadow: 0 0 16px color-mix(in srgb, var(--spirit-color) 40%, transparent);
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: radial-gradient(circle at 30% 30%, var(--spirit-color), rgba(255, 255, 255, 0.1));
+    border: 1px solid rgba($champagne, 0.35);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--spirit-color) 36%, transparent);
     flex-shrink: 0;
   }
 
   h3 {
     margin: 0;
-    font-size: 16px;
-    color: #fff;
+    font-family: $serif;
+    font-size: 17px;
+    color: $ivory;
   }
 
   .spirit-en {
-    font-size: 12px;
-    color: rgba(148, 163, 184, 0.78);
-  }
-
-  .spirit-abv {
-    margin-left: auto;
-    font-size: 13px;
-    font-weight: 600;
-    color: $amber;
+    font-family: $display-en;
+    font-style: italic;
+    font-size: 14px;
+    color: rgba($champagne, 0.8);
   }
 }
 
 .spirit-desc {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
   font-size: 13px;
-  line-height: 1.65;
-  color: rgba(203, 213, 225, 0.74);
+  line-height: 1.7;
+  color: rgba($muted, 0.85);
 }
 
 .abv-meter {
-  height: 4px;
+  height: 3px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
@@ -2004,7 +2292,7 @@ $midnight: #060612;
   .abv-bar {
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, $amber, $rose);
+    background: linear-gradient(90deg, $champagne, $rose);
   }
 }
 
@@ -2012,10 +2300,10 @@ $midnight: #060612;
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: rgba(148, 163, 184, 0.8);
+  color: rgba($muted, 0.82);
 
   .spirit-link {
-    color: $amber;
+    color: $champagne;
     font-weight: 500;
   }
 }
@@ -2028,14 +2316,14 @@ $midnight: #060612;
 }
 
 .skeleton-card {
-  height: 220px;
+  height: 230px;
   border-radius: 20px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.04) 75%);
+  background: linear-gradient(90deg, rgba(230, 184, 125, 0.04) 25%, rgba(230, 184, 125, 0.09) 50%, rgba(230, 184, 125, 0.04) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
 
   &.tall {
-    height: 360px;
+    height: 370px;
   }
 }
 
@@ -2050,22 +2338,22 @@ $midnight: #060612;
 
 .empty-state {
   text-align: center;
-  padding: 56px 24px;
+  padding: 58px 24px;
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px dashed rgba(255, 255, 255, 0.14);
+  background: rgba(18, 16, 28, 0.55);
+  border: 1px dashed rgba($champagne, 0.24);
 
   p {
     margin: 0 0 16px;
-    color: rgba(203, 213, 225, 0.72);
+    color: rgba($muted, 0.85);
   }
 
   .reset-btn {
     padding: 8px 20px;
     border-radius: 999px;
-    border: 1px solid rgba($rose, 0.5);
-    background: rgba($rose, 0.15);
-    color: #fff;
+    border: 1px solid rgba($champagne, 0.48);
+    background: rgba($champagne, 0.12);
+    color: $ivory;
     cursor: pointer;
   }
 }
@@ -2074,15 +2362,15 @@ $midnight: #060612;
 .portal-footer {
   position: relative;
   z-index: 1;
-  margin-top: 40px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(5, 5, 16, 0.85);
+  margin-top: 44px;
+  border-top: 1px solid rgba($champagne, 0.14);
+  background: rgba(8, 7, 14, 0.92);
 }
 
 .footer-inner {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 44px 28px 28px;
+  padding: 46px 28px 30px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2091,7 +2379,7 @@ $midnight: #060612;
 }
 
 .footer-brand {
-  max-width: 420px;
+  max-width: 440px;
 
   .brand-row {
     display: flex;
@@ -2105,30 +2393,32 @@ $midnight: #060612;
     }
 
     strong {
+      font-family: $serif;
       font-size: 16px;
-      color: #fff;
+      color: $ivory;
     }
   }
 
   p {
     margin: 0;
     font-size: 13.5px;
-    line-height: 1.7;
-    color: rgba(148, 163, 184, 0.8);
+    line-height: 1.75;
+    color: rgba($muted, 0.82);
   }
 }
 
 .footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px;
+  gap: 26px;
 
   a {
     font-size: 13.5px;
-    color: rgba(203, 213, 225, 0.72);
+    color: rgba($ivory, 0.72);
+    transition: color 0.2s ease;
 
     &:hover {
-      color: $rose;
+      color: $champagne;
     }
   }
 }
@@ -2136,10 +2426,10 @@ $midnight: #060612;
 .footer-bottom {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 18px 28px 30px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 18px 28px 32px;
+  border-top: 1px solid rgba($champagne, 0.08);
   font-size: 12px;
-  color: rgba(148, 163, 184, 0.6);
+  color: rgba($muted, 0.6);
   text-align: center;
 }
 
@@ -2152,24 +2442,24 @@ $midnight: #060612;
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(3, 4, 12, 0.76);
-  backdrop-filter: blur(10px);
+  background: rgba(5, 4, 10, 0.78);
+  backdrop-filter: blur(12px);
 }
 
 .modal-panel {
   position: relative;
   width: 100%;
-  max-width: 540px;
+  max-width: 550px;
   max-height: 90vh;
   overflow-y: auto;
   padding: 28px;
   border-radius: 22px;
-  background: rgba(13, 13, 28, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.7);
+  background: #141120;
+  border: 1px solid rgba($champagne, 0.26);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.75);
 
   &.wide {
-    max-width: 580px;
+    max-width: 590px;
   }
 }
 
@@ -2180,30 +2470,35 @@ $midnight: #060612;
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(226, 232, 240, 0.85);
+  border: 1px solid rgba($champagne, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba($ivory, 0.84);
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba($champagne, 0.14);
     color: #fff;
   }
 }
 
 .letter-sheet {
-  padding: 30px;
+  padding: 10px;
   border-radius: 18px;
   background: linear-gradient(
     145deg,
-    color-mix(in srgb, var(--sheet-color) 28%, #16132c),
-    rgba(16, 15, 32, 0.96)
+    color-mix(in srgb, var(--sheet-color) 24%, #1b162b),
+    #13101f
   );
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  margin-bottom: 18px;
-  margin-top: 8px;
+  border: 1px solid rgba($champagne, 0.22);
+  margin: 8px 0 18px;
+}
+
+.sheet-inner-border {
+  padding: 24px 26px;
+  border-radius: 12px;
+  border: 1px solid rgba($champagne, 0.16);
 
   .sheet-top {
     display: flex;
@@ -2212,25 +2507,26 @@ $midnight: #060612;
     margin-bottom: 18px;
 
     .sheet-to {
-      font-size: 14px;
+      font-size: 12.5px;
+      letter-spacing: 1.5px;
       font-weight: 600;
-      color: #ffd1e0;
+      color: $champagne;
     }
 
     .sheet-style {
       font-size: 11px;
       padding: 2px 10px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+      color: $ivory;
     }
   }
 
   .sheet-content {
-    font-family: $serif-font;
+    font-family: $serif;
     font-size: 20px;
     line-height: 2;
-    color: #fff;
+    color: $ivory;
     margin: 0 0 22px;
     white-space: pre-wrap;
   }
@@ -2240,10 +2536,10 @@ $midnight: #060612;
     justify-content: space-between;
     align-items: center;
     font-size: 13.5px;
-    color: rgba(226, 232, 240, 0.78);
+    color: rgba($ivory, 0.78);
 
     small {
-      color: rgba(148, 163, 184, 0.75);
+      color: rgba($muted, 0.78);
     }
   }
 }
@@ -2262,8 +2558,8 @@ $midnight: #060612;
     border-radius: 16px;
     flex-shrink: 0;
     object-fit: cover;
-    background: radial-gradient(circle, color-mix(in srgb, var(--drink-accent) 30%, #151430), #09091a);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: radial-gradient(circle, color-mix(in srgb, var(--drink-accent) 26%, #191529), #0b0a14);
+    border: 1px solid rgba($champagne, 0.24);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2279,43 +2575,57 @@ $midnight: #060612;
     font-size: 11.5px;
     padding: 3px 10px;
     border-radius: 999px;
-    background: rgba($amber, 0.16);
-    color: $amber;
+    background: rgba($champagne, 0.14);
+    color: $champagne;
     margin-bottom: 8px;
   }
 
   h2 {
     margin: 0 0 6px;
-    font-family: $serif-font;
+    font-family: $serif;
     font-size: 24px;
-    color: #fff;
+    color: $ivory;
   }
 
   .modal-creator {
     margin: 0;
     font-size: 13px;
-    color: rgba(148, 163, 184, 0.82);
+    color: rgba($muted, 0.85);
   }
 }
 
 .modal-desc {
   margin: 0 0 18px;
   font-size: 14.5px;
-  line-height: 1.8;
-  color: rgba(226, 232, 240, 0.85);
+  line-height: 1.85;
+  color: rgba($ivory, 0.84);
 }
 
 .recipe-box {
-  padding: 18px;
+  padding: 18px 20px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  margin-bottom: 18px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba($champagne, 0.16);
+  margin-bottom: 20px;
 
-  h4 {
-    margin: 0 0 12px;
-    font-size: 14px;
-    color: $amber;
+  .recipe-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+
+    h4 {
+      margin: 0;
+      font-family: $serif;
+      font-size: 15px;
+      color: $champagne;
+    }
+
+    span {
+      font-size: 10px;
+      letter-spacing: 1.8px;
+      color: rgba($muted, 0.7);
+    }
   }
 
   .recipe-list {
@@ -2324,26 +2634,29 @@ $midnight: #060612;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
 
     li {
       display: flex;
-      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
       font-size: 13.5px;
-      padding-bottom: 8px;
-      border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
-
-      &:last-child {
-        padding-bottom: 0;
-        border-bottom: none;
-      }
 
       .ing-name {
-        color: #f8fafc;
+        color: $ivory;
+        white-space: nowrap;
+      }
+
+      .ing-dots {
+        flex: 1;
+        border-bottom: 1px dotted rgba($champagne, 0.25);
+        transform: translateY(-3px);
       }
 
       .ing-amount {
-        color: rgba(203, 213, 225, 0.75);
+        font-variant-numeric: tabular-nums;
+        color: $champagne;
+        white-space: nowrap;
       }
     }
   }
@@ -2351,7 +2664,7 @@ $midnight: #060612;
   .recipe-empty {
     margin: 0;
     font-size: 13px;
-    color: rgba(148, 163, 184, 0.78);
+    color: rgba($muted, 0.8);
   }
 }
 
@@ -2363,7 +2676,8 @@ $midnight: #060612;
 
   .modal-views {
     font-size: 13px;
-    color: rgba(148, 163, 184, 0.8);
+    font-variant-numeric: tabular-nums;
+    color: rgba($muted, 0.82);
   }
 
   .modal-btns {
@@ -2377,22 +2691,22 @@ $midnight: #060612;
     gap: 6px;
     padding: 8px 16px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.06);
-    color: #fff;
+    border: 1px solid rgba($champagne, 0.24);
+    background: rgba(255, 255, 255, 0.04);
+    color: $ivory;
     font-size: 13px;
     cursor: pointer;
     transition: all 0.2s ease;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba($champagne, 0.14);
     }
 
     &.heart.liked,
     &.heart:hover {
-      background: rgba($rose, 0.22);
+      background: rgba($rose, 0.2);
       border-color: rgba($rose, 0.7);
-      color: #ff9ec0;
+      color: $rose-soft;
     }
   }
 }
@@ -2454,7 +2768,7 @@ $midnight: #060612;
   }
 
   .hero-section {
-    padding: 12px 0 48px;
+    padding: 12px 0 46px;
   }
 
   .hero-metrics {

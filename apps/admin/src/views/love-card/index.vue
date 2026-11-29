@@ -412,24 +412,20 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-// Typography: Playfair Display + Inter (elegant luxury)
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
-
-// Color Palette (Dating App + Beauty)
-$primary: #FF6B9D;
-$primary-dark: #C44569;
-$secondary: #C084FC;
-$cta: #F97316;
-$bg-dark: #0F172A;
-$bg-card: rgba(255, 255, 255, 0.05);
-$text-primary: #F8FAFC;
-$text-secondary: #94A3B8;
-$border: rgba(255, 255, 255, 0.1);
+// Starlit Atelier Palette
+$primary: #e86a92;
+$primary-dark: #c94e76;
+$secondary: #e6b87d;
+$cta: #e6b87d;
+$bg-dark: #09080f;
+$bg-card: linear-gradient(160deg, rgba(24, 20, 36, 0.94), rgba(15, 13, 24, 0.96));
+$text-primary: #f5efe6;
+$text-secondary: #a69eb5;
+$border: rgba(230, 184, 125, 0.16);
 
 .love-card-manage {
-  padding: 32px;
-  min-height: 100vh;
-  font-family: 'Inter', sans-serif;
+  padding: 0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
 }
 
 // Page Header
@@ -437,26 +433,26 @@ $border: rgba(255, 255, 255, 0.1);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 40px;
-  padding: 32px 40px;
-  background: linear-gradient(135deg, rgba($primary, 0.12) 0%, rgba($secondary, 0.12) 100%);
-  border-radius: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding: 28px 34px;
+  background: linear-gradient(135deg, rgba($primary, 0.14) 0%, rgba($secondary, 0.08) 60%, rgba(19, 17, 30, 0.92) 100%);
+  border-radius: 20px;
   border: 1px solid $border;
-  backdrop-filter: blur(20px);
 
   .page-title {
-    font-family: 'Playfair Display', serif;
-    font-size: 36px;
-    font-weight: 600;
+    font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif;
+    font-size: 30px;
+    font-weight: 700;
     color: $text-primary;
     margin: 0;
-    letter-spacing: -0.02em;
   }
 
   .page-desc {
     color: $text-secondary;
-    margin: 12px 0 0;
-    font-size: 16px;
+    margin: 8px 0 0;
+    font-size: 14.5px;
     font-weight: 400;
   }
 

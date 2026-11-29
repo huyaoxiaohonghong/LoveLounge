@@ -410,54 +410,65 @@ onMounted(() => {
 @use '@/styles/variables' as *;
 
 .cocktail-manage {
-  padding: 24px;
+  padding: 0;
 }
 
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
   margin-bottom: 24px;
+  padding: 28px 34px;
+  border-radius: 20px;
+  border: 1px solid $glass-border;
+  background: linear-gradient(135deg, rgba($primary-color, 0.14) 0%, rgba($accent-color, 0.08) 58%, rgba(19, 17, 30, 0.92) 100%);
 
   .page-title {
-    font-size: 28px;
+    font-family: $font-serif;
+    font-size: 30px;
     font-weight: 700;
-    background: linear-gradient(90deg, #ff6b9d, #c084fc);
+    background: linear-gradient(95deg, $primary-light, $accent-color);
+    background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     margin: 0;
   }
 
   .page-desc {
-    color: rgba(255, 255, 255, 0.6);
+    color: $text-secondary;
     margin: 8px 0 0;
+    font-size: 14.5px;
   }
 }
 
 .search-bar {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   margin-bottom: 24px;
 }
 
 .cocktail-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 20px;
   margin-bottom: 24px;
 }
 
 .cocktail-item {
   position: relative;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(24, 20, 36, 0.92), rgba(15, 13, 24, 0.96));
+  border: 1px solid $glass-border;
+  border-radius: 18px;
   overflow: hidden;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 
   &:hover {
     transform: translateY(-4px);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    border-color: rgba($accent-color, 0.45);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
 
     .cocktail-overlay {
       opacity: 1;

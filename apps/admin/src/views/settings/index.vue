@@ -282,19 +282,17 @@ const notifySettings = reactive({
 
 // 个性化设置
 const themeMode = ref('深色')
-const primaryColor = ref('#6366F1')
+const primaryColor = ref('#E86A92')
 const compactMode = ref(false)
 const animationEnabled = ref(true)
 
 const colorOptions = [
-  { value: '#6366F1', name: 'Indigo' },
-  { value: '#8B5CF6', name: 'Purple' },
-  { value: '#EC4899', name: 'Pink' },
-  { value: '#EF4444', name: 'Red' },
-  { value: '#F97316', name: 'Orange' },
-  { value: '#22D3EE', name: 'Cyan' },
-  { value: '#10B981', name: 'Green' },
-  { value: '#3B82F6', name: 'Blue' }
+  { value: '#E86A92', name: '丝绒玫瑰' },
+  { value: '#E6B87D', name: '香槟金' },
+  { value: '#A78BFA', name: '雾紫' },
+  { value: '#F59BB8', name: '蔷薇粉' },
+  { value: '#34D399', name: '翡翠绿' },
+  { value: '#6366F1', name: '靛蓝' }
 ]
 
 // 隐私设置

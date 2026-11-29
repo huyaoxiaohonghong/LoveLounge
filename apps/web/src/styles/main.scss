@@ -1,3 +1,19 @@
+// LoveLounge · Velvet Speakeasy & Starlit Salon Global Tokens
+:root {
+  --ll-obsidian: #09080f;
+  --ll-surface: #12101c;
+  --ll-surface-elevated: #1a1728;
+  --ll-ivory: #f5efe6;
+  --ll-muted: #a69eb5;
+  --ll-dim: #736b84;
+  --ll-rose: #e86a92;
+  --ll-rose-soft: #f59bb8;
+  --ll-champagne: #e6b87d;
+  --ll-plum: #a78bfa;
+  --ll-hairline: rgba(230, 184, 125, 0.16);
+  --ll-hairline-strong: rgba(230, 184, 125, 0.34);
+}
+
 *,
 *::before,
 *::after {
@@ -14,12 +30,17 @@ html,
 body {
   width: 100%;
   min-height: 100%;
-  background: #060612;
-  color: #f8fafc;
-  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--ll-obsidian);
+  color: var(--ll-ivory);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(232, 106, 146, 0.32);
+  color: #fff;
 }
 
 a {
@@ -33,19 +54,19 @@ input {
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b0b1b;
+  background: #0d0b15;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(230, 184, 125, 0.22);
   border-radius: 999px;
 
   &:hover {
-    background: rgba(255, 107, 157, 0.45);
+    background: rgba(232, 106, 146, 0.5);
   }
 }

@@ -1,104 +1,146 @@
 <template>
   <div class="login-container">
-    <!-- 背景粒子 -->
-    <div class="bg-particles">
-      <div class="particle particle-1"></div>
-      <div class="particle particle-2"></div>
-      <div class="particle particle-3"></div>
-      <div class="particle particle-4"></div>
-      <div class="particle particle-5"></div>
+    <!-- Velvet Nebula Ambient Backdrop -->
+    <div class="glow-orbs" aria-hidden="true">
+      <div class="orb orb-rose"></div>
+      <div class="orb orb-champagne"></div>
+      <div class="orb orb-plum"></div>
+      <div class="star-grid"></div>
     </div>
 
-    <!-- 光晕效果 -->
-    <div class="glow-orbs">
-      <div class="orb orb-primary"></div>
-      <div class="orb orb-secondary"></div>
-      <div class="orb orb-accent"></div>
-    </div>
-
-    <!-- 访问客户端门户（独立站点） -->
-    <a class="back-portal-link" :href="portalUrl" target="_blank" rel="noopener noreferrer">
-      <ArrowLeftOutlined />
-      <span>访问客户端门户</span>
-    </a>
-
-    <!-- 登录卡片 -->
-    <div class="login-card">
-      <!-- Logo -->
-      <div class="login-header">
-        <div class="logo-wrapper">
-          <img src="@/assets/logo.svg" alt="logo" class="logo" />
+    <!-- Split Architectural Atelier Card -->
+    <div class="login-shell">
+      <!-- Left Editorial Brand Panel -->
+      <aside class="brand-panel">
+        <div class="brand-top">
+          <div class="brand-badge">
+            <span class="dot"></span>
+            <span>STARLIT ATELIER · ADMIN</span>
+          </div>
+          <div class="logo-row">
+            <div class="logo-wrapper">
+              <img src="@/assets/logo.svg" alt="LoveLounge Logo" class="logo" />
+            </div>
+            <div>
+              <h1>LoveLounge</h1>
+              <p class="en-sub">Velvet Speakeasy &amp; Observatory</p>
+            </div>
+          </div>
+          <h2 class="brand-headline">
+            幕后策展，<br />
+            <span>雕琢每一份星夜浪漫</span>
+          </h2>
+          <p class="brand-copy">
+            恋与酒歌管理控制台运行于 Cloudflare Workers、D1、KV 与 R2 全栈边缘网络，所有公开更新将实时同步至客户端门户。
+          </p>
         </div>
-        <h1>LoveLounge</h1>
-        <p>恋与酒歌 · Cloudflare 边缘管理系统</p>
-      </div>
 
-      <!-- 登录表单 -->
-      <a-form
-        ref="formRef"
-        :model="formState"
-        :rules="rules"
-        class="login-form"
-        @finish="handleLogin"
-      >
-        <a-form-item name="username">
-          <a-input
-            v-model:value="formState.username"
-            size="large"
-            placeholder="请输入用户名"
-            class="glass-input"
-          >
-            <template #prefix>
-              <UserOutlined class="input-icon" />
-            </template>
-          </a-input>
-        </a-form-item>
+        <div class="brand-features">
+          <div class="feat-item">
+            <span class="feat-num">01</span>
+            <div>
+              <strong>恋爱卡片 &amp; AI 六风格润色</strong>
+              <p>随时发布公开信笺或管理私密草稿</p>
+            </div>
+          </div>
+          <div class="feat-item">
+            <span class="feat-num">02</span>
+            <div>
+              <strong>微醺酒馆 &amp; AI 配图直存 R2</strong>
+              <p>配置基酒、精准配方比例与艺术酒图</p>
+            </div>
+          </div>
+          <div class="feat-item">
+            <span class="feat-num">03</span>
+            <div>
+              <strong>3D 星河实时同步 &amp; RBAC 审计</strong>
+              <p>多角色权限管控与 KV 毫秒级会话失效</p>
+            </div>
+          </div>
+        </div>
 
-        <a-form-item name="password">
-          <a-input-password
-            v-model:value="formState.password"
-            size="large"
-            placeholder="请输入密码"
-            class="glass-input"
-          >
-            <template #prefix>
-              <LockOutlined class="input-icon" />
-            </template>
-          </a-input-password>
-        </a-form-item>
+        <a class="portal-link" :href="portalUrl" target="_blank" rel="noopener noreferrer">
+          <span>预览客户端公开门户</span>
+          <span>↗</span>
+        </a>
+      </aside>
 
-        <a-form-item>
-          <a-checkbox v-model:checked="rememberMe" class="remember-me">
-            记住我
-          </a-checkbox>
-        </a-form-item>
+      <!-- Right Sign-In Form Panel -->
+      <section class="form-panel">
+        <div class="form-header">
+          <span class="form-kicker">CURATOR SIGN IN</span>
+          <h3>登录策展工作台</h3>
+          <p>请输入管理员或创作者账号以继续</p>
+        </div>
 
-        <a-form-item>
-          <a-button
-            type="primary"
-            html-type="submit"
-            size="large"
-            block
-            :loading="loading"
-            class="login-btn"
-          >
-            <template #icon>
-              <LoginOutlined />
-            </template>
-            登录
-          </a-button>
-        </a-form-item>
-      </a-form>
+        <a-form
+          ref="formRef"
+          :model="formState"
+          :rules="rules"
+          layout="vertical"
+          class="login-form"
+          @finish="handleLogin"
+        >
+          <a-form-item label="账号" name="username">
+            <a-input
+              v-model:value="formState.username"
+              size="large"
+              placeholder="请输入用户名"
+              class="atelier-input"
+            >
+              <template #prefix>
+                <UserOutlined class="input-icon" />
+              </template>
+            </a-input>
+          </a-form-item>
 
-      <!-- 底部提示 -->
-      <div class="login-footer">
-        <p>默认账号: <code>admin</code> / <code>admin123</code></p>
-      </div>
+          <a-form-item label="密码" name="password">
+            <a-input-password
+              v-model:value="formState.password"
+              size="large"
+              placeholder="请输入密码"
+              class="atelier-input"
+            >
+              <template #prefix>
+                <LockOutlined class="input-icon" />
+              </template>
+            </a-input-password>
+          </a-form-item>
+
+          <div class="form-extra">
+            <a-checkbox v-model:checked="rememberMe" class="remember-me">
+              记住登录状态
+            </a-checkbox>
+            <a class="mobile-portal-link" :href="portalUrl" target="_blank" rel="noopener noreferrer">
+              客户端门户 ↗
+            </a>
+          </div>
+
+          <a-form-item>
+            <a-button
+              type="primary"
+              html-type="submit"
+              size="large"
+              block
+              :loading="loading"
+              class="login-btn"
+            >
+              <template #icon>
+                <LoginOutlined />
+              </template>
+              进入策展工作台
+            </a-button>
+          </a-form-item>
+        </a-form>
+
+        <div class="login-footer">
+          <p>初始管理员账号：<code>admin</code> / <code>admin123</code></p>
+        </div>
+      </section>
     </div>
 
-    <!-- 版权信息 -->
     <div class="copyright">
-      <p>© 2026 LoveLounge. Powered by Cloudflare Workers &amp; Pages.</p>
+      <p>© 2026 LoveLounge Atelier · Powered by Cloudflare Pages, Workers, D1, KV &amp; R2</p>
     </div>
   </div>
 </template>
@@ -106,7 +148,7 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeftOutlined, UserOutlined, LockOutlined, LoginOutlined } from '@ant-design/icons-vue'
+import { UserOutlined, LockOutlined, LoginOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
 
@@ -117,7 +159,7 @@ const portalUrl = import.meta.env.VITE_PORTAL_URL || 'https://lovelounge-web.pag
 
 const formRef = ref()
 const loading = ref(false)
-const rememberMe = ref(false)
+const rememberMe = ref(true)
 
 const formState = reactive({
   username: '',
@@ -133,10 +175,11 @@ async function handleLogin() {
   try {
     loading.value = true
     await userStore.login(formState.username, formState.password)
-    message.success('登录成功，欢迎回来！')
-    const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/')
-      ? route.query.redirect
-      : '/dashboard'
+    message.success('登录成功，欢迎回到策展台')
+    const redirect =
+      typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/')
+        ? route.query.redirect
+        : '/dashboard'
     router.push(redirect)
   } catch (error: any) {
     console.error('Login failed:', error)
@@ -150,327 +193,344 @@ async function handleLogin() {
 @use '@/styles/variables' as *;
 
 .login-container {
-  width: 100%;
+  position: relative;
   min-height: 100vh;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding: 28px 20px 56px;
   background: $bg-pure-black;
-  position: relative;
   overflow: hidden;
-  padding: 20px;
 }
 
-.back-portal-link {
-  position: absolute;
-  top: 24px;
-  left: 24px;
-  z-index: 20;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 16px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid $glass-border;
-  color: $text-secondary;
-  font-size: 13px;
-  backdrop-filter: blur(12px);
-  transition: all 0.2s ease;
-
-  &:hover {
-    color: $text-primary;
-    border-color: rgba($primary-color, 0.6);
-    background: rgba($primary-color, 0.16);
-  }
-}
-
-// 背景粒子
-.bg-particles {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-
-  .particle {
-    position: absolute;
-    width: 2px;
-    height: 2px;
-    background: rgba(255, 255, 255, 0.5);
-    border-radius: 50%;
-    animation: float 20s infinite;
-
-    &::before {
-      content: '';
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      background: inherit;
-      box-shadow: 0 0 10px currentColor;
-    }
-  }
-
-  .particle-1 { top: 10%; left: 20%; animation-delay: 0s; }
-  .particle-2 { top: 30%; left: 80%; animation-delay: 2s; }
-  .particle-3 { top: 70%; left: 15%; animation-delay: 4s; }
-  .particle-4 { top: 50%; left: 50%; animation-delay: 6s; }
-  .particle-5 { top: 85%; left: 70%; animation-delay: 8s; }
-}
-
-// 光晕效果
 .glow-orbs {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  position: fixed;
+  inset: 0;
   pointer-events: none;
-  overflow: hidden;
+  z-index: 0;
 
   .orb {
     position: absolute;
     border-radius: 50%;
-    filter: blur(100px);
-    opacity: 0.4;
+    filter: blur(130px);
+    opacity: 0.2;
   }
 
-  .orb-primary {
-    width: 600px;
-    height: 600px;
+  .orb-rose {
+    width: 620px;
+    height: 620px;
+    top: -220px;
+    right: -120px;
     background: radial-gradient(circle, $primary-color 0%, transparent 70%);
-    top: -200px;
-    right: -150px;
-    animation: pulse-slow 8s ease-in-out infinite;
   }
 
-  .orb-secondary {
-    width: 500px;
-    height: 500px;
-    background: radial-gradient(circle, $secondary-color 0%, transparent 70%);
-    bottom: -150px;
-    left: -150px;
-    animation: pulse-slow 10s ease-in-out infinite reverse;
-  }
-
-  .orb-accent {
-    width: 300px;
-    height: 300px;
+  .orb-champagne {
+    width: 540px;
+    height: 540px;
+    bottom: -200px;
+    left: -140px;
     background: radial-gradient(circle, $accent-color 0%, transparent 70%);
-    top: 40%;
-    left: 60%;
-    animation: pulse-slow 12s ease-in-out infinite;
+    opacity: 0.14;
+  }
+
+  .orb-plum {
+    width: 420px;
+    height: 420px;
+    top: 38%;
+    left: 44%;
+    background: radial-gradient(circle, $secondary-color 0%, transparent 70%);
+    opacity: 0.12;
+  }
+
+  .star-grid {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba($accent-color, 0.16) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.7), transparent 76%);
   }
 }
 
-@keyframes pulse-slow {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.4;
-  }
-  50% {
-    transform: scale(1.1);
-    opacity: 0.6;
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translate(0, 0);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(100px, -100vh);
-    opacity: 0;
-  }
-}
-
-// 登录卡片
-.login-card {
+.login-shell {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 420px;
-  padding: 48px 40px;
-  background: $glass-bg;
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid $glass-border;
+  max-width: 940px;
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
   border-radius: 24px;
-  box-shadow: 
-    $glass-shadow,
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  z-index: 10;
-  animation: slideUp 0.6s ease-out;
+  overflow: hidden;
+  background: rgba(18, 16, 28, 0.92);
+  border: 1px solid rgba($accent-color, 0.22);
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(24px);
 }
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+.brand-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 42px 40px;
+  background: linear-gradient(155deg, rgba(32, 24, 44, 0.92), rgba(15, 13, 24, 0.96));
+  border-right: 1px solid rgba($accent-color, 0.14);
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba($accent-color, 0.08);
+  border: 1px solid rgba($accent-color, 0.24);
+  font-size: 10.5px;
+  letter-spacing: 1.8px;
+  color: $accent-color;
+  margin-bottom: 24px;
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $primary-color;
+    box-shadow: 0 0 8px $primary-color;
   }
 }
 
-.login-header {
-  text-align: center;
-  margin-bottom: 40px;
+.logo-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 26px;
 
   .logo-wrapper {
-    width: 80px;
-    height: 80px;
-    margin: 0 auto 20px;
-    padding: 16px;
-    background: rgba($primary-color, 0.15);
-    border-radius: 24px;
-    border: 1px solid rgba($primary-color, 0.3);
-    box-shadow: $glow-primary;
-    
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    padding: 10px;
+    background: linear-gradient(135deg, rgba($primary-color, 0.2), rgba($accent-color, 0.16));
+    border: 1px solid rgba($accent-color, 0.3);
+
     .logo {
       width: 100%;
       height: 100%;
-      filter: drop-shadow(0 0 10px rgba($primary-color, 0.5));
     }
   }
 
   h1 {
-    font-size: 32px;
-    font-weight: 700;
-    font-family: $font-heading;
+    font-family: $font-display-en;
+    font-size: 26px;
+    font-weight: 600;
+    margin: 0;
     color: $text-primary;
+  }
+
+  .en-sub {
+    font-family: $font-display-en;
+    font-style: italic;
+    font-size: 13.5px;
+    color: rgba($accent-color, 0.85);
+    margin: 0;
+  }
+}
+
+.brand-headline {
+  font-family: $font-serif;
+  font-size: 30px;
+  line-height: 1.35;
+  margin: 0 0 14px;
+  color: $text-primary;
+
+  span {
+    background: linear-gradient(100deg, $primary-light 0%, $accent-color 80%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+.brand-copy {
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: $text-secondary;
+  margin: 0 0 28px;
+}
+
+.brand-features {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 28px;
+
+  .feat-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+
+    .feat-num {
+      font-family: $font-display-en;
+      font-style: italic;
+      font-size: 15px;
+      color: $accent-color;
+      line-height: 1.4;
+    }
+
+    strong {
+      display: block;
+      font-size: 13.5px;
+      color: $text-primary;
+      margin-bottom: 2px;
+    }
+
+    p {
+      margin: 0;
+      font-size: 12.5px;
+      color: $text-muted;
+    }
+  }
+}
+
+.portal-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba($accent-color, 0.24);
+  background: rgba($accent-color, 0.06);
+  color: $accent-color;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all $transition-fast;
+
+  &:hover {
+    background: rgba($accent-color, 0.14);
+    border-color: rgba($accent-color, 0.52);
+    color: $text-primary;
+  }
+}
+
+.form-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 46px 42px;
+}
+
+.form-header {
+  margin-bottom: 30px;
+
+  .form-kicker {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: $accent-color;
+    margin-bottom: 8px;
+  }
+
+  h3 {
+    font-family: $font-serif;
+    font-size: 26px;
     margin: 0 0 8px;
-    text-shadow: $text-glow;
+    color: $text-primary;
   }
 
   p {
-    font-size: 16px;
-    color: $text-secondary;
     margin: 0;
+    font-size: 13.5px;
+    color: $text-secondary;
   }
 }
 
 .login-form {
-  .glass-input {
-    background: rgba(255, 255, 255, 0.05) !important;
-    border: 1px solid $glass-border !important;
-    border-radius: 12px !important;
-    height: 52px;
-    
-    :deep(.ant-input) {
-      background: transparent !important;
-      color: $text-primary;
-      font-size: 16px;
-      
-      &::placeholder {
-        color: $text-muted;
-      }
-    }
-    
-    :deep(.ant-input-password-icon) {
-      color: $text-muted;
-      
-      &:hover {
-        color: $text-secondary;
-      }
-    }
-
-    &:hover, &:focus-within {
-      border-color: $primary-color !important;
-      box-shadow: 0 0 0 2px rgba($primary-color, 0.15), $glow-primary;
-    }
+  .atelier-input {
+    height: 46px;
   }
 
   .input-icon {
     color: $text-muted;
-    font-size: 18px;
+    font-size: 15px;
+    margin-right: 4px;
   }
 
-  .remember-me {
-    color: $text-secondary;
-    
-    :deep(.ant-checkbox-inner) {
-      background: rgba(255, 255, 255, 0.05);
-      border-color: $glass-border;
+  .form-extra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+
+    .remember-me {
+      color: $text-secondary;
+      font-size: 13px;
     }
-    
-    :deep(.ant-checkbox-checked .ant-checkbox-inner) {
-      background: $primary-color;
-      border-color: $primary-color;
+
+    .mobile-portal-link {
+      display: none;
+      font-size: 12.5px;
+      color: $accent-color;
     }
   }
 
   .login-btn {
-    height: 52px;
-    font-size: 18px;
+    height: 48px;
+    font-size: 15px;
     font-weight: 600;
     border-radius: 12px;
-    background: linear-gradient(135deg, $primary-color 0%, $primary-light 100%) !important;
-    border: none !important;
-    box-shadow: $glow-primary;
-    transition: all 0.3s ease;
-
-    &:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 0 40px rgba($primary-color, 0.6);
-    }
-
-    &:active {
-      transform: translateY(0);
-    }
   }
 }
 
 .login-footer {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid rgba($accent-color, 0.12);
   text-align: center;
-  margin-top: 24px;
-  padding-top: 24px;
-  border-top: 1px solid $glass-border;
 
   p {
-    font-size: 13px;
-    color: $text-muted;
     margin: 0;
+    font-size: 12.5px;
+    color: $text-muted;
 
     code {
-      background: rgba(255, 255, 255, 0.1);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-family: $font-mono;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba($accent-color, 0.12);
       color: $accent-color;
+      font-family: $font-mono;
     }
   }
 }
 
 .copyright {
-  position: absolute;
-  bottom: 24px;
+  position: relative;
+  z-index: 1;
+  margin-top: 24px;
   text-align: center;
 
   p {
-    font-size: 13px;
-    color: $text-muted;
     margin: 0;
+    font-size: 12px;
+    color: $text-muted;
   }
 }
 
-// 响应式
-@media (max-width: 480px) {
-  .login-card {
-    padding: 32px 24px;
-    margin: 16px;
+@media (max-width: 820px) {
+  .login-shell {
+    grid-template-columns: 1fr;
+    max-width: 440px;
   }
 
-  .login-header h1 {
-    font-size: 26px;
+  .brand-panel {
+    display: none;
+  }
+
+  .form-panel {
+    padding: 36px 26px;
+  }
+
+  .login-form .form-extra .mobile-portal-link {
+    display: inline;
   }
 }
 </style>

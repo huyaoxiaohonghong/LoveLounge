@@ -288,7 +288,7 @@ const initScene = () => {
   })
   renderer.setSize(width, height)
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-  renderer.setClearColor(0x0a0a1f, 1)
+  renderer.setClearColor(0x09080f, 1)
   containerRef.value.appendChild(renderer.domElement)
 
   // Controls
@@ -556,24 +556,25 @@ onUnmounted(() => {
 @use '@/styles/variables' as *;
 
 .love-galaxy-page {
-  min-height: 100vh;
-  padding: 24px;
+  min-height: calc(100vh - 120px);
 }
 
 // Header
 .galaxy-header {
   position: relative;
-  padding: 32px 40px;
-  margin-bottom: 24px;
-  background: linear-gradient(135deg, rgba($primary-color, 0.15) 0%, rgba(#C084FC, 0.1) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  padding: 28px 34px;
+  margin-bottom: 22px;
+  background: linear-gradient(135deg, rgba($primary-color, 0.14) 0%, rgba($accent-color, 0.08) 55%, rgba(19, 17, 30, 0.92) 100%);
+  border: 1px solid $glass-border;
+  border-radius: 20px;
   overflow: hidden;
 
   .header-content {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
     margin-bottom: 20px;
   }
 
@@ -582,30 +583,31 @@ onUnmounted(() => {
       display: flex;
       align-items: center;
       gap: 12px;
-      font-size: 32px;
+      font-family: $font-serif;
+      font-size: 30px;
       font-weight: 700;
-      background: linear-gradient(90deg, #ff6b9d, #c084fc);
+      background: linear-gradient(95deg, $primary-light, $accent-color);
       background-clip: text;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      margin: 0 0 8px;
+      margin: 0 0 6px;
 
       .title-icon {
-        font-size: 36px;
+        font-size: 30px;
         -webkit-text-fill-color: initial;
       }
     }
 
     .subtitle {
-      font-size: 16px;
-      color: rgba(255, 255, 255, 0.6);
+      font-size: 14.5px;
+      color: $text-secondary;
       margin: 0;
     }
   }
 
   .header-stats {
     display: flex;
-    gap: 48px;
+    gap: 36px;
   }
 
   .header-stat {
@@ -613,42 +615,44 @@ onUnmounted(() => {
 
     .value {
       display: block;
-      font-size: 28px;
-      font-weight: 700;
+      font-family: $font-display-en;
+      font-size: 30px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: $accent-color;
-      text-shadow: 0 0 15px rgba($accent-color, 0.5);
+      line-height: 1.15;
     }
 
     .label {
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.5);
+      font-size: 12.5px;
+      color: $text-secondary;
     }
   }
 
   .type-switcher {
     display: flex;
-    gap: 12px;
-    justify-content: center;
+    gap: 10px;
+    justify-content: flex-start;
 
     .switch-btn {
-      padding: 10px 24px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 24px;
-      background: rgba(255, 255, 255, 0.05);
-      color: rgba(255, 255, 255, 0.7);
-      font-size: 14px;
+      padding: 8px 20px;
+      border: 1px solid $glass-border;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      color: $text-secondary;
+      font-size: 13px;
       cursor: pointer;
-      transition: all 0.3s;
+      transition: all 0.24s ease;
 
       &:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
+        border-color: rgba($accent-color, 0.45);
+        color: $text-primary;
       }
 
       &.active {
-        background: linear-gradient(135deg, rgba($primary-color, 0.3), rgba(#C084FC, 0.3));
-        border-color: $primary-color;
-        color: #fff;
+        background: linear-gradient(135deg, rgba($primary-color, 0.24), rgba($accent-color, 0.16));
+        border-color: rgba($accent-color, 0.55);
+        color: $text-primary;
       }
     }
   }
@@ -657,11 +661,12 @@ onUnmounted(() => {
 // Galaxy container
 .galaxy-container {
   position: relative;
-  height: 600px;
-  background: radial-gradient(ellipse at center, #0a0a2a 0%, #050515 100%);
-  border-radius: 16px;
+  height: 580px;
+  background: radial-gradient(ellipse at center, #141024 0%, #09080f 100%);
+  border-radius: 20px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid $glass-border;
+  box-shadow: $shadow-lg;
 }
 
 // Loading
