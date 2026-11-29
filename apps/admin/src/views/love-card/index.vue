@@ -14,91 +14,125 @@
       </a-button>
     </div>
 
-    <!-- 搜索栏 -->
+    <!-- 搜索与审核筛选栏 -->
     <div class="search-bar">
       <a-input-search
         v-model:value="searchContent"
-        placeholder="搜索卡片内容..."
+        placeholder="搜索情话内容、收件人或游客署名..."
         style="width: 300px"
+        allow-clear
         @search="handleSearch"
       />
       <a-select
         v-model:value="searchStatus"
-        placeholder="状态"
-        style="width: 120px"
+        placeholder="公开状态"
+        style="width: 130px"
         allowClear
         @change="handleSearch"
       >
-        <a-select-option :value="1">显示</a-select-option>
-        <a-select-option :value="0">隐藏</a-select-option>
+        <a-select-option :value="1">已公开</a-select-option>
+        <a-select-option :value="2">待审核</a-select-option>
+        <a-select-option :value="0">已隐藏</a-select-option>
       </a-select>
+      <a-select
+        v-model:value="searchSource"
+        placeholder="内容来源"
+        style="width: 130px"
+        allowClear
+        @change="handleSearch"
+      >
+        <a-select-option value="public">游客投递</a-select-option>
+        <a-select-option value="admin">馆内创作</a-select-option>
+      </a-select>
+      <a-button @click="handleResetFilters">重置</a-button>
     </div>
 
     <!-- 卡片列表 - Bento Grid -->
-    <div class="card-grid">
-      <div 
-        v-for="card in cards" 
-        :key="card.id" 
-        class="love-card-item"
-        :class="[`style-${card.cardStyle}`]"
-        :style="{ '--card-accent': card.backgroundColor }"
-        @click="previewCard(card)"
-      >
-        <div class="card-glow"></div>
-        <div class="card-inner">
-          <div class="card-header">
-            <span class="card-style-badge">{{ getStyleLabel(card.cardStyle) }}</span>
-            <div class="card-actions">
-              <button class="action-btn" @click.stop="editCard(card)" title="编辑">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
-                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                </svg>
-              </button>
-              <a-popconfirm title="确定删除此卡片?" @confirm="deleteCard(card.id)">
-                <button class="action-btn danger" @click.stop title="删除">
+    <a-spin :spinning="loading">
+      <div v-if="cards.length > 0" class="card-grid">
+        <div
+          v-for="card in cards"
+          :key="card.id"
+          class="love-card-item"
+          :class="[`style-${card.cardStyle}`]"
+          :style="{ '--card-accent': card.backgroundColor }"
+          @click="previewCard(card)"
+        >
+          <div class="card-glow"></div>
+          <div class="card-inner">
+            <div class="card-header">
+              <div class="card-badges">
+                <span class="card-style-badge">{{ getStyleLabel(card.cardStyle) }}</span>
+                <span v-if="card.source === 'public'" class="source-badge">游客投递</span>
+              </div>
+              <div class="card-actions">
+                <a-tooltip :title="card.status === 1 ? '隐藏卡片' : '通过并公开'">
+                  <button
+                    class="action-btn"
+                    :class="{ approve: card.status !== 1 }"
+                    @click.stop="toggleCardStatus(card)"
+                  >
+                    {{ card.status === 1 ? '隐' : '过' }}
+                  </button>
+                </a-tooltip>
+                <button class="action-btn" title="编辑" @click.stop="editCard(card)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                    <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
                   </svg>
                 </button>
-              </a-popconfirm>
+                <a-popconfirm title="确定删除此卡片?" @confirm="deleteCard(card.id)">
+                  <button class="action-btn danger" title="删除" @click.stop>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                    </svg>
+                  </button>
+                </a-popconfirm>
+              </div>
+            </div>
+
+            <div class="card-recipient-line">DEAR · {{ card.recipientName || '远方的你' }}</div>
+            <p class="card-message">{{ card.content }}</p>
+
+            <div class="card-footer">
+              <span class="recipient">— {{ getSenderLabel(card) }}</span>
+              <div class="card-stats">
+                <span class="stat">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  {{ card.viewCount }}
+                </span>
+                <span class="stat">
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                  </svg>
+                  {{ card.likeCount }}
+                </span>
+              </div>
             </div>
           </div>
-          
-          <p class="card-message">{{ card.content }}</p>
-          
-          <div class="card-footer">
-            <span class="recipient">— {{ card.recipientName || '匿名' }}</span>
-            <div class="card-stats">
-              <span class="stat">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                  <circle cx="12" cy="12" r="3"/>
-                </svg>
-                {{ card.viewCount }}
-              </span>
-              <span class="stat">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
-                </svg>
-                {{ card.likeCount }}
-              </span>
-            </div>
+
+          <div
+            class="card-status"
+            :class="{ hidden: card.status === 0, pending: card.status === 2 }"
+          >
+            {{ card.status === 1 ? '已公开' : card.status === 2 ? '待审核' : '已隐藏' }}
           </div>
-        </div>
-        
-        <div class="card-status" :class="{ hidden: card.status === 0 }">
-          {{ card.status === 1 ? '显示' : '隐藏' }}
         </div>
       </div>
-    </div>
+      <div v-else-if="!loading" class="empty-wrap">
+        <a-empty description="暂无匹配的恋爱卡片" />
+      </div>
+    </a-spin>
 
     <!-- 分页 -->
-    <div class="pagination-wrap">
+    <div v-if="pagination.total > 0" class="pagination-wrap">
       <a-pagination
         v-model:current="pagination.current"
+        v-model:pageSize="pagination.size"
         :total="pagination.total"
-        :pageSize="pagination.size"
         show-size-changer
         @change="handlePageChange"
       />
@@ -197,9 +231,22 @@
           </div>
         </a-form-item>
 
-        <a-form-item label="匿名发送">
-          <a-switch v-model:checked="formData.isAnonymous" :checked-value="1" :un-checked-value="0" />
-        </a-form-item>
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="匿名发送">
+              <a-switch v-model:checked="formData.isAnonymous" :checked-value="1" :un-checked-value="0" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="公开状态">
+              <a-radio-group v-model:value="formData.status">
+                <a-radio :value="1">公开展示</a-radio>
+                <a-radio :value="2">待审核</a-radio>
+                <a-radio :value="0">隐藏</a-radio>
+              </a-radio-group>
+            </a-form-item>
+          </a-col>
+        </a-row>
       </a-form>
     </a-modal>
 
@@ -218,10 +265,12 @@
       >
         <div class="preview-glow"></div>
         <div class="preview-inner">
-          <div class="preview-badge">{{ getStyleLabel(previewData?.cardStyle) }}</div>
-          <p class="preview-content">{{ previewData?.content }}</p>
+          <div class="preview-badge">
+            DEAR · {{ previewData?.recipientName || '远方的你' }} · {{ getStyleLabel(previewData?.cardStyle) }}
+          </div>
+          <p class="preview-content">“{{ previewData?.content }}”</p>
           <div class="preview-signature">
-            — {{ previewData?.isAnonymous ? '匿名' : previewData?.recipientName }}
+            —— {{ previewData ? getSenderLabel(previewData) : '匿名旅人' }}
           </div>
         </div>
       </div>
@@ -233,7 +282,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
 import { 
-  getLoveCardList, createLoveCard, updateLoveCard, deleteLoveCard,
+  getLoveCardList, createLoveCard, updateLoveCard, updateLoveCardStatus, deleteLoveCard,
   optimizeLoveMessage,
   type LoveCard 
 } from '@/api/loveCard'
@@ -259,9 +308,11 @@ const presetColors = [
 ]
 
 // 数据
+const loading = ref(false)
 const cards = ref<LoveCard[]>([])
 const searchContent = ref('')
 const searchStatus = ref<number>()
+const searchSource = ref<'public' | 'admin'>()
 const pagination = reactive({ current: 1, size: 12, total: 0 })
 const modalVisible = ref(false)
 const previewVisible = ref(false)
@@ -276,9 +327,15 @@ const formData = reactive({
   recipientName: '',
   content: '',
   cardStyle: 'romantic' as LoveCard['cardStyle'],
-  backgroundColor: '#FF6B9D',
-  isAnonymous: 0
+  backgroundColor: '#E86A92',
+  isAnonymous: 0,
+  status: 1
 })
+
+const getSenderLabel = (card: LoveCard) => {
+  if (card.isAnonymous === 1) return '匿名旅人'
+  return card.senderNickname || card.guestName || '浪漫旅人'
+}
 
 // 获取样式标签
 const getStyleLabel = (style?: string) => {
@@ -293,18 +350,22 @@ const getStyleLabel = (style?: string) => {
 
 // 获取列表
 const fetchCards = async () => {
+  loading.value = true
   try {
     const res = await getLoveCardList({
       current: pagination.current,
       size: pagination.size,
       content: searchContent.value || undefined,
-      status: searchStatus.value
+      status: searchStatus.value,
+      source: searchSource.value
     })
     const data = (res as any).data || res
     cards.value = data.records || []
     pagination.total = data.total || 0
   } catch (e) {
     console.error(e)
+  } finally {
+    loading.value = false
   }
 }
 
@@ -313,9 +374,28 @@ const handleSearch = () => {
   fetchCards()
 }
 
-const handlePageChange = (page: number) => {
+const handleResetFilters = () => {
+  searchContent.value = ''
+  searchStatus.value = undefined
+  searchSource.value = undefined
+  handleSearch()
+}
+
+const handlePageChange = (page: number, pageSize?: number) => {
   pagination.current = page
+  if (pageSize) pagination.size = pageSize
   fetchCards()
+}
+
+const toggleCardStatus = async (card: LoveCard) => {
+  const nextStatus = card.status === 1 ? 0 : 1
+  try {
+    await updateLoveCardStatus(card.id, nextStatus)
+    card.status = nextStatus
+    message.success(nextStatus === 1 ? '已通过并公开至客户端门户' : '已隐藏该卡片')
+  } catch (e) {
+    console.error(e)
+  }
 }
 
 const showCreateModal = () => {
@@ -325,8 +405,9 @@ const showCreateModal = () => {
     recipientName: '',
     content: '',
     cardStyle: 'romantic',
-    backgroundColor: '#FF6B9D',
-    isAnonymous: 0
+    backgroundColor: '#E86A92',
+    isAnonymous: 0,
+    status: 1
   })
   selectedStyle.value = 'romantic'
   modalVisible.value = true
@@ -340,7 +421,8 @@ const editCard = (card: LoveCard) => {
     content: card.content,
     cardStyle: card.cardStyle,
     backgroundColor: card.backgroundColor,
-    isAnonymous: card.isAnonymous
+    isAnonymous: card.isAnonymous,
+    status: card.status
   })
   modalVisible.value = true
 }
@@ -553,10 +635,33 @@ $border: rgba(230, 184, 125, 0.16);
     backdrop-filter: blur(4px);
   }
 
+  .card-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .source-badge {
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: 6px;
+    background: rgba($secondary, 0.16);
+    border: 1px solid rgba($secondary, 0.35);
+    color: $secondary;
+  }
+
+  .card-recipient-line {
+    font-size: 11px;
+    letter-spacing: 1.4px;
+    color: rgba($secondary, 0.82);
+    margin-bottom: 8px;
+  }
+
   .card-actions {
     display: flex;
     gap: 4px;
-    opacity: 0;
+    opacity: 0.78;
     transition: opacity 0.2s ease-out;
   }
 
@@ -571,6 +676,8 @@ $border: rgba(230, 184, 125, 0.16);
     border: none;
     border-radius: 8px;
     color: $text-secondary;
+    font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
     transition: all 0.2s ease-out;
 
@@ -582,6 +689,11 @@ $border: rgba(230, 184, 125, 0.16);
     &:hover {
       background: rgba(255, 255, 255, 0.2);
       color: $text-primary;
+    }
+
+    &.approve {
+      background: rgba(52, 211, 153, 0.2);
+      color: #34d399;
     }
 
     &.danger:hover {
@@ -645,11 +757,20 @@ $border: rgba(230, 184, 125, 0.16);
     background: rgba(34, 197, 94, 0.2);
     color: #22C55E;
 
+    &.pending {
+      background: rgba(245, 185, 113, 0.22);
+      color: #F5B971;
+    }
+
     &.hidden {
       background: rgba(239, 68, 68, 0.2);
       color: #EF4444;
     }
   }
+}
+
+.empty-wrap {
+  padding: 56px 0;
 }
 
 // Pagination

@@ -46,11 +46,19 @@ export const useUserStore = defineStore('user', () => {
         localStorage.removeItem('token')
     }
 
-    // 检查权限
-    function hasPermission(permission: string): boolean {
-        if (!permissions.value) return false
-        if (permissions.value.includes('*:*:*')) return true
-        return permissions.value.includes(permission)
+    // 检查权限（支持模块通配符与超级管理员）
+    function hasPermission(permission?: string): boolean {
+        if (!permission) return true
+        if (!permissions.value || permissions.value.length === 0) return false
+        if (roles.value.includes('admin') || permissions.value.includes('*:*:*')) return true
+        if (permissions.value.includes(permission)) return true
+        const parts = permission.split(':')
+        for (let i = parts.length - 1; i > 0; i--) {
+            if (permissions.value.includes([...parts.slice(0, i), '*'].join(':'))) {
+                return true
+            }
+        }
+        return false
     }
 
     // 检查角色

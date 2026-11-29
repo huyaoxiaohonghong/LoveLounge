@@ -28,9 +28,47 @@ interface RawOAuthRow {
   enabled: number
 }
 
-function normalizeUrl(url: string): string {
+const AI_FETCH_TIMEOUT_MS = 30_000
+
+const BLOCKED_HOST_PATTERNS = [
+  /^localhost$/i,
+  /^127\./,
+  /^10\./,
+  /^192\.168\./,
+  /^169\.254\./,
+  /^0\.0\.0\.0$/,
+  /^172\.(1[6-9]|2\d|3[01])\./,
+  /^\[?::1\]?$/,
+  /^\[?fe80:/i,
+  /^\[?fc/i,
+  /^\[?fd/i,
+  /\.internal$/i,
+  /\.local$/i
+]
+
+function normalizeAndValidateUrl(url: string): string {
   const trimmed = url.trim()
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    throw new Error('无效的 API Base URL 格式')
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('API Base URL 仅支持 http 或 https 协议')
+  }
+  const host = parsed.hostname.toLowerCase()
+  if (BLOCKED_HOST_PATTERNS.some((re) => re.test(host))) {
+    throw new Error('禁止访问内网或本地元数据地址')
+  }
   return trimmed.endsWith('/') ? trimmed.slice(0, -1) : trimmed
+}
+
+function fetchWithTimeout(input: string, init?: RequestInit): Promise<Response> {
+  return fetch(input, {
+    ...init,
+    signal: AbortSignal.timeout(AI_FETCH_TIMEOUT_MS)
+  })
 }
 
 async function getRawAIConfig(env: Bindings, type: 'text' | 'image'): Promise<RawAIConfigRow | null> {
@@ -126,7 +164,12 @@ export async function testAIConnection(
     effectiveKey = saved.apiKey
   }
 
-  const normalized = normalizeUrl(params.baseUrl)
+  let normalized: string
+  try {
+    normalized = normalizeAndValidateUrl(params.baseUrl)
+  } catch (err) {
+    return { success: false, models: [], message: err instanceof Error ? err.message : 'URL 无效' }
+  }
   const isGoogleNative = normalized.includes('googleapis.com') && !normalized.includes('/openai')
   const url = isGoogleNative && effectiveKey
     ? `${normalized}/models?key=${encodeURIComponent(effectiveKey)}`
@@ -138,7 +181,7 @@ export async function testAIConnection(
   }
 
   try {
-    const resp = await fetch(url, { method: 'GET', headers })
+    const resp = await fetchWithTimeout(url, { method: 'GET', headers })
     if (!resp.ok) {
       const errText = await resp.text().catch(() => resp.statusText)
       return {
@@ -248,13 +291,13 @@ export async function runTextCompletion(
 
   // Priority 1: Configured custom API endpoint
   if (cfg.baseUrl) {
-    const normalized = normalizeUrl(cfg.baseUrl)
+    const normalized = normalizeAndValidateUrl(cfg.baseUrl)
     const model = cfg.model || 'gpt-4o-mini'
     const isGoogleNative = normalized.includes('googleapis.com') && !normalized.includes('/openai')
 
     if (isGoogleNative) {
       const url = `${normalized}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`
-      const resp = await fetch(url, {
+      const resp = await fetchWithTimeout(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -277,7 +320,7 @@ export async function runTextCompletion(
     // OpenAI compatible
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (cfg.apiKey) headers.Authorization = `Bearer ${cfg.apiKey}`
-    const resp = await fetch(`${normalized}/chat/completions`, {
+    const resp = await fetchWithTimeout(`${normalized}/chat/completions`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -377,13 +420,13 @@ export async function callImageGenerationApi(
   const cfg = await getDecryptedAIConfig(env, 'image')
 
   if (cfg.baseUrl) {
-    const normalized = normalizeUrl(cfg.baseUrl)
+    const normalized = normalizeAndValidateUrl(cfg.baseUrl)
     const model = cfg.model || 'dall-e-3'
     const isGoogleNative = normalized.includes('googleapis.com') && !normalized.includes('/openai')
 
     if (isGoogleNative) {
       const url = `${normalized}/models/${encodeURIComponent(model)}:predict?key=${encodeURIComponent(cfg.apiKey)}`
-      const resp = await fetch(url, {
+      const resp = await fetchWithTimeout(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -405,7 +448,7 @@ export async function callImageGenerationApi(
     // OpenAI compatible /images/generations
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (cfg.apiKey) headers.Authorization = `Bearer ${cfg.apiKey}`
-    const resp = await fetch(`${normalized}/images/generations`, {
+    const resp = await fetchWithTimeout(`${normalized}/images/generations`, {
       method: 'POST',
       headers,
       body: JSON.stringify({

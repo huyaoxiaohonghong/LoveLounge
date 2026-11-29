@@ -1,4 +1,9 @@
-import type { ApiResponse, PortalOverview } from '@lovelounge/shared'
+import type {
+  ApiResponse,
+  PortalOverview,
+  PublicLoveCardSubmitRequest,
+  PublicLoveCardSubmitResponse
+} from '@lovelounge/shared'
 
 export type {
   CocktailBase,
@@ -6,7 +11,9 @@ export type {
   PortalSiteInfo,
   PortalStats,
   PublicCocktailCreation,
-  PublicLoveCard
+  PublicLoveCard,
+  PublicLoveCardSubmitRequest,
+  PublicLoveCardSubmitResponse
 } from '@lovelounge/shared'
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
@@ -41,6 +48,13 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function getPortalOverview() {
   return requestJson<PortalOverview>('/public/portal')
+}
+
+export function submitPublicLoveCard(data: PublicLoveCardSubmitRequest) {
+  return requestJson<PublicLoveCardSubmitResponse>('/public/love-cards', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  })
 }
 
 export function likePublicLoveCard(id: number) {

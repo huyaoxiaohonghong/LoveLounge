@@ -3,12 +3,16 @@
 export const CACHE_KEYS = {
   session: (jti: string) => `session:${jti}`,
   userSessions: (userId: number) => `user_sessions:${userId}`,
+  loginAttempts: (ip: string, username: string) => `auth:fail:${ip}:${username.toLowerCase()}`,
   galaxyCards: 'galaxy:love_cards',
   galaxyCocktails: 'galaxy:cocktails',
   cocktailBases: 'cocktail:bases',
   cocktailIngredients: 'cocktail:ingredients',
   portalData: 'public:portal',
+  dashboardOverview: 'admin:overview',
   publicLikeLimit: (kind: string, id: number, ip: string) => `public:like:${kind}:${id}:${ip}`,
+  publicViewLimit: (kind: string, id: number, ip: string) => `public:view:${kind}:${id}:${ip}`,
+  publicCardSubmitLimit: (ip: string) => `public:submit:card:${ip}`,
   sysConfigs: 'sys:configs',
   aiModels: (type: string) => `ai:models:${type}`,
   oauthPkce: (nonce: string) => `oauth:pkce:${nonce}`
@@ -89,7 +93,7 @@ export async function revokeAllUserSessions(kv: KVNamespace, userId: number): Pr
 // ---------- Domain Cache Invalidators ----------
 
 export async function invalidateLoveCardCache(kv: KVNamespace): Promise<void> {
-  await kvDelete(kv, CACHE_KEYS.galaxyCards, CACHE_KEYS.portalData)
+  await kvDelete(kv, CACHE_KEYS.galaxyCards, CACHE_KEYS.portalData, CACHE_KEYS.dashboardOverview)
 }
 
 export async function invalidateCocktailCache(kv: KVNamespace): Promise<void> {
@@ -98,6 +102,7 @@ export async function invalidateCocktailCache(kv: KVNamespace): Promise<void> {
     CACHE_KEYS.galaxyCocktails,
     CACHE_KEYS.cocktailBases,
     CACHE_KEYS.cocktailIngredients,
-    CACHE_KEYS.portalData
+    CACHE_KEYS.portalData,
+    CACHE_KEYS.dashboardOverview
   )
 }

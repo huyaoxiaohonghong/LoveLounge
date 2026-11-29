@@ -3,10 +3,18 @@ import { z } from 'zod'
 import type { AppEnv } from '../types/env'
 import { mapRole, parsePagination } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
+import { revokeAllUserSessions } from '../lib/cache'
 import { authMiddleware, requirePermission } from '../middleware/auth'
 
 const roles = new Hono<AppEnv>()
 roles.use('*', authMiddleware)
+
+async function revokeSessionsForRole(env: AppEnv['Bindings'], roleId: number): Promise<void> {
+  const rows = await env.DB.prepare('SELECT user_id FROM sys_user_role WHERE role_id = ?')
+    .bind(roleId)
+    .all<{ user_id: number }>()
+  await Promise.all(rows.results.map((r) => revokeAllUserSessions(env.CACHE, Number(r.user_id))))
+}
 
 const roleSchema = z.object({
   name: z.string().min(1, '请输入角色名称').max(50),
@@ -123,6 +131,7 @@ roles.put('/:id/status', requirePermission('system:role:edit'), async (c) => {
   await c.env.DB.prepare(`UPDATE sys_role SET status = ?, update_time = datetime('now') WHERE id = ?`)
     .bind(body.status ? 1 : 0, id)
     .run()
+  await revokeSessionsForRole(c.env, id)
   return ok(c, null, '状态更新成功')
 })
 
@@ -135,6 +144,7 @@ roles.delete('/:id', requirePermission('system:role:edit'), async (c) => {
   await c.env.DB.prepare(`UPDATE sys_role SET deleted = 1, update_time = datetime('now') WHERE id = ?`)
     .bind(id)
     .run()
+  await revokeSessionsForRole(c.env, id)
   return ok(c, null, '删除成功')
 })
 
@@ -161,6 +171,7 @@ roles.put('/:id/menus', requirePermission('system:role:edit'), async (c) => {
       )
     )
   }
+  await revokeSessionsForRole(c.env, id)
   return ok(c, null, '权限分配成功')
 })
 

@@ -249,13 +249,17 @@ export function formatFileSize(bytes: number): string {
   return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${units[i]}`
 }
 
-export function getJwtSecret(env: { JWT_SECRET?: string }): string {
-  return env.JWT_SECRET && env.JWT_SECRET.length >= 16
-    ? env.JWT_SECRET
-    : 'lovelounge-dev-jwt-secret-change-in-production'
+export function getJwtSecret(env: { JWT_SECRET?: string; APP_ENV?: string }): string {
+  if (env.JWT_SECRET && env.JWT_SECRET.length >= 16) {
+    return env.JWT_SECRET
+  }
+  if (env.APP_ENV === 'production') {
+    throw new Error('Production environment requires a strong JWT_SECRET (>= 16 chars)')
+  }
+  return 'lovelounge-dev-jwt-secret-change-in-production'
 }
 
-export function getEncryptionKey(env: { ENCRYPTION_KEY?: string; JWT_SECRET?: string }): string {
+export function getEncryptionKey(env: { ENCRYPTION_KEY?: string; JWT_SECRET?: string; APP_ENV?: string }): string {
   return env.ENCRYPTION_KEY && env.ENCRYPTION_KEY.length >= 16
     ? env.ENCRYPTION_KEY
     : getJwtSecret(env)

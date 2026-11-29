@@ -22,6 +22,11 @@ export function parsePagination(query: Record<string, string | undefined>) {
   return { current, size, offset }
 }
 
+export function parsePositiveId(raw: string | undefined): number | null {
+  const id = Number(raw)
+  return Number.isInteger(id) && id > 0 ? id : null
+}
+
 export function mapUser(row: Record<string, unknown>, roles?: SysRole[]): SysUser {
   return {
     id: Number(row.id),
@@ -101,6 +106,15 @@ export function buildMenuTree(menus: MenuVO[]): MenuVO[] {
 }
 
 export function mapLoveCard(row: Record<string, unknown>): LoveCard {
+  const source = String(row.source ?? 'admin') === 'public' ? 'public' : 'admin'
+  const guestName = String(row.guest_name ?? '')
+  const senderNickname =
+    source === 'public'
+      ? guestName || undefined
+      : row.sender_nickname
+        ? String(row.sender_nickname)
+        : undefined
+
   return {
     id: Number(row.id),
     userId: Number(row.user_id),
@@ -110,12 +124,14 @@ export function mapLoveCard(row: Record<string, unknown>): LoveCard {
     backgroundColor: String(row.background_color ?? '#FF6B9D'),
     fontStyle: String(row.font_style ?? 'default'),
     isAnonymous: Number(row.is_anonymous ?? 0),
+    guestName,
+    source,
     likeCount: Number(row.like_count ?? 0),
     viewCount: Number(row.view_count ?? 0),
     status: Number(row.status ?? 1),
     createTime: String(row.create_time ?? ''),
     updateTime: String(row.update_time ?? ''),
-    senderNickname: row.sender_nickname ? String(row.sender_nickname) : undefined
+    senderNickname
   }
 }
 

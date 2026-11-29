@@ -157,6 +157,9 @@ let planetMeshes: THREE.Mesh[] = []
 let starField: THREE.Points | null = null
 let ringGroup: THREE.Group | null = null
 let pointerDownPos = { x: 0, y: 0 }
+let isPageVisible = true
+let isStageInView = true
+let stageObserver: IntersectionObserver | null = null
 
 const planets = computed<GalaxyPlanet[]>(() => {
   const list: GalaxyPlanet[] = []
@@ -393,7 +396,35 @@ function initScene() {
   }
 }
 
+function startLoop() {
+  if (animationId || !renderer) return
+  animate()
+}
+
+function stopLoop() {
+  if (!animationId) return
+  cancelAnimationFrame(animationId)
+  animationId = 0
+}
+
+function syncLoopState() {
+  if (isPageVisible && isStageInView && !webglError.value) {
+    startLoop()
+  } else {
+    stopLoop()
+  }
+}
+
+function handleVisibilityChange() {
+  isPageVisible = !document.hidden
+  syncLoopState()
+}
+
 function animate() {
+  if (!isPageVisible || !isStageInView) {
+    animationId = 0
+    return
+  }
   animationId = requestAnimationFrame(animate)
   if (!scene || !camera || !renderer || !controls) return
 
@@ -418,24 +449,29 @@ function onPointerDown(event: PointerEvent) {
   pointerDownPos = { x: event.clientX, y: event.clientY }
 }
 
-function onMouseMove(event: MouseEvent) {
-  if (!containerRef.value || !raycaster || !mouse || !camera || !renderer) return
+function pickPlanetAt(clientX: number, clientY: number): { mesh: THREE.Mesh; rect: DOMRect } | null {
+  if (!containerRef.value || !raycaster || !mouse || !camera) return null
   const rect = containerRef.value.getBoundingClientRect()
-  mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
-  mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
-
+  if (rect.width <= 0 || rect.height <= 0) return null
+  mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1
+  mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1
   raycaster.setFromCamera(mouse, camera)
   const hits = raycaster.intersectObjects(planetMeshes)
+  if (hits.length === 0) return null
+  return { mesh: hits[0].object as THREE.Mesh, rect }
+}
 
+function onMouseMove(event: MouseEvent) {
+  if (!renderer) return
+  const picked = pickPlanetAt(event.clientX, event.clientY)
   planetMeshes.forEach((mesh) => mesh.scale.copy(mesh.userData.originalScale))
 
-  if (hits.length > 0) {
-    const mesh = hits[0].object as THREE.Mesh
-    mesh.scale.multiplyScalar(1.26)
-    hoveredItem.value = mesh.userData.item as GalaxyPlanet
+  if (picked) {
+    picked.mesh.scale.multiplyScalar(1.26)
+    hoveredItem.value = picked.mesh.userData.item as GalaxyPlanet
 
-    const left = Math.min(Math.max(event.clientX - rect.left + 16, 12), rect.width - 284)
-    const top = Math.min(Math.max(event.clientY - rect.top + 16, 12), rect.height - 148)
+    const left = Math.min(Math.max(event.clientX - picked.rect.left + 16, 12), picked.rect.width - 284)
+    const top = Math.min(Math.max(event.clientY - picked.rect.top + 16, 12), picked.rect.height - 148)
     tooltipStyle.value = { left: `${left}px`, top: `${top}px` }
     renderer.domElement.style.cursor = 'pointer'
   } else {
@@ -447,13 +483,16 @@ function onMouseMove(event: MouseEvent) {
 function onClick(event: MouseEvent) {
   const dx = Math.abs(event.clientX - pointerDownPos.x)
   const dy = Math.abs(event.clientY - pointerDownPos.y)
-  if (dx > 6 || dy > 6) return
+  if (dx > 8 || dy > 8) return
 
-  if (!hoveredItem.value) return
-  if (hoveredItem.value.type === 'card' && hoveredItem.value.card) {
-    emit('select-card', hoveredItem.value.card)
-  } else if (hoveredItem.value.type === 'cocktail' && hoveredItem.value.cocktail) {
-    emit('select-cocktail', hoveredItem.value.cocktail)
+  // Re-raycast directly on click so mobile touch taps work without prior hover
+  const picked = pickPlanetAt(event.clientX, event.clientY)
+  const target = (picked?.mesh.userData.item as GalaxyPlanet | undefined) || hoveredItem.value
+  if (!target) return
+  if (target.type === 'card' && target.card) {
+    emit('select-card', target.card)
+  } else if (target.type === 'cocktail' && target.cocktail) {
+    emit('select-cocktail', target.cocktail)
   }
 }
 
@@ -493,10 +532,24 @@ watch(planets, () => {
 
 onMounted(() => {
   initScene()
+  document.addEventListener('visibilitychange', handleVisibilityChange)
+  if (containerRef.value && typeof IntersectionObserver !== 'undefined') {
+    stageObserver = new IntersectionObserver(
+      (entries) => {
+        isStageInView = Boolean(entries[0]?.isIntersecting)
+        syncLoopState()
+      },
+      { threshold: 0.05 }
+    )
+    stageObserver.observe(containerRef.value)
+  }
 })
 
 onUnmounted(() => {
-  cancelAnimationFrame(animationId)
+  stopLoop()
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
+  stageObserver?.disconnect()
+  stageObserver = null
   if (renderer) {
     renderer.domElement.removeEventListener('pointerdown', onPointerDown)
     renderer.domElement.removeEventListener('mousemove', onMouseMove)

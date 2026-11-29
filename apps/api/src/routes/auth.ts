@@ -4,7 +4,15 @@ import type { AppEnv } from '../types/env'
 import { getJwtSecret, hashPassword, signJwt, verifyPassword } from '../lib/crypto'
 import { buildMenuTree, mapMenu, mapSysLog } from '../lib/db'
 import { ok, fail } from '../lib/response'
-import { revokeAllUserSessions, revokeSession, saveSession, type CachedSession } from '../lib/cache'
+import {
+  CACHE_KEYS,
+  kvGetJson,
+  kvSetJson,
+  revokeAllUserSessions,
+  revokeSession,
+  saveSession,
+  type CachedSession
+} from '../lib/cache'
 import { authMiddleware } from '../middleware/auth'
 import { uploadFileToR2AndSave } from '../services/r2'
 
@@ -76,6 +84,9 @@ async function loadUserAuthBundle(db: D1Database, userId: number) {
   }
 }
 
+const LOGIN_MAX_FAILURES = 10
+const LOGIN_LOCK_TTL = 600 // 10 minutes
+
 // POST /api/auth/login
 auth.post('/login', async (c) => {
   const body = await c.req.json().catch(() => null)
@@ -85,6 +96,21 @@ auth.post('/login', async (c) => {
   }
 
   const { username, password } = parsed.data
+  const clientIp =
+    (c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || '127.0.0.1')
+      .split(',')[0]
+      .trim()
+      .slice(0, 64)
+  const failKey = CACHE_KEYS.loginAttempts(clientIp, username)
+  const failState = (await kvGetJson<{ count: number }>(c.env.CACHE, failKey)) ?? { count: 0 }
+  if (failState.count >= LOGIN_MAX_FAILURES) {
+    return fail(c, '登录尝试次数过多，请 10 分钟后再试', 429, 429)
+  }
+
+  const recordFailure = async () => {
+    await kvSetJson(c.env.CACHE, failKey, { count: failState.count + 1 }, LOGIN_LOCK_TTL)
+  }
+
   const userRow = await c.env.DB.prepare(
     'SELECT * FROM sys_user WHERE username = ? AND deleted = 0 LIMIT 1'
   )
@@ -92,6 +118,7 @@ auth.post('/login', async (c) => {
     .first<Record<string, unknown>>()
 
   if (!userRow) {
+    await recordFailure()
     return fail(c, '用户名或密码错误', 401)
   }
 
@@ -101,7 +128,12 @@ auth.post('/login', async (c) => {
 
   const valid = await verifyPassword(password, String(userRow.password ?? ''))
   if (!valid) {
+    await recordFailure()
     return fail(c, '用户名或密码错误', 401)
+  }
+
+  if (failState.count > 0) {
+    await c.env.CACHE.delete(failKey)
   }
 
   const userId = Number(userRow.id)

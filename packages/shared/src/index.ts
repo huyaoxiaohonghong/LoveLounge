@@ -104,9 +104,11 @@ export interface LoveCard {
   backgroundColor: string
   fontStyle: string
   isAnonymous: number
+  guestName?: string
+  source?: 'admin' | 'public'
   likeCount: number
   viewCount: number
-  status: number
+  status: number // 0-隐藏 1-公开 2-待审核
   createTime: string
   updateTime?: string
   senderNickname?: string
@@ -328,6 +330,57 @@ export interface PublicCocktailCreation {
 export interface PortalSiteInfo {
   name: string
   description: string
+  allowPublicCardSubmit: boolean
+  publicCardAutoApprove: boolean
+}
+
+export interface PublicLoveCardSubmitRequest {
+  recipientName?: string
+  content: string
+  cardStyle?: LoveCardStyle
+  backgroundColor?: string
+  isAnonymous?: number
+  guestName?: string
+  website?: string // honeypot anti-bot field
+}
+
+export interface PublicLoveCardSubmitResponse {
+  id: number
+  status: number
+  published: boolean
+  card?: PublicLoveCard
+}
+
+export interface AdminDashboardOverview {
+  loveCards: {
+    total: number
+    published: number
+    pending: number
+    hidden: number
+    publicSubmitted: number
+  }
+  cocktails: {
+    total: number
+    published: number
+    hidden: number
+  }
+  engagement: {
+    totalLikes: number
+    totalViews: number
+  }
+  users: {
+    total: number
+    active: number
+  }
+  storage: {
+    totalFiles: number
+    totalSize: number
+    totalSizeFormatted: string
+  }
+  ai: {
+    totalGenerations: number
+    successGenerations: number
+  }
 }
 
 export interface PortalStats {

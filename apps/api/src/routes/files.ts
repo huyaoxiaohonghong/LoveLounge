@@ -1,9 +1,10 @@
 import { Hono, type Context } from 'hono'
-import type { FileStats, FileUploadResult } from '@lovelounge/shared'
+import type { FileStats, FileUploadResult, SysConfig } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
 import { formatFileSize } from '../lib/crypto'
-import { mapCmsFile, parsePagination } from '../lib/db'
+import { mapCmsFile, parsePagination, parsePositiveId } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
+import { CACHE_KEYS, kvDelete, kvGetJson } from '../lib/cache'
 import { authMiddleware, requirePermission } from '../middleware/auth'
 import { deleteFromR2, saveGeneratedImageToR2, uploadFileToR2AndSave } from '../services/r2'
 import { callImageGenerationApi } from '../services/ai'
@@ -11,7 +12,23 @@ import { callImageGenerationApi } from '../services/ai'
 const files = new Hono<AppEnv>()
 files.use('*', authMiddleware)
 
-const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50MB
+const DEFAULT_MAX_FILE_MB = 50
+
+async function getMaxFileSizeConfig(env: AppEnv['Bindings']): Promise<{ maxMb: number; maxBytes: number }> {
+  let maxMb = DEFAULT_MAX_FILE_MB
+  const cachedConfigs = await kvGetJson<SysConfig[]>(env.CACHE, CACHE_KEYS.sysConfigs)
+  const cachedItem = cachedConfigs?.find((c) => c.configKey === 'upload_max_size')
+  if (cachedItem) {
+    const parsed = Number(cachedItem.configValue)
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 100) maxMb = parsed
+  } else {
+    const row = await env.DB.prepare("SELECT config_value FROM sys_config WHERE config_key = 'upload_max_size' LIMIT 1")
+      .first<{ config_value: string }>()
+    const parsed = Number(row?.config_value)
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 100) maxMb = parsed
+  }
+  return { maxMb, maxBytes: maxMb * 1024 * 1024 }
+}
 
 interface UploadedFileLike {
   name?: string
@@ -98,7 +115,8 @@ files.get('/', requirePermission('content:file:list'), async (c) => {
 
 // GET /api/files/:id
 files.get('/:id', requirePermission('content:file:list'), async (c) => {
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的文件 ID', 400)
   const row = await c.env.DB.prepare('SELECT * FROM cms_file WHERE id = ? AND deleted = 0')
     .bind(id)
     .first<Record<string, unknown>>()
@@ -114,8 +132,9 @@ files.post('/upload', requirePermission('content:file:add'), async (c) => {
   if (!isUploadedFile(raw)) {
     return fail(c, '请选择要上传的文件', 400)
   }
-  if (raw.size > MAX_FILE_SIZE) {
-    return fail(c, '文件大小不能超过 50MB', 400)
+  const { maxMb, maxBytes } = await getMaxFileSizeConfig(c.env)
+  if (raw.size > maxBytes) {
+    return fail(c, `文件大小不能超过 ${maxMb}MB`, 400)
   }
 
   const mimeType = raw.type || 'application/octet-stream'
@@ -127,6 +146,7 @@ files.post('/upload', requirePermission('content:file:add'), async (c) => {
     userId: user.userId
   })
 
+  await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
   return ok(c, result, '上传至 Cloudflare R2 成功')
 })
 
@@ -141,10 +161,11 @@ files.post('/upload/batch', requirePermission('content:file:add'), async (c) => 
     return fail(c, '请选择要上传的文件', 400)
   }
 
+  const { maxMb, maxBytes } = await getMaxFileSizeConfig(c.env)
   const results: FileUploadResult[] = []
   for (const file of validFiles) {
-    if (file.size > MAX_FILE_SIZE) {
-      return fail(c, `文件 ${file.name || 'unnamed'} 超过 50MB 限制`, 400)
+    if (file.size > maxBytes) {
+      return fail(c, `文件 ${file.name || 'unnamed'} 超过 ${maxMb}MB 限制`, 400)
     }
     const mimeType = file.type || 'application/octet-stream'
     const uploaded = await uploadFileToR2AndSave(c.env, {
@@ -157,6 +178,7 @@ files.post('/upload/batch', requirePermission('content:file:add'), async (c) => 
     results.push(uploaded)
   }
 
+  await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
   return ok(c, results, `成功上传 ${results.length} 个文件`)
 })
 
@@ -200,6 +222,7 @@ async function handleBatchDelete(c: Context<AppEnv>) {
     .bind(...validIds)
     .run()
 
+  await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
   return ok(c, null, '批量删除成功')
 }
 
@@ -208,7 +231,8 @@ files.delete('/batch', requirePermission('content:file:delete'), handleBatchDele
 
 // DELETE /api/files/:id
 files.delete('/:id', requirePermission('content:file:delete'), async (c) => {
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的文件 ID', 400)
   const row = await c.env.DB.prepare('SELECT id, path FROM cms_file WHERE id = ? AND deleted = 0')
     .bind(id)
     .first<{ id: number; path: string }>()
@@ -219,6 +243,7 @@ files.delete('/:id', requirePermission('content:file:delete'), async (c) => {
     .bind(id)
     .run()
 
+  await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
   return ok(c, null, '删除成功')
 })
 

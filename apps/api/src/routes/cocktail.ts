@@ -6,7 +6,8 @@ import {
   mapCocktailBase,
   mapCocktailCreation,
   mapCocktailIngredient,
-  parsePagination
+  parsePagination,
+  parsePositiveId
 } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
 import { CACHE_KEYS, invalidateCocktailCache, kvGetJson, kvSetJson } from '../lib/cache'
@@ -30,7 +31,8 @@ const creationSchema = z.object({
   ingredients: z.array(ingredientItemSchema).optional().default([]),
   imageUrl: z.string().max(1000).optional().default(''),
   imagePrompt: z.string().max(2000).optional().default(''),
-  loveCardId: z.number().int().nullable().optional()
+  loveCardId: z.number().int().nullable().optional(),
+  status: z.number().int().min(0).max(1).optional().default(1)
 })
 
 async function getBasesCached(env: AppEnv['Bindings']): Promise<CocktailBase[]> {
@@ -95,26 +97,34 @@ cocktail.get('/galaxy', async (c) => {
   return ok(c, list)
 })
 
-// GET /api/cocktail/creations (User-isolated)
+// GET /api/cocktail/creations (Admins see all cocktails including hidden; regular users see their own)
 cocktail.get('/creations', requirePermission('cocktail:creation:list'), async (c) => {
   const user = c.get('user')!
   const query = c.req.query()
   const { current, size, offset } = parsePagination(query)
 
-  const where: string[] = ['cc.user_id = ?', 'cc.status = 1']
-  const params: unknown[] = [user.userId]
+  const where: string[] = []
+  const params: unknown[] = []
 
+  if (!isAdmin(user) || query.scope === 'mine') {
+    where.push('cc.user_id = ?')
+    params.push(user.userId)
+  }
+  if (query.status !== undefined && query.status !== '') {
+    where.push('cc.status = ?')
+    params.push(Number(query.status))
+  }
   if (query.name) {
-    where.push('cc.name LIKE ?')
-    params.push(`%${query.name}%`)
+    where.push('(cc.name LIKE ? OR cc.description LIKE ?)')
+    params.push(`%${query.name}%`, `%${query.name}%`)
   }
   if (query.baseId) {
     where.push('cc.base_id = ?')
     params.push(Number(query.baseId))
   }
 
-  const whereSql = `WHERE ${where.join(' AND ')}`
-  const [countRow, listRes, bases] = await Promise.all([
+  const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''
+  const [countRow, listRes, bases, ingredients] = await Promise.all([
     c.env.DB.prepare(`SELECT COUNT(*) as total FROM cocktail_creation cc ${whereSql}`)
       .bind(...params)
       .first<{ total: number }>(),
@@ -123,18 +133,24 @@ cocktail.get('/creations', requirePermission('cocktail:creation:list'), async (c
        FROM cocktail_creation cc
        LEFT JOIN sys_user u ON u.id = cc.user_id
        ${whereSql}
-       ORDER BY cc.create_time DESC
+       ORDER BY cc.create_time DESC, cc.id DESC
        LIMIT ? OFFSET ?`
     )
       .bind(...params, size, offset)
       .all<Record<string, unknown>>(),
-    getBasesCached(c.env)
+    getBasesCached(c.env),
+    getIngredientsCached(c.env)
   ])
 
   const baseNameMap = new Map(bases.map((b) => [b.id, b.name]))
+  const ingNameMap = new Map(ingredients.map((i) => [i.id, i.name]))
   const records = listRes.results.map((row) => {
     const item = mapCocktailCreation(row)
     item.baseName = baseNameMap.get(item.baseId)
+    item.ingredients = item.ingredients.map((ing) => ({
+      ...ing,
+      name: ingNameMap.get(ing.id) || ing.name
+    }))
     return item
   })
 
@@ -144,7 +160,9 @@ cocktail.get('/creations', requirePermission('cocktail:creation:list'), async (c
 // GET /api/cocktail/creations/:id
 cocktail.get('/creations/:id', requirePermission('cocktail:creation:query'), async (c) => {
   const user = c.get('user')!
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的创作 ID', 400)
+
   const row = await c.env.DB.prepare(
     `SELECT cc.*, u.nickname as creator_nickname
      FROM cocktail_creation cc
@@ -182,7 +200,7 @@ cocktail.post('/creations', requirePermission('cocktail:creation:add'), async (c
   const res = await c.env.DB.prepare(
     `INSERT INTO cocktail_creation
      (user_id, name, description, base_id, ingredients, image_url, image_prompt, love_card_id, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       user.userId,
@@ -192,7 +210,8 @@ cocktail.post('/creations', requirePermission('cocktail:creation:add'), async (c
       JSON.stringify(d.ingredients),
       d.imageUrl,
       d.imagePrompt,
-      d.loveCardId ?? null
+      d.loveCardId ?? null,
+      d.status
     )
     .run()
 
@@ -201,10 +220,35 @@ cocktail.post('/creations', requirePermission('cocktail:creation:add'), async (c
   return ok(c, { id: createdId, ...d, userId: user.userId }, '创作成功')
 })
 
+// PUT /api/cocktail/creations/:id/status (Quick publish / hide toggle)
+cocktail.put('/creations/:id/status', requirePermission('cocktail:creation:edit'), async (c) => {
+  const user = c.get('user')!
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的创作 ID', 400)
+
+  const existing = await c.env.DB.prepare('SELECT user_id FROM cocktail_creation WHERE id = ?')
+    .bind(id)
+    .first<{ user_id: number }>()
+  if (!existing) return fail(c, '创作不存在', 404)
+  if (existing.user_id !== user.userId && !isAdmin(user)) {
+    return fail(c, '无权修改他人的鸡尾酒创作', 403, 403)
+  }
+
+  const body = (await c.req.json().catch(() => ({}))) as { status?: number }
+  const status = Number(body.status) === 1 ? 1 : 0
+  await c.env.DB.prepare(`UPDATE cocktail_creation SET status = ?, update_time = datetime('now') WHERE id = ?`)
+    .bind(status, id)
+    .run()
+  await invalidateCocktailCache(c.env.CACHE)
+  return ok(c, { status }, status === 1 ? '特调已上架公开' : '特调已下架隐藏')
+})
+
 // PUT /api/cocktail/creations/:id (Ownership check prevents IDOR)
 cocktail.put('/creations/:id', requirePermission('cocktail:creation:edit'), async (c) => {
   const user = c.get('user')!
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的创作 ID', 400)
+
   const existing = await c.env.DB.prepare('SELECT user_id FROM cocktail_creation WHERE id = ?')
     .bind(id)
     .first<{ user_id: number }>()
@@ -227,6 +271,7 @@ cocktail.put('/creations/:id', requirePermission('cocktail:creation:edit'), asyn
          image_url = COALESCE(?, image_url),
          image_prompt = COALESCE(?, image_prompt),
          love_card_id = COALESCE(?, love_card_id),
+         status = COALESCE(?, status),
          update_time = datetime('now')
      WHERE id = ?`
   )
@@ -238,6 +283,7 @@ cocktail.put('/creations/:id', requirePermission('cocktail:creation:edit'), asyn
       d.imageUrl ?? null,
       d.imagePrompt ?? null,
       d.loveCardId ?? null,
+      d.status ?? null,
       id
     )
     .run()
@@ -249,7 +295,9 @@ cocktail.put('/creations/:id', requirePermission('cocktail:creation:edit'), asyn
 // DELETE /api/cocktail/creations/:id (Ownership check prevents IDOR)
 cocktail.delete('/creations/:id', requirePermission('cocktail:creation:delete'), async (c) => {
   const user = c.get('user')!
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的创作 ID', 400)
+
   const existing = await c.env.DB.prepare('SELECT user_id FROM cocktail_creation WHERE id = ?')
     .bind(id)
     .first<{ user_id: number }>()
@@ -265,10 +313,14 @@ cocktail.delete('/creations/:id', requirePermission('cocktail:creation:delete'),
 
 // POST /api/cocktail/creations/:id/like
 cocktail.post('/creations/:id/like', async (c) => {
-  const id = Number(c.req.param('id'))
-  await c.env.DB.prepare('UPDATE cocktail_creation SET like_count = like_count + 1 WHERE id = ?')
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的创作 ID', 400)
+
+  const res = await c.env.DB.prepare('UPDATE cocktail_creation SET like_count = like_count + 1 WHERE id = ?')
     .bind(id)
     .run()
+  if ((res.meta.changes ?? 0) === 0) return fail(c, '创作不存在', 404)
+
   await invalidateCocktailCache(c.env.CACHE)
   return ok(c, null, '点赞成功')
 })

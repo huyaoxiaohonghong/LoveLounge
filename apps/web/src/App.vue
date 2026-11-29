@@ -45,6 +45,15 @@
         </nav>
 
         <div class="nav-actions">
+          <button
+            v-if="siteInfo.allowPublicCardSubmit"
+            type="button"
+            class="nav-compose"
+            @click="composerOpen = true"
+          >
+            <span>写一封信</span>
+          </button>
+
           <button type="button" class="nav-explore" @click="scrollTo('galaxy')">
             <span>进入星河观测台</span>
             <svg viewBox="0 0 24 24" class="ico" aria-hidden="true">
@@ -77,11 +86,24 @@
           >
             {{ nav.label }}
           </a>
+          <button
+            v-if="siteInfo.allowPublicCardSubmit"
+            type="button"
+            class="mobile-compose-btn"
+            @click="mobileMenuOpen = false; composerOpen = true"
+          >
+            ✦ 投递一封星空信笺
+          </button>
         </div>
       </transition>
     </header>
 
     <main id="top" class="portal-main">
+      <!-- Graceful Load Error Banner -->
+      <div v-if="loadError" class="load-error-banner" role="alert">
+        <span>星河连接暂时波动：{{ loadError }}</span>
+        <button type="button" class="retry-btn" @click="fetchPortal">重新点亮星河</button>
+      </div>
       <!-- Editorial Magazine Hero -->
       <section class="hero-section">
         <div class="hero-grid">
@@ -112,8 +134,16 @@
                   <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </button>
-              <button type="button" class="btn-hero ghost" @click="scrollTo('cocktails')">
-                <span>翻阅深夜酒单</span>
+              <button
+                v-if="siteInfo.allowPublicCardSubmit"
+                type="button"
+                class="btn-hero compose"
+                @click="composerOpen = true"
+              >
+                <span>投递星空信笺</span>
+              </button>
+              <button type="button" class="btn-hero ghost" @click="drawSerendipity">
+                <span>✦ 随机邂逅</span>
               </button>
             </div>
 
@@ -180,11 +210,13 @@
                     :src="resolveAssetUrl(featuredCocktail.imageUrl)"
                     :alt="featuredCocktail.name"
                   />
-                  <svg v-else viewBox="0 0 80 80" class="mini-glass-svg" aria-hidden="true">
-                    <path d="M18 20 L62 20 L42 44 L42 63 L54 63 L54 67 L26 67 L26 63 L38 63 L38 44 Z" fill="none" stroke="#E6B87D" stroke-width="1.8" stroke-linejoin="round" />
-                    <path d="M26 27 L54 27 L40 42 Z" fill="currentColor" opacity="0.52" />
-                    <circle cx="48" cy="24" r="3.4" fill="#E86A92" />
-                  </svg>
+                  <div v-else class="mini-glass-svg">
+                    <CocktailGlassArt
+                      :base-en="featuredCocktail.baseNameEn"
+                      :color="featuredCocktail.baseColor"
+                      :uid="`hero-${featuredCocktail.id}`"
+                    />
+                  </div>
                 </div>
                 <div class="drink-preview-info">
                   <h3>{{ featuredCocktail.name }}</h3>
@@ -237,17 +269,27 @@
             <p>珍藏旅人寄出的公开情书与温柔碎语，支持按风格筛选、关键词检索与一键复制心动文案。</p>
           </div>
 
-          <div class="section-search">
-            <svg viewBox="0 0 24 24" class="search-icon" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.7" />
-              <path d="m20 20-3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
-            </svg>
-            <input
-              v-model.trim="cardKeyword"
-              type="text"
-              placeholder="搜索情话、收件人或署名..."
-              aria-label="搜索恋爱卡片"
-            />
+          <div class="section-tools">
+            <div class="section-search">
+              <svg viewBox="0 0 24 24" class="search-icon" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.7" />
+                <path d="m20 20-3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+              </svg>
+              <input
+                v-model.trim="cardKeyword"
+                type="text"
+                placeholder="搜索情话、收件人或署名..."
+                aria-label="搜索恋爱卡片"
+              />
+            </div>
+            <button
+              v-if="siteInfo.allowPublicCardSubmit"
+              type="button"
+              class="section-compose-btn"
+              @click="composerOpen = true"
+            >
+              ＋ 写一封信
+            </button>
           </div>
         </div>
 
@@ -396,6 +438,33 @@
               {{ base.name }}
             </button>
           </div>
+
+          <div class="sort-group">
+            <button
+              type="button"
+              class="sort-btn"
+              :class="{ active: cocktailSort === 'likes' }"
+              @click="cocktailSort = 'likes'"
+            >
+              人气最高
+            </button>
+            <button
+              type="button"
+              class="sort-btn"
+              :class="{ active: cocktailSort === 'latest' }"
+              @click="cocktailSort = 'latest'"
+            >
+              最新调制
+            </button>
+            <button
+              type="button"
+              class="sort-btn"
+              :class="{ active: cocktailSort === 'abv' }"
+              @click="cocktailSort = 'abv'"
+            >
+              酒精度
+            </button>
+          </div>
         </div>
 
         <div v-if="loading" class="skeleton-grid">
@@ -424,68 +493,9 @@
               />
               <div v-else class="cocktail-art-fallback">
                 <div class="art-halo"></div>
-                <!-- Rocks Tumbler for Whiskey / Brandy -->
-                <svg
-                  v-if="getGlassVariant(drink.baseNameEn) === 'rocks'"
-                  viewBox="0 0 120 120"
-                  class="art-glass-svg"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <linearGradient :id="`liq-${drink.id}`" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" :stop-color="drink.baseColor || '#D4A574'" stop-opacity="0.9" />
-                      <stop offset="100%" stop-color="#8B4513" stop-opacity="0.72" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M32 32 L88 32 L82 94 Q81 98 76 98 L44 98 Q39 98 38 94 Z" fill="none" stroke="rgba(230,184,125,0.78)" stroke-width="2.1" stroke-linejoin="round" />
-                  <path d="M35 56 L85 56 L81 93 Q80 95 76 95 L44 95 Q40 95 39 93 Z" :fill="`url(#liq-${drink.id})`" />
-                  <rect x="48" y="61" width="22" height="20" rx="3" transform="rotate(-10 59 71)" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" />
-                  <path d="M40 38 Q60 44 80 38" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="1.2" />
-                </svg>
-
-                <!-- Highball Glass for Rum / Tequila -->
-                <svg
-                  v-else-if="getGlassVariant(drink.baseNameEn) === 'highball'"
-                  viewBox="0 0 120 120"
-                  class="art-glass-svg"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <linearGradient :id="`liq-${drink.id}`" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" :stop-color="drink.baseColor || '#FFE4B5'" stop-opacity="0.82" />
-                      <stop offset="100%" stop-color="#E86A92" stop-opacity="0.74" />
-                    </linearGradient>
-                  </defs>
-                  <line x1="74" y1="12" x2="60" y2="92" stroke="#E6B87D" stroke-width="2" stroke-linecap="round" />
-                  <circle cx="80" cy="28" r="10" fill="rgba(230,184,125,0.2)" stroke="#E6B87D" stroke-width="1.6" />
-                  <path d="M40 24 L80 24 L76 98 L44 98 Z" fill="none" stroke="rgba(230,184,125,0.78)" stroke-width="2.1" stroke-linejoin="round" />
-                  <path d="M42 40 L78 40 L75 96 L45 96 Z" :fill="`url(#liq-${drink.id})`" />
-                  <circle cx="54" cy="54" r="2.2" fill="rgba(255,255,255,0.75)" />
-                  <circle cx="65" cy="68" r="1.8" fill="rgba(255,255,255,0.65)" />
-                  <circle cx="57" cy="80" r="2.5" fill="rgba(255,255,255,0.55)" />
-                </svg>
-
-                <!-- Coupe / Martini Glass for Gin / Vodka / Default -->
-                <svg v-else viewBox="0 0 120 120" class="art-glass-svg" aria-hidden="true">
-                  <defs>
-                    <linearGradient :id="`liq-${drink.id}`" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" :stop-color="drink.baseColor || '#A78BFA'" stop-opacity="0.88" />
-                      <stop offset="100%" stop-color="#E86A92" stop-opacity="0.78" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M24 28 L96 28 L63 65 L63 95 L82 95 L82 99 L38 99 L38 95 L57 95 L57 65 Z"
-                    fill="none"
-                    stroke="rgba(230,184,125,0.78)"
-                    stroke-width="2.1"
-                    stroke-linejoin="round"
-                  />
-                  <path d="M35 38 L85 38 L60 62 Z" :fill="`url(#liq-${drink.id})`" />
-                  <line x1="74" y1="15" x2="54" y2="54" stroke="#E6B87D" stroke-width="1.8" stroke-linecap="round" />
-                  <circle cx="71" cy="31" r="4.6" fill="#E86A92" />
-                  <circle cx="53" cy="46" r="1.8" fill="rgba(255,255,255,0.78)" />
-                </svg>
-
+                <div class="art-glass-svg">
+                  <CocktailGlassArt :base-en="drink.baseNameEn" :color="drink.baseColor" :uid="`grid-${drink.id}`" />
+                </div>
                 <span class="art-caption">{{ drink.baseNameEn }} Signature</span>
               </div>
 
@@ -641,6 +651,9 @@
           <div class="modal-actions">
             <span class="modal-views">{{ activeCard.viewCount }} 次浏览</span>
             <div class="modal-btns">
+              <button type="button" class="modal-btn" @click="copyShareLink('card', activeCard.id)">
+                复制分享链接
+              </button>
               <button type="button" class="modal-btn" @click="copyCardQuote(activeCard)">
                 复制情话
               </button>
@@ -686,17 +699,13 @@
               :alt="activeCocktail.name"
             />
             <div v-else class="cocktail-modal-art">
-              <svg viewBox="0 0 120 120" class="art-glass-svg" aria-hidden="true">
-                <path
-                  d="M24 28 L96 28 L63 65 L63 95 L82 95 L82 99 L38 99 L38 95 L57 95 L57 65 Z"
-                  fill="none"
-                  stroke="rgba(230,184,125,0.82)"
-                  stroke-width="2.1"
-                  stroke-linejoin="round"
+              <div class="art-glass-svg">
+                <CocktailGlassArt
+                  :base-en="activeCocktail.baseNameEn"
+                  :color="activeCocktail.baseColor"
+                  :uid="`modal-${activeCocktail.id}`"
                 />
-                <path d="M35 38 L85 38 L60 62 Z" :fill="activeCocktail.baseColor || '#E6B87D'" opacity="0.72" />
-                <circle cx="71" cy="31" r="4.6" fill="#E86A92" />
-              </svg>
+              </div>
             </div>
             <div class="cocktail-modal-head">
               <span class="modal-base-pill">
@@ -732,6 +741,9 @@
           <div class="modal-actions">
             <span class="modal-views">{{ activeCocktail.viewCount }} 次品鉴</span>
             <div class="modal-btns">
+              <button type="button" class="modal-btn" @click="copyShareLink('cocktail', activeCocktail.id)">
+                复制酒单链接
+              </button>
               <button
                 type="button"
                 class="modal-btn heart"
@@ -754,12 +766,22 @@
         </div>
       </div>
     </transition>
+
+    <!-- Zero-Login Guest Love Letter Composer -->
+    <SubmitLetterModal
+      :open="composerOpen"
+      :auto-approve="siteInfo.publicCardAutoApprove"
+      @close="composerOpen = false"
+      @submitted="handleLetterSubmitted"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import PublicGalaxyCanvas from '@/components/PublicGalaxyCanvas.vue'
+import CocktailGlassArt from '@/components/CocktailGlassArt.vue'
+import SubmitLetterModal from '@/components/SubmitLetterModal.vue'
 import {
   getPortalOverview,
   likePublicCocktail,
@@ -771,7 +793,8 @@ import {
   type PortalSiteInfo,
   type PortalStats,
   type PublicCocktailCreation,
-  type PublicLoveCard
+  type PublicLoveCard,
+  type PublicLoveCardSubmitResponse
 } from '@/api/portal'
 
 const navItems = [
@@ -782,10 +805,12 @@ const navItems = [
 ] as const
 
 const loading = ref(true)
+const loadError = ref('')
 const isScrolled = ref(false)
 const scrollProgress = ref(0)
 const activeSection = ref<string>('galaxy')
 const mobileMenuOpen = ref(false)
+const composerOpen = ref(false)
 
 const toast = reactive({
   visible: false,
@@ -806,7 +831,9 @@ function showToast(text: string, type: 'success' | 'warn' = 'success') {
 
 const siteInfo = ref<PortalSiteInfo>({
   name: 'LoveLounge',
-  description: '恋与酒歌 - 运行于 Cloudflare 边缘网络的浪漫星河与微醺酒馆。'
+  description: '恋与酒歌 - 运行于 Cloudflare 边缘网络的浪漫星河与微醺酒馆。',
+  allowPublicCardSubmit: true,
+  publicCardAutoApprove: true
 })
 
 const stats = ref<PortalStats>({
@@ -827,6 +854,7 @@ const selectedCardStyle = ref<string>('all')
 const cardSort = ref<'likes' | 'latest'>('likes')
 const cocktailKeyword = ref('')
 const selectedBaseId = ref<number>(0)
+const cocktailSort = ref<'likes' | 'latest' | 'abv'>('likes')
 
 const cardStyleOptions = [
   { label: '全部风格', value: 'all' },
@@ -891,7 +919,7 @@ const filteredCards = computed(() => {
 
 const filteredCocktails = computed(() => {
   const kw = cocktailKeyword.value.toLowerCase()
-  return cocktails.value.filter((drink) => {
+  const list = cocktails.value.filter((drink) => {
     if (selectedBaseId.value && drink.baseId !== selectedBaseId.value) {
       return false
     }
@@ -902,6 +930,16 @@ const filteredCocktails = computed(() => {
       drink.baseName.toLowerCase().includes(kw) ||
       drink.ingredients.some((i) => (i.name || '').toLowerCase().includes(kw))
     )
+  })
+
+  return [...list].sort((a, b) => {
+    if (cocktailSort.value === 'latest') {
+      return b.createTime.localeCompare(a.createTime) || b.id - a.id
+    }
+    if (cocktailSort.value === 'abv') {
+      return a.alcoholContent - b.alcoholContent || b.likeCount - a.likeCount
+    }
+    return b.likeCount - a.likeCount || b.id - a.id
   })
 })
 
@@ -915,15 +953,63 @@ function getCardStyleLabel(style: string): string {
   return map[style] || '浪漫'
 }
 
-function getGlassVariant(baseEn?: string): 'rocks' | 'highball' | 'coupe' {
-  const lower = (baseEn || '').toLowerCase()
-  if (lower.includes('whiskey') || lower.includes('brandy')) return 'rocks'
-  if (lower.includes('rum') || lower.includes('tequila')) return 'highball'
-  return 'coupe'
-}
-
 function formatDate(raw: string): string {
   return raw ? raw.slice(0, 10) : ''
+}
+
+function syncShareQuery(kind: 'card' | 'cocktail' | null, id?: number) {
+  const url = new URL(window.location.href)
+  url.searchParams.delete('card')
+  url.searchParams.delete('cocktail')
+  if (kind && id) {
+    url.searchParams.set(kind, String(id))
+  }
+  window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+}
+
+function drawSerendipity() {
+  const pool: Array<{ kind: 'card'; item: PublicLoveCard } | { kind: 'cocktail'; item: PublicCocktailCreation }> = [
+    ...loveCards.value.map((item) => ({ kind: 'card' as const, item })),
+    ...cocktails.value.map((item) => ({ kind: 'cocktail' as const, item }))
+  ]
+  if (pool.length === 0) {
+    showToast('星河正在加载中，请稍候片刻', 'warn')
+    return
+  }
+  const pick = pool[Math.floor(Math.random() * pool.length)]
+  if (pick.kind === 'card') {
+    openCardDetail(pick.item)
+    showToast('星河为你拾起一封随机信笺 ✦')
+  } else {
+    openCocktailDetail(pick.item)
+    showToast(`今晚的盲盒微醺特调：${pick.item.name} ✦`)
+  }
+}
+
+function handleLetterSubmitted(res: PublicLoveCardSubmitResponse) {
+  composerOpen.value = false
+  if (res.published && res.card) {
+    loveCards.value = [res.card, ...loveCards.value]
+    stats.value.loveCardCount += 1
+    cardSort.value = 'latest'
+    showToast('你的星空信笺已点亮并飞入星河 ♥')
+    scrollTo('cards')
+  } else {
+    showToast('信笺已封缄送达，等待策展人审核后点亮星河 ✦')
+  }
+}
+
+async function copyShareLink(kind: 'card' | 'cocktail', id: number) {
+  const url = new URL(window.location.href)
+  url.searchParams.delete('card')
+  url.searchParams.delete('cocktail')
+  url.searchParams.set(kind, String(id))
+  try {
+    await navigator.clipboard.writeText(url.toString())
+    showToast('已复制专属直达链接，发给想念的人吧 ✦')
+  } catch {
+    showToast('复制失败，请直接复制浏览器地址栏', 'warn')
+  }
 }
 
 function countCocktailsByBase(baseId: number): number {
@@ -960,6 +1046,7 @@ function resetCocktailFilters() {
 function openCardDetail(card: PublicLoveCard) {
   activeCocktail.value = null
   activeCard.value = card
+  syncShareQuery('card', card.id)
   card.viewCount += 1
   stats.value.totalViews += 1
   recordPublicLoveCardView(card.id)
@@ -968,6 +1055,7 @@ function openCardDetail(card: PublicLoveCard) {
 function openCocktailDetail(drink: PublicCocktailCreation) {
   activeCard.value = null
   activeCocktail.value = drink
+  syncShareQuery('cocktail', drink.id)
   drink.viewCount += 1
   stats.value.totalViews += 1
   recordPublicCocktailView(drink.id)
@@ -976,6 +1064,8 @@ function openCocktailDetail(drink: PublicCocktailCreation) {
 function closeModals() {
   activeCard.value = null
   activeCocktail.value = null
+  composerOpen.value = false
+  syncShareQuery(null)
 }
 
 async function handleLikeCard(card: PublicLoveCard) {
@@ -1024,15 +1114,34 @@ async function copyCardQuote(card: PublicLoveCard) {
 
 async function fetchPortal() {
   loading.value = true
+  loadError.value = ''
   try {
     const data = await getPortalOverview()
-    siteInfo.value = data.site
+    siteInfo.value = {
+      ...data.site,
+      allowPublicCardSubmit: data.site.allowPublicCardSubmit ?? true,
+      publicCardAutoApprove: data.site.publicCardAutoApprove ?? true
+    }
     stats.value = data.stats
     loveCards.value = data.loveCards || []
     cocktails.value = data.cocktails || []
     bases.value = data.bases || []
+
+    // Auto-open deep-linked ?card=ID or ?cocktail=ID
+    const params = new URLSearchParams(window.location.search)
+    const cardId = Number(params.get('card'))
+    const cocktailId = Number(params.get('cocktail'))
+    if (cardId) {
+      const target = loveCards.value.find((c) => c.id === cardId)
+      if (target) openCardDetail(target)
+    } else if (cocktailId) {
+      const target = cocktails.value.find((c) => c.id === cocktailId)
+      if (target) openCocktailDetail(target)
+    }
   } catch (err) {
-    showToast(err instanceof Error ? err.message : '加载门户数据失败', 'warn')
+    const msg = err instanceof Error ? err.message : '加载门户数据失败'
+    loadError.value = msg
+    showToast(msg, 'warn')
   } finally {
     loading.value = false
   }
@@ -2732,6 +2841,104 @@ $muted: #a69eb5;
   transform: translateY(-8px);
 }
 
+.nav-compose {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba($rose, 0.55);
+  background: linear-gradient(135deg, rgba($rose, 0.24), rgba($champagne, 0.14));
+  color: $ivory;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.22s ease;
+
+  &:hover {
+    background: linear-gradient(135deg, rgba($rose, 0.36), rgba($champagne, 0.22));
+    border-color: rgba($rose, 0.85);
+    transform: translateY(-1px);
+  }
+}
+
+.mobile-compose-btn {
+  margin-top: 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba($rose, 0.45);
+  background: rgba($rose, 0.16);
+  color: $ivory;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+
+.load-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 20px;
+  margin-bottom: 24px;
+  border-radius: 16px;
+  background: rgba($rose, 0.12);
+  border: 1px solid rgba($rose, 0.42);
+  color: #ffd5e3;
+  font-size: 13.5px;
+
+  .retry-btn {
+    padding: 7px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba($champagne, 0.5);
+    background: rgba($champagne, 0.16);
+    color: $ivory;
+    font-size: 12.5px;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba($champagne, 0.28);
+    }
+  }
+}
+
+.btn-hero.compose {
+  border: 1px solid rgba($champagne, 0.5);
+  background: rgba($champagne, 0.12);
+  color: $ivory;
+
+  &:hover {
+    background: rgba($champagne, 0.22);
+    border-color: rgba($champagne, 0.78);
+    transform: translateY(-1px);
+  }
+}
+
+.section-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.section-compose-btn {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba($rose, 0.52);
+  background: linear-gradient(135deg, rgba($rose, 0.22), rgba($champagne, 0.14));
+  color: $ivory;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.22s ease;
+
+  &:hover {
+    border-color: rgba($rose, 0.85);
+    background: linear-gradient(135deg, rgba($rose, 0.34), rgba($champagne, 0.22));
+  }
+}
+
 // === Responsive ===
 @media (max-width: 1024px) {
   .hero-grid {
@@ -2753,8 +2960,13 @@ $muted: #a69eb5;
   }
 
   .nav-links,
+  .nav-compose,
   .nav-explore {
     display: none;
+  }
+
+  .section-tools {
+    width: 100%;
   }
 
   .mobile-menu-btn {

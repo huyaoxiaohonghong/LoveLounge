@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import type { LoveCard, OptimizeMessageStyle } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
-import { mapLoveCard, parsePagination } from '../lib/db'
+import { mapLoveCard, parsePagination, parsePositiveId } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
 import { CACHE_KEYS, invalidateLoveCardCache, kvGetJson, kvSetJson } from '../lib/cache'
 import { authMiddleware, isAdmin, requirePermission } from '../middleware/auth'
@@ -15,10 +15,10 @@ const cardSchema = z.object({
   recipientName: z.string().max(50).optional().default(''),
   content: z.string().min(1, '留言内容不能为空').max(2000),
   cardStyle: z.enum(['romantic', 'cute', 'elegant', 'simple']).optional().default('romantic'),
-  backgroundColor: z.string().max(30).optional().default('#FF6B9D'),
+  backgroundColor: z.string().max(30).optional().default('#E86A92'),
   fontStyle: z.string().max(30).optional().default('default'),
   isAnonymous: z.number().int().min(0).max(1).optional().default(0),
-  status: z.number().int().min(0).max(1).optional().default(1)
+  status: z.number().int().min(0).max(2).optional().default(1)
 })
 
 // GET /api/love-cards/galaxy (Cached in Workers KV)
@@ -37,7 +37,13 @@ loveCards.get('/galaxy', async (c) => {
      LIMIT 100`
   ).all<Record<string, unknown>>()
 
-  const cards = res.results.map(mapLoveCard)
+  const cards = res.results.map((row) => {
+    const mapped = mapLoveCard(row)
+    if (mapped.isAnonymous === 1) {
+      mapped.senderNickname = '匿名旅人'
+    }
+    return mapped
+  })
   await kvSetJson(c.env.CACHE, CACHE_KEYS.galaxyCards, cards, 120)
   return ok(c, cards)
 })
@@ -58,39 +64,48 @@ loveCards.post('/optimize-message', requirePermission('love:card:add'), async (c
   }
 })
 
-// GET /api/love-cards (User-isolated list)
+// GET /api/love-cards (Admins can moderate all cards including public submissions; regular users see only their own)
 loveCards.get('/', requirePermission('love:card:list'), async (c) => {
   const user = c.get('user')!
   const query = c.req.query()
   const { current, size, offset } = parsePagination(query)
 
-  const where: string[] = ['lc.user_id = ?']
-  const params: unknown[] = [user.userId]
+  const where: string[] = []
+  const params: unknown[] = []
 
+  if (!isAdmin(user) || query.scope === 'mine') {
+    where.push('lc.user_id = ?')
+    params.push(user.userId)
+  }
+  if (query.source === 'public' || query.source === 'admin') {
+    where.push('lc.source = ?')
+    params.push(query.source)
+  }
   if (query.content) {
-    where.push('(lc.content LIKE ? OR lc.recipient_name LIKE ?)')
-    params.push(`%${query.content}%`, `%${query.content}%`)
+    where.push('(lc.content LIKE ? OR lc.recipient_name LIKE ? OR lc.guest_name LIKE ?)')
+    params.push(`%${query.content}%`, `%${query.content}%`, `%${query.content}%`)
   }
   if (query.status !== undefined && query.status !== '') {
     where.push('lc.status = ?')
     params.push(Number(query.status))
   }
 
-  const whereSql = `WHERE ${where.join(' AND ')}`
-  const countRow = await c.env.DB.prepare(`SELECT COUNT(*) as total FROM love_card lc ${whereSql}`)
-    .bind(...params)
-    .first<{ total: number }>()
-
-  const listRes = await c.env.DB.prepare(
-    `SELECT lc.*, u.nickname as sender_nickname
-     FROM love_card lc
-     LEFT JOIN sys_user u ON u.id = lc.user_id
-     ${whereSql}
-     ORDER BY lc.create_time DESC
-     LIMIT ? OFFSET ?`
-  )
-    .bind(...params, size, offset)
-    .all<Record<string, unknown>>()
+  const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''
+  const [countRow, listRes] = await Promise.all([
+    c.env.DB.prepare(`SELECT COUNT(*) as total FROM love_card lc ${whereSql}`)
+      .bind(...params)
+      .first<{ total: number }>(),
+    c.env.DB.prepare(
+      `SELECT lc.*, u.nickname as sender_nickname
+       FROM love_card lc
+       LEFT JOIN sys_user u ON u.id = lc.user_id
+       ${whereSql}
+       ORDER BY CASE WHEN lc.status = 2 THEN 0 ELSE 1 END, lc.create_time DESC, lc.id DESC
+       LIMIT ? OFFSET ?`
+    )
+      .bind(...params, size, offset)
+      .all<Record<string, unknown>>()
+  ])
 
   return ok(c, buildPageResult(current, size, Number(countRow?.total ?? 0), listRes.results.map(mapLoveCard)))
 })
@@ -98,7 +113,9 @@ loveCards.get('/', requirePermission('love:card:list'), async (c) => {
 // GET /api/love-cards/:id
 loveCards.get('/:id', requirePermission('love:card:query'), async (c) => {
   const user = c.get('user')!
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的卡片 ID', 400)
+
   const row = await c.env.DB.prepare(
     `SELECT lc.*, u.nickname as sender_nickname
      FROM love_card lc
@@ -128,8 +145,8 @@ loveCards.post('/', requirePermission('love:card:add'), async (c) => {
 
   const d = parsed.data
   const res = await c.env.DB.prepare(
-    `INSERT INTO love_card (user_id, recipient_name, content, card_style, background_color, font_style, is_anonymous, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO love_card (user_id, recipient_name, content, card_style, background_color, font_style, is_anonymous, source, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'admin', ?)`
   )
     .bind(user.userId, d.recipientName, d.content, d.cardStyle, d.backgroundColor, d.fontStyle, d.isAnonymous, d.status)
     .run()
@@ -138,10 +155,39 @@ loveCards.post('/', requirePermission('love:card:add'), async (c) => {
   return ok(c, { id: Number(res.meta.last_row_id) }, '创建成功')
 })
 
+// PUT /api/love-cards/:id/status (Quick publish / approve / hide moderation)
+loveCards.put('/:id/status', requirePermission('love:card:edit'), async (c) => {
+  const user = c.get('user')!
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的卡片 ID', 400)
+
+  const existing = await c.env.DB.prepare('SELECT user_id FROM love_card WHERE id = ?')
+    .bind(id)
+    .first<{ user_id: number }>()
+  if (!existing) return fail(c, '卡片不存在', 404)
+  if (existing.user_id !== user.userId && !isAdmin(user)) {
+    return fail(c, '无权修改他人的恋爱卡片', 403, 403)
+  }
+
+  const body = (await c.req.json().catch(() => ({}))) as { status?: number }
+  const status = Number(body.status)
+  if (![0, 1, 2].includes(status)) {
+    return fail(c, '状态值无效（0隐藏 1公开 2待审核）', 400)
+  }
+
+  await c.env.DB.prepare(`UPDATE love_card SET status = ?, update_time = datetime('now') WHERE id = ?`)
+    .bind(status, id)
+    .run()
+  await invalidateLoveCardCache(c.env.CACHE)
+  return ok(c, { status }, status === 1 ? '卡片已公开展示' : status === 2 ? '已置为待审核' : '卡片已隐藏')
+})
+
 // PUT /api/love-cards/:id (Ownership check prevents IDOR)
 loveCards.put('/:id', requirePermission('love:card:edit'), async (c) => {
   const user = c.get('user')!
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的卡片 ID', 400)
+
   const existing = await c.env.DB.prepare('SELECT user_id FROM love_card WHERE id = ?')
     .bind(id)
     .first<{ user_id: number }>()
@@ -186,7 +232,9 @@ loveCards.put('/:id', requirePermission('love:card:edit'), async (c) => {
 // DELETE /api/love-cards/:id (Ownership check prevents IDOR)
 loveCards.delete('/:id', requirePermission('love:card:delete'), async (c) => {
   const user = c.get('user')!
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的卡片 ID', 400)
+
   const existing = await c.env.DB.prepare('SELECT user_id FROM love_card WHERE id = ?')
     .bind(id)
     .first<{ user_id: number }>()
@@ -202,8 +250,14 @@ loveCards.delete('/:id', requirePermission('love:card:delete'), async (c) => {
 
 // POST /api/love-cards/:id/like
 loveCards.post('/:id/like', async (c) => {
-  const id = Number(c.req.param('id'))
-  await c.env.DB.prepare('UPDATE love_card SET like_count = like_count + 1 WHERE id = ?').bind(id).run()
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的卡片 ID', 400)
+
+  const res = await c.env.DB.prepare('UPDATE love_card SET like_count = like_count + 1 WHERE id = ?')
+    .bind(id)
+    .run()
+  if ((res.meta.changes ?? 0) === 0) return fail(c, '卡片不存在', 404)
+
   await invalidateLoveCardCache(c.env.CACHE)
   return ok(c, null, '点赞成功')
 })

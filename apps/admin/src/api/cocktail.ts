@@ -22,8 +22,14 @@ export function getCocktailCreationList(params: {
   size?: number
   name?: string
   baseId?: number
+  status?: number
+  scope?: 'all' | 'mine'
 }) {
   return get<PageResult<CocktailCreation>>('/cocktail/creations', params)
+}
+
+export function updateCocktailStatus(id: number, status: number) {
+  return put<{ status: number }>(`/cocktail/creations/${id}/status`, { status })
 }
 
 export function getCocktailCreationDetail(id: number) {

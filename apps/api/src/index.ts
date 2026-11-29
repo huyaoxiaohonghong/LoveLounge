@@ -17,6 +17,8 @@ import publicRoutes from './routes/public'
 
 const app = new Hono<AppEnv>()
 
+const PAGES_PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+\.lovelounge-(web|admin)\.pages\.dev$/
+
 // Global CORS (Supports Cloudflare Pages + Workers cross-origin or same-origin deployment)
 app.use(
   '/api/*',
@@ -24,8 +26,12 @@ app.use(
     origin: (origin, c) => {
       const configured = c.env.CORS_ORIGIN?.trim()
       if (!configured || configured === '*') return origin || '*'
+      if (!origin) return ''
       const allowed = configured.split(',').map((s: string) => s.trim())
-      return origin && allowed.includes(origin) ? origin : allowed[0]
+      if (allowed.includes(origin) || PAGES_PREVIEW_ORIGIN.test(origin)) {
+        return origin
+      }
+      return ''
     },
     allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization'],
@@ -60,8 +66,13 @@ app.get('/api/health', async (c) => {
 
 // Public Cloudflare R2 object proxy (works out-of-the-box without requiring custom R2 public domain)
 app.get('/api/r2/*', async (c) => {
-  const key = decodeURIComponent(c.req.path.replace(/^\/api\/r2\//, ''))
-  if (!key || key.includes('..')) {
+  let key = ''
+  try {
+    key = decodeURIComponent(c.req.path.replace(/^\/api\/r2\//, ''))
+  } catch {
+    return fail(c, '非法对象路径', 400)
+  }
+  if (!key || key.includes('..') || key.startsWith('/')) {
     return fail(c, '非法对象路径', 400)
   }
 
@@ -73,9 +84,17 @@ app.get('/api/r2/*', async (c) => {
   const headers = new Headers()
   object.writeHttpMetadata(headers)
   headers.set('etag', object.httpEtag)
+  headers.set('x-content-type-options', 'nosniff')
+  headers.set('content-security-policy', "default-src 'none'; sandbox")
   if (!headers.has('cache-control')) {
     headers.set('cache-control', 'public, max-age=31536000, immutable')
   }
+
+  const ifNoneMatch = c.req.header('if-none-match')
+  if (ifNoneMatch && (ifNoneMatch === object.httpEtag || ifNoneMatch === `W/${object.httpEtag}`)) {
+    return new Response(null, { status: 304, headers })
+  }
+
   return new Response(object.body, { headers })
 })
 
@@ -96,7 +115,15 @@ app.route('/api/system', systemRoutes)
 app.notFound((c) => fail(c, '请求的接口不存在', 404, 404))
 
 app.onError((err, c) => {
-  console.error('[Workers Error]', err)
+  console.error(
+    JSON.stringify({
+      level: 'error',
+      service: 'lovelounge-api',
+      method: c.req.method,
+      path: new URL(c.req.url).pathname,
+      error: err.message || String(err)
+    })
+  )
   return fail(c, err.message || '服务器内部错误', 500, 500)
 })
 

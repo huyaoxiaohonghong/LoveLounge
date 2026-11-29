@@ -143,8 +143,10 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
   beforeAll(() => {
     const sqlite = new DatabaseSync(':memory:')
     const initSql = readFileSync(resolve(__dirname, '../migrations/0001_init.sql'), 'utf-8')
+    const enhanceSql = readFileSync(resolve(__dirname, '../migrations/0002_enhancements.sql'), 'utf-8')
     const seedSql = readFileSync(resolve(__dirname, '../migrations/seed.sql'), 'utf-8')
     sqlite.exec(initSql)
+    sqlite.exec(enhanceSql)
     sqlite.exec(seedSql)
 
     env = {
@@ -295,10 +297,16 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     uploadedFileId = uploaded.data.id
     uploadedFileUrl = uploaded.data.url
 
-    // Verify public R2 proxy serves bytes
+    // Verify public R2 proxy serves bytes with security headers and supports 304 ETag
     const proxyRes = await req(uploadedFileUrl)
     expect(proxyRes.status).toBe(200)
     expect(proxyRes.headers.get('content-type')).toBe('image/png')
+    expect(proxyRes.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(proxyRes.headers.get('content-security-policy')).toContain('sandbox')
+    const etag = proxyRes.headers.get('etag')
+    expect(etag).toBeTruthy()
+    const cachedRes = await req(uploadedFileUrl, { headers: { 'If-None-Match': etag! } })
+    expect(cachedRes.status).toBe(304)
 
     // Verify stats
     const statsRes = await req('/api/files/stats', {
@@ -423,5 +431,151 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
 
     const viewRes = await req('/api/public/cocktails/1/view', { method: 'POST' })
     expect(viewRes.status).toBe(200)
+  })
+
+  it('supports zero-login guest love card submission, honeypot guard, moderation workflow, overview KPIs, role revocation, and login throttling', async () => {
+    // 1. Honeypot bot attempt is rejected
+    const botRes = await req('/api/public/love-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.10' },
+      body: JSON.stringify({
+        content: '这是一条机器人垃圾测试内容',
+        website: 'https://spam.example'
+      })
+    })
+    expect(botRes.status).toBe(400)
+
+    // 2. Legitimate guest submission in default auto-approve mode -> live immediately
+    const guestRes = await req('/api/public/love-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.20' },
+      body: JSON.stringify({
+        recipientName: '今晚的星辰',
+        content: '愿我们在这片星空酒馆里永远保持心动。',
+        cardStyle: 'romantic',
+        backgroundColor: '#E86A92',
+        guestName: '微醺过客'
+      })
+    })
+    expect(guestRes.status).toBe(200)
+    const guestBody = (await guestRes.json()) as any
+    expect(guestBody.data.published).toBe(true)
+    expect(guestBody.data.card.senderName).toBe('微醺过客')
+
+    const portalAfterGuest = (await (await req('/api/public/portal')).json()) as any
+    expect(portalAfterGuest.data.loveCards.some((c: any) => c.id === guestBody.data.id)).toBe(true)
+
+    // 3. Switch to moderation mode (public_card_auto_approve = 0) -> submitted card becomes status=2 (pending)
+    await req('/api/system/configs/public_card_auto_approve', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ configValue: '0' })
+    })
+
+    const pendingRes = await req('/api/public/love-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.20' },
+      body: JSON.stringify({
+        recipientName: '策展审核测试',
+        content: '等待策展人审核通过后点亮的秘密情书。',
+        isAnonymous: 1
+      })
+    })
+    expect(pendingRes.status).toBe(200)
+    const pendingBody = (await pendingRes.json()) as any
+    expect(pendingBody.data.published).toBe(false)
+    expect(pendingBody.data.status).toBe(2)
+
+    // Hidden from public portal while pending
+    const portalWhilePending = (await (await req('/api/public/portal')).json()) as any
+    expect(portalWhilePending.data.loveCards.some((c: any) => c.id === pendingBody.data.id)).toBe(false)
+
+    // Admin sees pending public card globally & approves it
+    const adminPendingList = (await (
+      await req('/api/love-cards?source=public&status=2', {
+        headers: { Authorization: `Bearer ${adminToken}` }
+      })
+    ).json()) as any
+    expect(adminPendingList.data.records.some((c: any) => c.id === pendingBody.data.id)).toBe(true)
+
+    const approveRes = await req(`/api/love-cards/${pendingBody.data.id}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ status: 1 })
+    })
+    expect(approveRes.status).toBe(200)
+
+    const portalAfterApprove = (await (await req('/api/public/portal')).json()) as any
+    const approvedCard = portalAfterApprove.data.loveCards.find((c: any) => c.id === pendingBody.data.id)
+    expect(approvedCard).toBeTruthy()
+    expect(approvedCard.senderName).toBe('匿名旅人')
+
+    // 4. Rate limit kicks in after 3 guest submissions from same IP
+    await req('/api/public/love-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.20' },
+      body: JSON.stringify({ content: '第三次投递来自同一个访客的星河来信。' })
+    })
+    const fourthRes = await req('/api/public/love-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.20' },
+      body: JSON.stringify({ content: '第四次投递应该被限流拦截。' })
+    })
+    expect(fourthRes.status).toBe(429)
+
+    // 5. Cocktail status toggle works & updates public portal
+    const hideCocktailRes = await req(`/api/cocktail/creations/${createdCocktailId}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ status: 0 })
+    })
+    expect(hideCocktailRes.status).toBe(200)
+    const portalAfterHide = (await (await req('/api/public/portal')).json()) as any
+    expect(portalAfterHide.data.cocktails.some((c: any) => c.id === createdCocktailId)).toBe(false)
+
+    // 6. Admin operational dashboard overview returns live metrics
+    const overviewRes = await req('/api/system/overview', {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })
+    expect(overviewRes.status).toBe(200)
+    const overview = (await overviewRes.json()) as any
+    expect(overview.data.loveCards.publicSubmitted).toBeGreaterThanOrEqual(3)
+    expect(overview.data.cocktails.hidden).toBeGreaterThanOrEqual(1)
+    expect(overview.data.users.total).toBeGreaterThanOrEqual(2)
+
+    // 7. Updating role menus immediately revokes active sessions of users with that role
+    const aliceReLogin = (await (
+      await req('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.30' },
+        body: JSON.stringify({ username: 'alice', password: 'password123' })
+      })
+    ).json()) as any
+    const freshAliceToken = aliceReLogin.data.token
+    await req('/api/roles/2/menus', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ menuIds: [1, 2, 21] })
+    })
+    const aliceAfterRoleEdit = await req('/api/auth/info', {
+      headers: { Authorization: `Bearer ${freshAliceToken}` }
+    })
+    expect(aliceAfterRoleEdit.status).toBe(401)
+
+    // 8. Login brute-force throttling triggers 429 after 10 failures
+    for (let i = 0; i < 10; i++) {
+      const failLogin = await req('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.99' },
+        body: JSON.stringify({ username: 'admin', password: 'wrong-password' })
+      })
+      expect(failLogin.status).toBe(401)
+    }
+    const lockedLogin = await req('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.99' },
+      body: JSON.stringify({ username: 'admin', password: 'admin123' })
+    })
+    expect(lockedLogin.status).toBe(429)
   })
 })

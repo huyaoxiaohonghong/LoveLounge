@@ -15,14 +15,15 @@
     <div class="search-bar">
       <a-input-search
         v-model:value="searchName"
-        placeholder="搜索鸡尾酒..."
+        placeholder="搜索鸡尾酒名称或风味故事..."
         style="width: 300px"
+        allow-clear
         @search="handleSearch"
       />
       <a-select
         v-model:value="searchBaseId"
         placeholder="选择基酒"
-        style="width: 160px"
+        style="width: 150px"
         allowClear
         @change="handleSearch"
       >
@@ -30,49 +31,92 @@
           {{ base.name }}
         </a-select-option>
       </a-select>
+      <a-select
+        v-model:value="searchStatus"
+        placeholder="上架状态"
+        style="width: 130px"
+        allowClear
+        @change="handleSearch"
+      >
+        <a-select-option :value="1">已上架</a-select-option>
+        <a-select-option :value="0">已下架</a-select-option>
+      </a-select>
     </div>
 
     <!-- 鸡尾酒列表 -->
-    <div class="cocktail-grid">
-      <div 
-        v-for="cocktail in creations" 
-        :key="cocktail.id" 
-        class="cocktail-item"
-        @click="viewDetail(cocktail)"
-      >
-        <div class="cocktail-image">
-          <img :src="resolveAssetUrl(cocktail.imageUrl) || defaultImage" :alt="cocktail.name" />
-          <div class="cocktail-overlay">
-            <span>查看详情</span>
+    <a-spin :spinning="loading">
+      <div v-if="creations.length > 0" class="cocktail-grid">
+        <div
+          v-for="cocktail in creations"
+          :key="cocktail.id"
+          class="cocktail-item"
+          :class="{ offline: cocktail.status === 0 }"
+          @click="viewDetail(cocktail)"
+        >
+          <div class="cocktail-image">
+            <img
+              v-if="cocktail.imageUrl"
+              :src="resolveAssetUrl(cocktail.imageUrl)"
+              :alt="cocktail.name"
+            />
+            <div v-else class="cocktail-svg-fallback">
+              <svg viewBox="0 0 120 120" class="fallback-glass-svg" aria-hidden="true">
+                <path
+                  d="M24 28 L96 28 L63 65 L63 95 L82 95 L82 99 L38 99 L38 95 L57 95 L57 65 Z"
+                  fill="none"
+                  stroke="#E6B87D"
+                  stroke-width="2.1"
+                  stroke-linejoin="round"
+                />
+                <path d="M35 38 L85 38 L60 62 Z" fill="#E86A92" opacity="0.65" />
+                <circle cx="71" cy="31" r="4.6" fill="#E6B87D" />
+              </svg>
+              <span>{{ cocktail.baseName || 'Signature' }}</span>
+            </div>
+            <div class="cocktail-overlay">
+              <span>查看配方详情</span>
+            </div>
+            <span class="status-pill" :class="{ hidden: cocktail.status === 0 }">
+              {{ cocktail.status === 1 ? '已上架' : '已下架' }}
+            </span>
           </div>
-        </div>
-        <div class="cocktail-info">
-          <h3 class="cocktail-name">{{ cocktail.name }}</h3>
-          <p class="cocktail-base">基酒: {{ cocktail.baseName }}</p>
-          <div class="cocktail-stats">
-            <span><EyeOutlined /> {{ cocktail.viewCount }}</span>
-            <span><HeartOutlined /> {{ cocktail.likeCount }}</span>
+          <div class="cocktail-info">
+            <h3 class="cocktail-name">{{ cocktail.name }}</h3>
+            <p class="cocktail-base">基酒: {{ cocktail.baseName || '未指定' }}</p>
+            <div class="cocktail-stats">
+              <span><EyeOutlined /> {{ cocktail.viewCount }}</span>
+              <span><HeartOutlined /> {{ cocktail.likeCount }}</span>
+            </div>
           </div>
-        </div>
-        <div class="cocktail-actions">
-          <a-button size="small" type="text" @click.stop="editCocktail(cocktail)">
-            <EditOutlined />
-          </a-button>
-          <a-popconfirm title="确定删除?" @confirm="deleteCocktail(cocktail.id)">
-            <a-button size="small" type="text" danger @click.stop>
-              <DeleteOutlined />
+          <div class="cocktail-actions">
+            <a-tooltip :title="cocktail.status === 1 ? '下架隐藏' : '重新上架'">
+              <a-button size="small" type="text" @click.stop="toggleStatus(cocktail)">
+                {{ cocktail.status === 1 ? '下架' : '上架' }}
+              </a-button>
+            </a-tooltip>
+            <a-button size="small" type="text" @click.stop="editCocktail(cocktail)">
+              <EditOutlined />
             </a-button>
-          </a-popconfirm>
+            <a-popconfirm title="确定删除?" @confirm="deleteCocktail(cocktail.id)">
+              <a-button size="small" type="text" danger @click.stop>
+                <DeleteOutlined />
+              </a-button>
+            </a-popconfirm>
+          </div>
         </div>
       </div>
-    </div>
+      <div v-else-if="!loading" class="empty-wrap">
+        <a-empty description="暂无匹配的鸡尾酒创作" />
+      </div>
+    </a-spin>
 
     <!-- 分页 -->
-    <div class="pagination-wrap">
+    <div v-if="pagination.total > 0" class="pagination-wrap">
       <a-pagination
         v-model:current="pagination.current"
+        v-model:pageSize="pagination.size"
         :total="pagination.total"
-        :pageSize="pagination.size"
+        show-size-changer
         @change="handlePageChange"
       />
     </div>
@@ -169,6 +213,14 @@
             </a-space>
           </div>
         </div>
+        <!-- 步骤5: 公开状态 -->
+        <div class="mixer-section">
+          <h4>5. 公开上架状态</h4>
+          <a-radio-group v-model:value="formData.status">
+            <a-radio :value="1">公开上架（展示于客户端酒单）</a-radio>
+            <a-radio :value="0">仅馆内保存（隐藏）</a-radio>
+          </a-radio-group>
+        </div>
       </div>
     </a-modal>
 
@@ -179,12 +231,38 @@
     />
 
     <!-- 详情弹窗 -->
-    <a-modal v-model:open="detailVisible" :footer="null" width="500px" centered>
-      <div class="detail-modal" v-if="currentCocktail">
-        <img :src="resolveAssetUrl(currentCocktail.imageUrl) || defaultImage" class="detail-image" />
+    <a-modal v-model:open="detailVisible" :footer="null" width="520px" centered>
+      <div v-if="currentCocktail" class="detail-modal">
+        <img
+          v-if="currentCocktail.imageUrl"
+          :src="resolveAssetUrl(currentCocktail.imageUrl)"
+          :alt="currentCocktail.name"
+          class="detail-image"
+        />
+        <div v-else class="detail-svg-fallback">
+          <svg viewBox="0 0 120 120" class="fallback-glass-svg" aria-hidden="true">
+            <path
+              d="M24 28 L96 28 L63 65 L63 95 L82 95 L82 99 L38 99 L38 95 L57 95 L57 65 Z"
+              fill="none"
+              stroke="#E6B87D"
+              stroke-width="2.1"
+              stroke-linejoin="round"
+            />
+            <path d="M35 38 L85 38 L60 62 Z" fill="#E86A92" opacity="0.7" />
+            <circle cx="71" cy="31" r="4.6" fill="#E6B87D" />
+          </svg>
+        </div>
         <h2 class="detail-name">{{ currentCocktail.name }}</h2>
-        <p class="detail-base">基酒: {{ currentCocktail.baseName }}</p>
-        <p class="detail-desc">{{ currentCocktail.description }}</p>
+        <p class="detail-base">基酒: {{ currentCocktail.baseName || '未指定' }}</p>
+        <p class="detail-desc">{{ currentCocktail.description || '暂无风味手记' }}</p>
+        <div v-if="currentCocktail.ingredients?.length" class="detail-recipe">
+          <div class="recipe-title">配方比例</div>
+          <div class="recipe-tags">
+            <a-tag v-for="(item, idx) in currentCocktail.ingredients" :key="idx" color="gold">
+              {{ item.name || getIngredientName(item.id) || '配料' }} · {{ item.amount }}{{ item.unit }}
+            </a-tag>
+          </div>
+        </div>
         <div class="detail-stats">
           <span><EyeOutlined /> {{ currentCocktail.viewCount }} 次浏览</span>
           <span><HeartOutlined /> {{ currentCocktail.likeCount }} 次点赞</span>
@@ -204,21 +282,21 @@ import {
 import ImagePicker from '@/components/ImagePicker.vue'
 import { 
   getCocktailBases, getCocktailIngredients, getCocktailCreationList,
-  createCocktailCreation, updateCocktailCreation, deleteCocktailCreation,
+  createCocktailCreation, updateCocktailCreation, updateCocktailStatus, deleteCocktailCreation,
   generateCocktailImage,
   type CocktailBase, type CocktailIngredient, type CocktailCreation, type IngredientItem
 } from '@/api/cocktail'
 import { resolveAssetUrl } from '@/utils/request'
 import type { CmsFile } from '@/types'
 
-const defaultImage = 'https://placehold.co/400x400/1a0a2e/ff6b9d?text=Cocktail'
-
 // 数据
+const loading = ref(false)
 const bases = ref<CocktailBase[]>([])
 const ingredients = ref<CocktailIngredient[]>([])
 const creations = ref<CocktailCreation[]>([])
 const searchName = ref('')
 const searchBaseId = ref<number>()
+const searchStatus = ref<number>()
 const pagination = reactive({ current: 1, size: 12, total: 0 })
 const mixerVisible = ref(false)
 const detailVisible = ref(false)
@@ -235,7 +313,8 @@ const formData = reactive({
   baseId: undefined as number | undefined,
   ingredients: [] as IngredientItem[],
   imageUrl: '',
-  imagePrompt: ''
+  imagePrompt: '',
+  status: 1
 })
 
 // 获取基础数据
@@ -254,18 +333,22 @@ const fetchBaseData = async () => {
 
 // 获取列表
 const fetchCreations = async () => {
+  loading.value = true
   try {
     const res = await getCocktailCreationList({
       current: pagination.current,
       size: pagination.size,
       name: searchName.value || undefined,
-      baseId: searchBaseId.value
+      baseId: searchBaseId.value,
+      status: searchStatus.value
     })
     const data = (res as any).data || res
     creations.value = data.records || []
     pagination.total = data.total || 0
   } catch (e) {
     console.error(e)
+  } finally {
+    loading.value = false
   }
 }
 
@@ -274,9 +357,21 @@ const handleSearch = () => {
   fetchCreations()
 }
 
-const handlePageChange = (page: number) => {
+const handlePageChange = (page: number, pageSize?: number) => {
   pagination.current = page
+  if (pageSize) pagination.size = pageSize
   fetchCreations()
+}
+
+const toggleStatus = async (cocktail: CocktailCreation) => {
+  const nextStatus = cocktail.status === 1 ? 0 : 1
+  try {
+    await updateCocktailStatus(cocktail.id, nextStatus)
+    cocktail.status = nextStatus
+    message.success(nextStatus === 1 ? '特调已上架公开' : '特调已下架隐藏')
+  } catch (e) {
+    console.error(e)
+  }
 }
 
 const showMixerModal = () => {
@@ -285,9 +380,11 @@ const showMixerModal = () => {
     id: undefined,
     name: '',
     description: '',
-    baseId: undefined,
+    baseId: bases.value[0]?.id,
     ingredients: [],
-    imageUrl: ''
+    imageUrl: '',
+    imagePrompt: '',
+    status: 1
   })
   mixerVisible.value = true
 }
@@ -299,8 +396,11 @@ const editCocktail = (cocktail: CocktailCreation) => {
     name: cocktail.name,
     description: cocktail.description,
     baseId: cocktail.baseId,
-    ingredients: cocktail.ingredients || [],
-    imageUrl: cocktail.imageUrl
+    // Deep copy so editing & cancelling never mutates list item in place
+    ingredients: (cocktail.ingredients || []).map((item) => ({ ...item })),
+    imageUrl: cocktail.imageUrl,
+    imagePrompt: cocktail.imagePrompt || '',
+    status: cocktail.status ?? 1
   })
   mixerVisible.value = true
 }
@@ -368,8 +468,12 @@ const handleGenerateAIImage = async () => {
 }
 
 const handleSubmit = async () => {
-  if (!formData.name) {
-    message.warning('请填写名称')
+  if (!formData.baseId) {
+    message.warning('请先选择一款基酒')
+    return
+  }
+  if (!formData.name.trim()) {
+    message.warning('请填写鸡尾酒名称')
     return
   }
   submitting.value = true
@@ -722,5 +826,81 @@ onMounted(() => {
     color: rgba(255, 255, 255, 0.5);
     font-size: 13px;
   }
+
+  .detail-svg-fallback {
+    height: 190px;
+    border-radius: 12px;
+    background: radial-gradient(circle at center, rgba($accent-color, 0.14), rgba(14, 12, 24, 0.96));
+    border: 1px solid $glass-border;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+
+  .detail-recipe {
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid $glass-border;
+
+    .recipe-title {
+      font-size: 12px;
+      color: $accent-color;
+      margin-bottom: 8px;
+    }
+
+    .recipe-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+  }
+}
+
+.cocktail-item.offline {
+  opacity: 0.72;
+}
+
+.cocktail-svg-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: radial-gradient(circle at center, rgba($primary-color, 0.14), rgba(14, 12, 24, 0.98));
+  color: $accent-color;
+  font-size: 12px;
+}
+
+.fallback-glass-svg {
+  width: 96px;
+  height: 96px;
+}
+
+.status-pill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(52, 211, 153, 0.2);
+  color: #34d399;
+  backdrop-filter: blur(8px);
+
+  &.hidden {
+    background: rgba(248, 113, 113, 0.22);
+    color: #f87171;
+  }
+}
+
+.empty-wrap {
+  padding: 56px 0;
 }
 </style>

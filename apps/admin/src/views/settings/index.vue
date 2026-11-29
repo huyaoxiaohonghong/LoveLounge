@@ -3,177 +3,92 @@
     <div class="settings-container">
       <!-- 侧边菜单 -->
       <div class="settings-menu glass-card">
-        <a-menu
-          v-model:selectedKeys="selectedMenu"
-          mode="inline"
-          :items="menuItems"
-          @click="handleMenuClick"
-        />
+        <a-menu v-model:selectedKeys="selectedMenu" mode="inline" :items="menuItems" @click="handleMenuClick" />
       </div>
 
       <!-- 设置内容 -->
       <div class="settings-content glass-card">
-        <!-- 安全设置 -->
+        <!-- 安全与账号 -->
         <div v-show="selectedMenu[0] === 'security'">
-          <h3>安全设置</h3>
-          
+          <h3>账号安全</h3>
+
           <div class="setting-item">
             <div class="setting-info">
-              <h4>账号密码</h4>
-              <p>定期更改密码可以使账号更安全</p>
+              <h4>登录密码</h4>
+              <p>修改密码后将自动吊销当前账号在 Cloudflare KV 中的全部在线会话</p>
             </div>
-            <a-button type="primary" ghost @click="showPasswordModal = true">
-              修改密码
-            </a-button>
+            <a-button type="primary" ghost @click="showPasswordModal = true">修改密码</a-button>
           </div>
 
           <div class="setting-item">
             <div class="setting-info">
               <h4>绑定手机</h4>
-              <p>已绑定手机：138****8000</p>
+              <p>{{ maskedPhone ? `当前已绑定：${maskedPhone}` : '尚未绑定手机号' }}</p>
             </div>
-            <a-button type="primary" ghost @click="showPhoneModal = true">
-              更换手机
+            <a-button type="primary" ghost @click="openPhoneModal">
+              {{ maskedPhone ? '更换手机' : '绑定手机' }}
             </a-button>
           </div>
 
           <div class="setting-item">
             <div class="setting-info">
               <h4>绑定邮箱</h4>
-              <p>已绑定邮箱：ad***@lovelonge.com</p>
+              <p>{{ maskedEmail ? `当前已绑定：${maskedEmail}` : '尚未绑定邮箱' }}</p>
             </div>
-            <a-button type="primary" ghost @click="showEmailModal = true">
-              更换邮箱
+            <a-button type="primary" ghost @click="openEmailModal">
+              {{ maskedEmail ? '更换邮箱' : '绑定邮箱' }}
             </a-button>
           </div>
-
-          <div class="setting-item">
-            <div class="setting-info">
-              <h4>两步验证</h4>
-              <p>未开启，开启后登录需额外验证</p>
-            </div>
-            <a-switch v-model:checked="twoFactorEnabled" @change="handleTwoFactorChange" />
-          </div>
         </div>
 
-        <!-- 通知设置 -->
-        <div v-show="selectedMenu[0] === 'notification'">
-          <h3>通知设置</h3>
-          
-          <div class="setting-item">
-            <div class="setting-info">
-              <h4>系统通知</h4>
-              <p>系统更新、维护等通知</p>
-            </div>
-            <a-switch v-model:checked="notifySettings.system" />
-          </div>
-
-          <div class="setting-item">
-            <div class="setting-info">
-              <h4>内容通知</h4>
-              <p>文章、评论等内容更新通知</p>
-            </div>
-            <a-switch v-model:checked="notifySettings.content" />
-          </div>
-
-          <div class="setting-item">
-            <div class="setting-info">
-              <h4>邮件通知</h4>
-              <p>重要消息通过邮件发送</p>
-            </div>
-            <a-switch v-model:checked="notifySettings.email" />
-          </div>
-
-          <div class="setting-item">
-            <div class="setting-info">
-              <h4>浏览器推送</h4>
-              <p>允许浏览器推送通知</p>
-            </div>
-            <a-switch v-model:checked="notifySettings.push" />
-          </div>
-        </div>
-
-        <!-- 个性化 -->
+        <!-- 策展工坊外观偏好（真实持久化并实时生效） -->
         <div v-show="selectedMenu[0] === 'personalization'">
-          <h3>个性化设置</h3>
-          
-          <div class="setting-item">
-            <div class="setting-info">
-              <h4>主题模式</h4>
-              <p>选择系统外观主题</p>
-            </div>
-            <a-segmented v-model:value="themeMode" :options="['深色', '浅色', '跟随系统']" />
-          </div>
+          <h3>界面与工作台偏好</h3>
 
           <div class="setting-item">
             <div class="setting-info">
-              <h4>主题色</h4>
-              <p>选择主题配色</p>
+              <h4>主题强调色</h4>
+              <p>实时切换控制面板主按钮与激活态点缀色（本地持久化保存）</p>
             </div>
             <div class="color-options">
-              <div
-                v-for="color in colorOptions"
-                :key="color.value"
-                class="color-item"
-                :class="{ active: primaryColor === color.value }"
-                :style="{ background: color.value }"
-                @click="primaryColor = color.value"
-              />
+              <a-tooltip v-for="color in colorOptions" :key="color.value" :title="color.name">
+                <div
+                  class="color-item"
+                  :class="{ active: appStore.primaryColor === color.value }"
+                  :style="{ background: color.value }"
+                  @click="selectAccentColor(color.value)"
+                />
+              </a-tooltip>
             </div>
           </div>
 
           <div class="setting-item">
             <div class="setting-info">
-              <h4>紧凑模式</h4>
-              <p>减少界面间距，显示更多内容</p>
+              <h4>紧凑密度模式</h4>
+              <p>启用 Ant Design 紧凑算法，适合大屏高密度数据表格管理</p>
             </div>
-            <a-switch v-model:checked="compactMode" />
+            <a-switch v-model:checked="appStore.compactMode" />
           </div>
 
           <div class="setting-item">
             <div class="setting-info">
-              <h4>动画效果</h4>
-              <p>启用界面过渡动画</p>
+              <h4>减弱界面动效</h4>
+              <p>减少页面切换与悬停过渡动画，提升专注度与续航</p>
             </div>
-            <a-switch v-model:checked="animationEnabled" />
-          </div>
-        </div>
-
-        <!-- 隐私设置 -->
-        <div v-show="selectedMenu[0] === 'privacy'">
-          <h3>隐私设置</h3>
-          
-          <div class="setting-item">
-            <div class="setting-info">
-              <h4>个人资料可见性</h4>
-              <p>控制谁可以查看你的个人资料</p>
-            </div>
-            <a-select v-model:value="privacySettings.profileVisibility" style="width: 150px">
-              <a-select-option value="public">公开</a-select-option>
-              <a-select-option value="friends">仅朋友</a-select-option>
-              <a-select-option value="private">私密</a-select-option>
-            </a-select>
+            <a-switch v-model:checked="appStore.reducedMotion" />
           </div>
 
           <div class="setting-item">
             <div class="setting-info">
-              <h4>在线状态</h4>
-              <p>显示你的在线状态</p>
+              <h4>默认折叠侧边导航</h4>
+              <p>为 3D 星河观测台与数据表格留出更宽敞的横向视野</p>
             </div>
-            <a-switch v-model:checked="privacySettings.showOnline" />
+            <a-switch v-model:checked="appStore.collapsed" />
           </div>
 
-          <div class="setting-item">
-            <div class="setting-info">
-              <h4>活动记录</h4>
-              <p>保存你的操作记录</p>
-            </div>
-            <a-switch v-model:checked="privacySettings.activityLog" />
+          <div class="pref-footer">
+            <a-button @click="handleResetPrefs">恢复默认工作台偏好</a-button>
           </div>
-
-          <a-button type="primary" danger class="mt-lg">
-            <DeleteOutlined /> 清除所有数据
-          </a-button>
         </div>
       </div>
     </div>
@@ -181,48 +96,37 @@
     <!-- 修改密码弹窗 -->
     <a-modal
       v-model:open="showPasswordModal"
-      title="修改密码"
-      @ok="handleChangePassword"
+      title="修改登录密码"
       :confirm-loading="passwordLoading"
+      @ok="handleChangePassword"
     >
-      <a-form
-        ref="passwordFormRef"
-        :model="passwordForm"
-        :label-col="{ span: 6 }"
-        :wrapper-col="{ span: 16 }"
-      >
+      <a-form ref="passwordFormRef" :model="passwordForm" :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
         <a-form-item label="当前密码" name="oldPassword" :rules="[{ required: true, message: '请输入当前密码' }]">
           <a-input-password v-model:value="passwordForm.oldPassword" placeholder="请输入当前密码" />
         </a-form-item>
-        <a-form-item label="新密码" name="newPassword" :rules="[{ required: true, min: 6, message: '密码至少6位' }]">
+        <a-form-item label="新密码" name="newPassword" :rules="[{ required: true, min: 6, message: '新密码至少 6 位' }]">
           <a-input-password v-model:value="passwordForm.newPassword" placeholder="请输入新密码" />
         </a-form-item>
-        <a-form-item label="确认密码" name="confirmPassword" :rules="[{ required: true, message: '请确认密码' }]">
+        <a-form-item label="确认密码" name="confirmPassword" :rules="[{ required: true, message: '请确认新密码' }]">
           <a-input-password v-model:value="passwordForm.confirmPassword" placeholder="请再次输入新密码" />
         </a-form-item>
       </a-form>
     </a-modal>
 
-    <!-- 更换手机弹窗 -->
-    <a-modal v-model:open="showPhoneModal" title="更换手机" @ok="handleChangePhone">
+    <!-- 绑定/更换手机弹窗 -->
+    <a-modal v-model:open="showPhoneModal" title="更新绑定手机号" :confirm-loading="contactSaving" @ok="handleChangePhone">
       <a-form :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
-        <a-form-item label="新手机号">
-          <a-input v-model:value="newPhone" placeholder="请输入新手机号" />
-        </a-form-item>
-        <a-form-item label="验证码">
-          <a-input-search v-model:value="phoneCode" placeholder="请输入验证码" enter-button="获取验证码" />
+        <a-form-item label="手机号">
+          <a-input v-model:value="newPhone" placeholder="请输入 11 位手机号" maxlength="20" />
         </a-form-item>
       </a-form>
     </a-modal>
 
-    <!-- 更换邮箱弹窗 -->
-    <a-modal v-model:open="showEmailModal" title="更换邮箱" @ok="handleChangeEmail">
+    <!-- 绑定/更换邮箱弹窗 -->
+    <a-modal v-model:open="showEmailModal" title="更新绑定邮箱" :confirm-loading="contactSaving" @ok="handleChangeEmail">
       <a-form :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
-        <a-form-item label="新邮箱">
-          <a-input v-model:value="newEmail" placeholder="请输入新邮箱" />
-        </a-form-item>
-        <a-form-item label="验证码">
-          <a-input-search v-model:value="emailCode" placeholder="请输入验证码" enter-button="获取验证码" />
+        <a-form-item label="邮箱地址">
+          <a-input v-model:value="newEmail" placeholder="例如：curator@lovelounge.app" maxlength="100" />
         </a-form-item>
       </a-form>
     </a-modal>
@@ -230,37 +134,45 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, h } from 'vue'
-import {
-  SafetyCertificateOutlined,
-  BellOutlined,
-  SkinOutlined,
-  LockOutlined,
-  DeleteOutlined
-} from '@ant-design/icons-vue'
+import { ref, reactive, computed, h } from 'vue'
+import { SafetyCertificateOutlined, SkinOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import type { FormInstance, MenuProps } from 'ant-design-vue'
 import { useRouter } from 'vue-router'
-import { useUserStore } from '@/stores/user'
+import { useUserStore, useAppStore } from '@/stores'
 import { changePassword, updateProfile } from '@/api/auth'
 
 const router = useRouter()
 const userStore = useUserStore()
+const appStore = useAppStore()
 const selectedMenu = ref(['security'])
 
 const menuItems: MenuProps['items'] = [
-  { key: 'security', icon: () => h(SafetyCertificateOutlined), label: '安全设置' },
-  { key: 'notification', icon: () => h(BellOutlined), label: '通知设置' },
-  { key: 'personalization', icon: () => h(SkinOutlined), label: '个性化' },
-  { key: 'privacy', icon: () => h(LockOutlined), label: '隐私设置' }
+  { key: 'security', icon: () => h(SafetyCertificateOutlined), label: '账号安全' },
+  { key: 'personalization', icon: () => h(SkinOutlined), label: '界面偏好' }
 ]
 
-// 安全设置
-const twoFactorEnabled = ref(false)
+const maskedPhone = computed(() => {
+  const phone = userStore.userInfo?.phone?.trim()
+  if (!phone) return ''
+  if (phone.length >= 7) return `${phone.slice(0, 3)}****${phone.slice(-4)}`
+  return phone
+})
+
+const maskedEmail = computed(() => {
+  const email = userStore.userInfo?.email?.trim()
+  if (!email) return ''
+  const [name, domain] = email.split('@')
+  if (!domain) return email
+  const prefix = name.length <= 2 ? `${name[0] || ''}*` : `${name.slice(0, 2)}***`
+  return `${prefix}@${domain}`
+})
+
 const showPasswordModal = ref(false)
 const showPhoneModal = ref(false)
 const showEmailModal = ref(false)
 const passwordLoading = ref(false)
+const contactSaving = ref(false)
 const passwordFormRef = ref<FormInstance>()
 const passwordForm = reactive({
   oldPassword: '',
@@ -268,66 +180,53 @@ const passwordForm = reactive({
   confirmPassword: ''
 })
 const newPhone = ref('')
-const phoneCode = ref('')
 const newEmail = ref('')
-const emailCode = ref('')
-
-// 通知设置
-const notifySettings = reactive({
-  system: true,
-  content: true,
-  email: false,
-  push: false
-})
-
-// 个性化设置
-const themeMode = ref('深色')
-const primaryColor = ref('#E86A92')
-const compactMode = ref(false)
-const animationEnabled = ref(true)
 
 const colorOptions = [
   { value: '#E86A92', name: '丝绒玫瑰' },
   { value: '#E6B87D', name: '香槟金' },
-  { value: '#A78BFA', name: '雾紫' },
+  { value: '#A78BFA', name: '星夜雾紫' },
   { value: '#F59BB8', name: '蔷薇粉' },
   { value: '#34D399', name: '翡翠绿' },
-  { value: '#6366F1', name: '靛蓝' }
+  { value: '#6366F1', name: '深邃靛蓝' }
 ]
-
-// 隐私设置
-const privacySettings = reactive({
-  profileVisibility: 'public',
-  showOnline: true,
-  activityLog: true
-})
 
 function handleMenuClick({ key }: { key: string }) {
   selectedMenu.value = [key]
 }
 
-function handleTwoFactorChange(checked: boolean) {
-  if (checked) {
-    message.info('两步验证功能开发中...')
-    twoFactorEnabled.value = false
-  }
+function selectAccentColor(color: string) {
+  appStore.primaryColor = color
+  message.success('已切换主题强调色')
+}
+
+function handleResetPrefs() {
+  appStore.resetPrefs()
+  message.success('已恢复默认工作台偏好')
+}
+
+function openPhoneModal() {
+  newPhone.value = userStore.userInfo?.phone || ''
+  showPhoneModal.value = true
+}
+
+function openEmailModal() {
+  newEmail.value = userStore.userInfo?.email || ''
+  showEmailModal.value = true
 }
 
 async function handleChangePassword() {
   try {
     await passwordFormRef.value?.validate()
-
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      message.error('两次输入的密码不一致')
+      message.error('两次输入的新密码不一致')
       return
     }
-
     passwordLoading.value = true
     await changePassword({
       oldPassword: passwordForm.oldPassword,
       newPassword: passwordForm.newPassword
     })
-
     message.success('密码修改成功，请重新登录')
     showPasswordModal.value = false
     userStore.resetState()
@@ -340,25 +239,37 @@ async function handleChangePassword() {
 }
 
 async function handleChangePhone() {
-  if (!newPhone.value) {
-    message.error('请输入新手机号')
+  const val = newPhone.value.trim()
+  if (!val || !/^[+\d\s-]{6,20}$/.test(val)) {
+    message.error('请输入有效的手机号')
     return
   }
-  await updateProfile({ phone: newPhone.value })
-  await userStore.getUserInfo()
-  message.success('手机号更新成功')
-  showPhoneModal.value = false
+  contactSaving.value = true
+  try {
+    await updateProfile({ phone: val })
+    await userStore.getUserInfo()
+    message.success('手机号更新成功')
+    showPhoneModal.value = false
+  } finally {
+    contactSaving.value = false
+  }
 }
 
 async function handleChangeEmail() {
-  if (!newEmail.value) {
-    message.error('请输入新邮箱')
+  const val = newEmail.value.trim()
+  if (!val || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+    message.error('请输入有效的邮箱地址')
     return
   }
-  await updateProfile({ email: newEmail.value })
-  await userStore.getUserInfo()
-  message.success('邮箱更新成功')
-  showEmailModal.value = false
+  contactSaving.value = true
+  try {
+    await updateProfile({ email: val })
+    await userStore.getUserInfo()
+    message.success('邮箱更新成功')
+    showEmailModal.value = false
+  } finally {
+    contactSaving.value = false
+  }
 }
 </script>
 
@@ -366,13 +277,13 @@ async function handleChangeEmail() {
 @use '@/styles/variables' as *;
 
 .settings-page {
-  animation: fadeIn 0.4s ease-out;
+  animation: fadeIn 0.35s ease-out;
 }
 
 .settings-container {
   display: flex;
   gap: 24px;
-  max-width: 1000px;
+  max-width: 980px;
   margin: 0 auto;
 }
 
@@ -396,8 +307,8 @@ async function handleChangeEmail() {
       }
 
       &.ant-menu-item-selected {
-        background: rgba($primary-color, 0.2);
-        color: $primary-light;
+        background: rgba($primary-color, 0.18);
+        color: $text-primary;
       }
     }
   }
@@ -408,11 +319,12 @@ async function handleChangeEmail() {
   padding: 24px 32px;
 
   h3 {
+    font-family: $font-serif;
     font-size: 20px;
     font-weight: 600;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
     color: $text-primary;
-    padding-bottom: 16px;
+    padding-bottom: 14px;
     border-bottom: 1px solid $glass-border;
   }
 }
@@ -421,7 +333,8 @@ async function handleChangeEmail() {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 0;
+  gap: 16px;
+  padding: 18px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 
   &:last-of-type {
@@ -457,23 +370,20 @@ async function handleChangeEmail() {
     border: 2px solid transparent;
 
     &:hover {
-      transform: scale(1.1);
+      transform: scale(1.12);
     }
 
     &.active {
       border-color: #fff;
-      box-shadow: 0 0 10px currentColor;
+      box-shadow: 0 0 0 3px rgba($accent-color, 0.35);
     }
   }
 }
 
-.mt-lg {
-  margin-top: 24px;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+.pref-footer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 @media (max-width: 768px) {

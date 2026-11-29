@@ -1,14 +1,117 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
-import type { SysConfig } from '@lovelounge/shared'
+import type { AdminDashboardOverview, SysConfig } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
+import { formatFileSize } from '../lib/crypto'
 import { mapDictData, mapDictType, mapSysConfig, mapSysLog, parsePagination } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
 import { CACHE_KEYS, kvDelete, kvGetJson, kvSetJson } from '../lib/cache'
-import { authMiddleware, requirePermission } from '../middleware/auth'
+import { authMiddleware, isAdmin, requirePermission } from '../middleware/auth'
 
 const system = new Hono<AppEnv>()
 system.use('*', authMiddleware)
+
+// ==================== Dashboard Operational Overview ====================
+
+// GET /api/system/overview
+system.get('/overview', async (c) => {
+  const user = c.get('user')!
+  const admin = isAdmin(user)
+
+  if (admin) {
+    const cached = await kvGetJson<AdminDashboardOverview>(c.env.CACHE, CACHE_KEYS.dashboardOverview)
+    if (cached) return ok(c, cached)
+  }
+
+  const cardWhere = admin ? '' : 'WHERE user_id = ?'
+  const cocktailWhere = admin ? '' : 'WHERE user_id = ?'
+  const fileWhere = admin ? 'WHERE deleted = 0' : 'WHERE deleted = 0 AND user_id = ?'
+  const aiWhere = admin ? '' : 'WHERE user_id = ?'
+  const bindUser = (stmt: D1PreparedStatement) => (admin ? stmt : stmt.bind(user.userId))
+
+  const [cardRow, cocktailRow, userRow, fileRow, aiRow] = await Promise.all([
+    bindUser(
+      c.env.DB.prepare(
+        `SELECT
+           COUNT(*) as total,
+           SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as published,
+           SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END) as pending,
+           SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) as hidden,
+           SUM(CASE WHEN source = 'public' THEN 1 ELSE 0 END) as public_submitted,
+           COALESCE(SUM(like_count), 0) as likes,
+           COALESCE(SUM(view_count), 0) as views
+         FROM love_card ${cardWhere}`
+      )
+    ).first<Record<string, number>>(),
+    bindUser(
+      c.env.DB.prepare(
+        `SELECT
+           COUNT(*) as total,
+           SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as published,
+           SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) as hidden,
+           COALESCE(SUM(like_count), 0) as likes,
+           COALESCE(SUM(view_count), 0) as views
+         FROM cocktail_creation ${cocktailWhere}`
+      )
+    ).first<Record<string, number>>(),
+    admin
+      ? c.env.DB.prepare(
+          `SELECT COUNT(*) as total, SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as active
+           FROM sys_user WHERE deleted = 0`
+        ).first<Record<string, number>>()
+      : Promise.resolve({ total: 1, active: 1 }),
+    bindUser(
+      c.env.DB.prepare(
+        `SELECT COUNT(*) as total_files, COALESCE(SUM(size), 0) as total_size
+         FROM cms_file ${fileWhere}`
+      )
+    ).first<Record<string, number>>(),
+    bindUser(
+      c.env.DB.prepare(
+        `SELECT COUNT(*) as total, SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as success
+         FROM ai_generation_log ${aiWhere}`
+      )
+    ).first<Record<string, number>>()
+  ])
+
+  const totalSize = Number(fileRow?.total_size ?? 0)
+  const overview: AdminDashboardOverview = {
+    loveCards: {
+      total: Number(cardRow?.total ?? 0),
+      published: Number(cardRow?.published ?? 0),
+      pending: Number(cardRow?.pending ?? 0),
+      hidden: Number(cardRow?.hidden ?? 0),
+      publicSubmitted: Number(cardRow?.public_submitted ?? 0)
+    },
+    cocktails: {
+      total: Number(cocktailRow?.total ?? 0),
+      published: Number(cocktailRow?.published ?? 0),
+      hidden: Number(cocktailRow?.hidden ?? 0)
+    },
+    engagement: {
+      totalLikes: Number(cardRow?.likes ?? 0) + Number(cocktailRow?.likes ?? 0),
+      totalViews: Number(cardRow?.views ?? 0) + Number(cocktailRow?.views ?? 0)
+    },
+    users: {
+      total: Number(userRow?.total ?? 0),
+      active: Number(userRow?.active ?? 0)
+    },
+    storage: {
+      totalFiles: Number(fileRow?.total_files ?? 0),
+      totalSize,
+      totalSizeFormatted: formatFileSize(totalSize)
+    },
+    ai: {
+      totalGenerations: Number(aiRow?.total ?? 0),
+      successGenerations: Number(aiRow?.success ?? 0)
+    }
+  }
+
+  if (admin) {
+    await kvSetJson(c.env.CACHE, CACHE_KEYS.dashboardOverview, overview, 60)
+  }
+  return ok(c, overview)
+})
 
 // ==================== System Configs ====================
 
@@ -57,7 +160,7 @@ system.put('/configs', requirePermission('system:config:edit'), async (c) => {
     )
   )
 
-  await kvDelete(c.env.CACHE, CACHE_KEYS.sysConfigs, CACHE_KEYS.portalData)
+  await kvDelete(c.env.CACHE, CACHE_KEYS.sysConfigs, CACHE_KEYS.portalData, CACHE_KEYS.dashboardOverview)
   return ok(c, null, '系统配置保存成功')
 })
 
@@ -77,7 +180,7 @@ system.put('/configs/:key', requirePermission('system:config:edit'), async (c) =
     .bind(key, String(body.configValue ?? ''), body.description ?? null)
     .run()
 
-  await kvDelete(c.env.CACHE, CACHE_KEYS.sysConfigs, CACHE_KEYS.portalData)
+  await kvDelete(c.env.CACHE, CACHE_KEYS.sysConfigs, CACHE_KEYS.portalData, CACHE_KEYS.dashboardOverview)
   return ok(c, null, `配置 ${key} 已更新`)
 })
 

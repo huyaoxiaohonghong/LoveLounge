@@ -1,5 +1,6 @@
 import { get, post, put, del } from '@/utils/request'
 import type {
+  AdminDashboardOverview,
   AIGenerationLog,
   PageResult,
   SysConfig,
@@ -7,6 +8,12 @@ import type {
   SysDictType,
   SysLog
 } from '@/types'
+
+// ---------- Dashboard Overview ----------
+
+export function getDashboardOverview() {
+  return get<AdminDashboardOverview>('/system/overview')
+}
 
 // ---------- System Configs ----------
 

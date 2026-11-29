@@ -8,8 +8,14 @@ export function getLoveCardList(params: {
   size?: number
   content?: string
   status?: number
+  source?: 'public' | 'admin'
+  scope?: 'all' | 'mine'
 }) {
   return get<PageResult<LoveCard>>('/love-cards', params)
+}
+
+export function updateLoveCardStatus(id: number, status: number) {
+  return put<{ status: number }>(`/love-cards/${id}/status`, { status })
 }
 
 export function getLoveCardDetail(id: number) {

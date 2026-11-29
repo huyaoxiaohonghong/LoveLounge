@@ -20,19 +20,23 @@
     </div>
 
     <!-- 图片网格 -->
-    <div class="image-grid" v-loading="loading">
-      <div
-        v-for="file in imageFiles"
-        :key="file.id"
-        class="image-item"
-        :class="{ selected: selectedFile?.id === file.id }"
-        @click="selectFile(file)"
-      >
-        <img :src="resolveAssetUrl(file.thumbnailUrl || file.url)" :alt="file.originalName" />
-        <div class="image-name">{{ file.originalName }}</div>
+    <a-spin :spinning="loading">
+      <div class="image-grid">
+        <div
+          v-for="file in imageFiles"
+          :key="file.id"
+          class="image-item"
+          :class="{ selected: selectedFile?.id === file.id }"
+          @click="selectFile(file)"
+        >
+          <img :src="resolveAssetUrl(file.thumbnailUrl || file.url)" :alt="file.originalName" />
+          <div class="image-name">{{ file.originalName }}</div>
+        </div>
+        <div v-if="!loading && imageFiles.length === 0" class="grid-empty">
+          <a-empty description="R2 图库暂无图片" />
+        </div>
       </div>
-      <a-empty v-if="!loading && imageFiles.length === 0" description="暂无图片" />
-    </div>
+    </a-spin>
 
     <!-- 分页 -->
     <div class="picker-pagination">
@@ -157,22 +161,27 @@ function handleConfirm() {
   padding: 4px;
 }
 
+.grid-empty {
+  grid-column: 1 / -1;
+  padding: 28px 0;
+}
+
 .image-item {
   position: relative;
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   cursor: pointer;
-  border: 2px solid transparent;
+  border: 2px solid rgba(230, 184, 125, 0.14);
   transition: all 0.2s;
 
   &:hover {
-    border-color: rgba(24, 144, 255, 0.5);
+    border-color: rgba(230, 184, 125, 0.55);
   }
 
   &.selected {
-    border-color: #1890ff;
-    box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+    border-color: #e86a92;
+    box-shadow: 0 0 0 2px rgba(232, 106, 146, 0.28);
   }
 
   img {
@@ -187,8 +196,8 @@ function handleConfirm() {
     left: 0;
     right: 0;
     padding: 4px 8px;
-    background: rgba(0, 0, 0, 0.7);
-    color: #fff;
+    background: rgba(9, 8, 15, 0.78);
+    color: #f5efe6;
     font-size: 11px;
     white-space: nowrap;
     overflow: hidden;
@@ -208,8 +217,9 @@ function handleConfirm() {
   gap: 12px;
   margin-top: 16px;
   padding: 12px;
-  background: rgba(24, 144, 255, 0.1);
-  border-radius: 8px;
+  background: rgba(232, 106, 146, 0.1);
+  border: 1px solid rgba(230, 184, 125, 0.22);
+  border-radius: 10px;
 
   .preview-label {
     color: rgba(255, 255, 255, 0.6);

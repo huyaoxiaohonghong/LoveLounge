@@ -307,16 +307,65 @@
           </a-button>
         </div>
       </div>
+
+      <!-- AI 生成历史日志 -->
+      <div class="logs-section">
+        <div class="logs-header">
+          <h3>📜 AI 生成记录</h3>
+          <a-button size="small" :loading="logsLoading" @click="fetchAiLogs">刷新记录</a-button>
+        </div>
+        <a-table
+          :columns="logColumns"
+          :data-source="aiLogs"
+          :loading="logsLoading"
+          :pagination="logsPagination"
+          row-key="id"
+          size="small"
+          @change="handleLogsTableChange"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'status'">
+              <a-tag :color="record.status === 1 ? 'success' : 'error'">
+                {{ record.status === 1 ? '成功' : '失败' }}
+              </a-tag>
+            </template>
+            <template v-if="column.key === 'models'">
+              <span>{{ [record.textModel, record.imageModel].filter(Boolean).join(' / ') || '-' }}</span>
+            </template>
+            <template v-if="column.key === 'duration'">
+              <span>{{ record.generationTimeMs || 0 }} ms</span>
+            </template>
+            <template v-if="column.key === 'result'">
+              <a
+                v-if="record.imageUrl"
+                :href="resolveAssetUrl(record.imageUrl)"
+                target="_blank"
+                rel="noopener"
+              >
+                查看 R2 成图
+              </a>
+              <span v-else-if="record.errorMessage" class="log-error">{{ record.errorMessage }}</span>
+              <span v-else>-</span>
+            </template>
+          </template>
+        </a-table>
+      </div>
     </a-spin>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, h } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import { QuestionCircleOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
-import { get, post } from '@/utils/request'
+import { get, post, resolveAssetUrl } from '@/utils/request'
+import { getAIGenerationLogs } from '@/api/system'
 import * as geminiAPI from '@/api/gemini'
+import type { AIGenerationLog } from '@/types'
+
+const route = useRoute()
+const router = useRouter()
 
 interface ModelInfo {
   id: string
@@ -423,8 +472,8 @@ const fetchConfigs = async () => {
 }
 
 const testTextApi = async () => {
-  if (!textConfig.baseUrl || !textConfig.apiKey) {
-    message.warning('请先输入 URL')
+  if (!textConfig.baseUrl.trim()) {
+    message.warning('请先输入 API Base URL')
     return
   }
   testing.value = 'text'
@@ -468,8 +517,8 @@ const testTextApi = async () => {
 }
 
 const testImageApi = async () => {
-  if (!imageConfig.baseUrl || !imageConfig.apiKey) {
-    message.warning('请先输入 URL')
+  if (!imageConfig.baseUrl.trim()) {
+    message.warning('请先输入 API Base URL')
     return
   }
   testing.value = 'image'
@@ -606,27 +655,15 @@ const handleGoogleAuth = async () => {
     const urlData = (urlRes as any).data || urlRes
     const authUrl = urlData.authUrl
     
-    // ✅ 保存code_verifier到ref（PKCE流程必需）
     if (urlData.codeVerifier) {
       codeVerifier.value = urlData.codeVerifier
-      console.log('✅ 已保存 codeVerifier:', codeVerifier.value.substring(0, 20) + '...')
-      console.log('🔍 调试：codeVerifier.value 完整长度:', codeVerifier.value.length)
-      console.log('🔍 调试：codeVerifier ref 类型:', typeof codeVerifier.value)
-    } else {
-      console.error('❌ 警告：API未返回codeVerifier！')
     }
-    
+
     if (!authUrl) {
       message.error('获取授权URL失败')
       authLoading.value = false
       return
     }
-    
-    console.log('🔐 PKCE模式:', {
-      authUrl: authUrl.substring(0, 100) + '...',
-      codeVerifier: codeVerifier.value?.substring(0, 20) + '...',
-      codeChallenge: urlData.codeChallenge?.substring(0, 20) + '...'
-    })
     
     // 显示授权链接和输入框
     Modal.confirm({
@@ -681,19 +718,8 @@ const handleGoogleAuth = async () => {
           }
           
           // 提交授权码（PKCE模式：包含code_verifier）
-          message.loading({ content: '正在处理授权...', key: 'auth-process', duration: 0 })
-          
-          console.log('🔍 提交前检查 codeVerifier.value:', codeVerifier.value)
-          console.log('🔍 提交前检查 codeVerifier.value类型:', typeof codeVerifier.value)
-          console.log('🔍 提交前检查 codeVerifier.value长度:', codeVerifier.value?.length || 0)
-          
-          console.log('📤 提交OAuth回调:', {
-            code: code.substring(0, 10) + '...',
-            hasVerifier: !!codeVerifier.value,
-            verifierLength: codeVerifier.value?.length || 0
-          })
-          
-          // ✅ 传递codeVerifier（PKCE流程必需）
+          message.loading({ content: '正在处理授权...', key: 'oauth-process', duration: 0 })
+
           await geminiAPI.handleCallback({ 
             code,
             codeVerifier: codeVerifier.value
@@ -805,13 +831,82 @@ const handleRevokeAuth = () => {
   })
 }
 
+// ========== AI 生成历史日志 ==========
+const logsLoading = ref(false)
+const aiLogs = ref<AIGenerationLog[]>([])
+const logsPagination = reactive({ current: 1, pageSize: 8, total: 0 })
+
+const logColumns = [
+  { title: '创作名称', dataIndex: 'cocktailName', key: 'cocktailName', width: 150 },
+  { title: '使用模型', key: 'models', ellipsis: true },
+  { title: '耗时', key: 'duration', width: 90 },
+  { title: '状态', key: 'status', width: 80 },
+  { title: '结果 / 错误信息', key: 'result', ellipsis: true },
+  { title: '时间', dataIndex: 'createTime', key: 'createTime', width: 170 }
+]
+
+const fetchAiLogs = async () => {
+  logsLoading.value = true
+  try {
+    const res = await getAIGenerationLogs({
+      current: logsPagination.current,
+      size: logsPagination.pageSize
+    })
+    aiLogs.value = res.data?.records || []
+    logsPagination.total = res.data?.total || 0
+  } catch (e) {
+    console.error('Failed to load AI logs', e)
+  } finally {
+    logsLoading.value = false
+  }
+}
+
+const handleLogsTableChange = (pag: any) => {
+  logsPagination.current = pag.current
+  logsPagination.pageSize = pag.pageSize
+  fetchAiLogs()
+}
+
 onMounted(() => {
+  if (route.query.oauth === 'success') {
+    message.success('Google OAuth 授权成功！')
+    router.replace({ path: route.path })
+  } else if (route.query.oauth === 'error') {
+    message.error(`Google OAuth 授权失败：${String(route.query.message || '未知错误')}`)
+    router.replace({ path: route.path })
+  }
   fetchConfigs()
   fetchOAuthStatus()
+  fetchAiLogs()
 })
 </script>
 
 <style lang="scss" scoped>
+.logs-section {
+  margin-top: 24px;
+  padding: 22px 24px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(24, 20, 36, 0.94), rgba(15, 13, 24, 0.96));
+  border: 1px solid rgba(230, 184, 125, 0.16);
+
+  .logs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+
+    h3 {
+      margin: 0;
+      font-size: 16px;
+      color: #f5efe6;
+    }
+  }
+
+  .log-error {
+    color: #f87171;
+    font-size: 12px;
+  }
+}
 .ai-config-page {
   padding: 0;
 }

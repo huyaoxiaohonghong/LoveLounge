@@ -156,7 +156,7 @@
               </a-avatar>
               <div class="user-meta">
                 <span class="username">{{ userStore.nickname || userStore.username }}</span>
-                <span class="user-role">Atelier Curator</span>
+                <span class="user-role">{{ roleDisplayLabel }}</span>
               </div>
               <DownOutlined class="dropdown-arrow" />
             </div>
@@ -262,21 +262,36 @@ function getIcon(iconName?: string) {
   return iconMap[iconName] || null
 }
 
+const roleDisplayLabel = computed(() => {
+  if (userStore.hasRole('admin')) return '超级管理员 · Admin'
+  if (userStore.roles.length > 0) return userStore.roles.join(' / ')
+  return '馆内策展成员'
+})
+
 const menuList = computed(() => {
   const layoutRoute = asyncRoutes.find((r) => r.name === 'Layout')
   const routes = layoutRoute?.children?.filter((r) => !r.meta?.hidden) || []
 
   const processRoutes = (items: any[], parentPath = ''): any[] => {
-    return items.map((item) => {
+    const out: any[] = []
+    for (const item of items) {
       const fullPath = parentPath ? `${parentPath}/${item.path}` : `/${item.path}`
-      return {
-        ...item,
-        fullPath,
-        children: item.children?.filter((c: any) => !c.meta?.hidden)
-          ? processRoutes(item.children.filter((c: any) => !c.meta?.hidden), fullPath)
-          : undefined
+      if (item.children && item.children.length > 0) {
+        const visibleChildren = processRoutes(
+          item.children.filter((c: any) => !c.meta?.hidden),
+          fullPath
+        )
+        if (visibleChildren.length > 0) {
+          out.push({ ...item, fullPath, children: visibleChildren })
+        }
+      } else {
+        const perm = item.meta?.permission as string | undefined
+        if (!perm || userStore.hasPermission(perm)) {
+          out.push({ ...item, fullPath, children: undefined })
+        }
       }
-    })
+    }
+    return out
   }
 
   return processRoutes(routes)

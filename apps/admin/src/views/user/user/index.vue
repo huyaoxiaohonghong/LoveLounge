@@ -69,7 +69,7 @@
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'avatar'">
-            <a-avatar :src="record.avatar" :size="40" class="user-avatar">
+            <a-avatar :src="resolveAssetUrl(record.avatar)" :size="40" class="user-avatar">
               {{ record.nickname?.charAt(0) }}
             </a-avatar>
           </template>
@@ -185,6 +185,22 @@
         </a-checkbox-group>
       </div>
     </a-modal>
+    <!-- 重置密码弹窗 -->
+    <a-modal
+      v-model:open="resetPwdVisible"
+      title="重置用户密码"
+      :confirm-loading="resetPwdLoading"
+      @ok="handleResetPwdSubmit"
+    >
+      <a-form layout="vertical">
+        <p class="assign-tip">
+          为用户 <strong>{{ resetPwdUser?.nickname || resetPwdUser?.username }}</strong> 设置新密码（保存后将立即踢出其现有登录会话）：
+        </p>
+        <a-form-item label="新密码（至少 6 位）" required>
+          <a-input-password v-model:value="resetPwdValue" placeholder="请输入新密码" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
   </div>
 </template>
 
@@ -213,6 +229,7 @@ import {
   assignUserRoles,
   getAllRoles
 } from '@/api/user'
+import { resolveAssetUrl } from '@/utils/request'
 import type { SysUser, SysRole } from '@/types'
 
 // 搜索表单
@@ -357,9 +374,24 @@ function handleAdd() {
   modalVisible.value = true
 }
 
+// 重置密码弹窗
+const resetPwdVisible = ref(false)
+const resetPwdLoading = ref(false)
+const resetPwdUser = ref<SysUser | null>(null)
+const resetPwdValue = ref('')
+
 function handleEdit(record: SysUser) {
   isEdit.value = true
-  Object.assign(formState, record)
+  Object.assign(formState, {
+    id: record.id,
+    username: record.username,
+    password: '',
+    nickname: record.nickname,
+    email: record.email,
+    phone: record.phone,
+    status: record.status,
+    remark: record.remark || ''
+  })
   modalVisible.value = true
 }
 
@@ -368,8 +400,14 @@ async function handleSubmit() {
     await formRef.value?.validate()
     submitLoading.value = true
     
-    if (isEdit.value) {
-      await updateUser(formState.id!, formState)
+    if (isEdit.value && formState.id) {
+      await updateUser(formState.id, {
+        nickname: formState.nickname,
+        email: formState.email,
+        phone: formState.phone,
+        status: formState.status,
+        remark: formState.remark
+      })
       message.success('编辑成功')
     } else {
       await createUser(formState)
@@ -431,20 +469,27 @@ async function handleStatusChange(record: SysUser & { statusLoading?: boolean },
 }
 
 function handleResetPwd(record: SysUser) {
-  Modal.confirm({
-    title: '重置密码',
-    content: `确定要重置用户 "${record.nickname}" 的密码吗？`,
-    okText: '确定',
-    cancelText: '取消',
-    onOk: async () => {
-      try {
-        await resetPassword(record.id!, '123456')
-        message.success('密码已重置为：123456')
-      } catch (error: any) {
-        message.error(error.message || '重置密码失败')
-      }
-    }
-  })
+  resetPwdUser.value = record
+  resetPwdValue.value = ''
+  resetPwdVisible.value = true
+}
+
+async function handleResetPwdSubmit() {
+  if (!resetPwdUser.value) return
+  if (resetPwdValue.value.length < 6) {
+    message.warning('新密码长度不能少于 6 位')
+    return
+  }
+  resetPwdLoading.value = true
+  try {
+    await resetPassword(resetPwdUser.value.id!, resetPwdValue.value)
+    message.success('密码重置成功，该用户原有会话已失效')
+    resetPwdVisible.value = false
+  } catch (error: any) {
+    message.error(error.message || '重置密码失败')
+  } finally {
+    resetPwdLoading.value = false
+  }
 }
 
 function handleAssignRole(record: SysUser) {
@@ -470,8 +515,31 @@ async function handleRoleSubmit() {
 }
 
 function handleExport() {
-  message.info('正在导出用户数据...')
-  // TODO: 实现导出功能
+  if (dataList.value.length === 0) {
+    message.warning('当前页暂无可导出的用户数据')
+    return
+  }
+  const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`
+  const header = ['ID', '用户名', '昵称', '角色', '邮箱', '手机号', '状态', '创建时间']
+  const rows = dataList.value.map((u) => [
+    u.id,
+    u.username,
+    u.nickname,
+    (u.roles || []).map((r) => r.name).join(' / '),
+    u.email,
+    u.phone,
+    u.status === 1 ? '启用' : '禁用',
+    u.createTime
+  ])
+  const csv = '\uFEFF' + [header, ...rows].map((line) => line.map(escapeCsv).join(',')).join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `lovelounge-users-${new Date().toISOString().slice(0, 10)}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+  message.success(`已导出 ${dataList.value.length} 条用户记录（CSV）`)
 }
 
 onMounted(() => {
