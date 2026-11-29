@@ -625,4 +625,81 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     ).json()) as any
     expect(detailAfterUnlink.data.loveCardId).toBeNull()
   })
+
+  it('supports spirit base & ingredient CRUD with reference protection and returns 7-day dashboard analytics', async () => {
+    // Referenced base #1 cannot be deleted
+    const delReferenced = await req('/api/cocktail/bases/1', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })
+    expect(delReferenced.status).toBe(400)
+
+    // Create -> update -> delete a custom spirit base
+    const createBase = await req('/api/cocktail/bases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        name: '梅子酒',
+        nameEn: 'Umeshu',
+        type: 'umeshu',
+        description: '酸甜微醺的日式青梅利口酒',
+        color: '#E6B87D',
+        alcoholContent: 14,
+        sort: 20
+      })
+    })
+    expect(createBase.status).toBe(200)
+    const baseId = ((await createBase.json()) as any).data.id
+
+    const updBase = await req(`/api/cocktail/bases/${baseId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ alcoholContent: 15, status: 0 })
+    })
+    expect(updBase.status).toBe(200)
+
+    const allBases = (await (
+      await req('/api/cocktail/bases?includeAll=1', {
+        headers: { Authorization: `Bearer ${adminToken}` }
+      })
+    ).json()) as any
+    expect(allBases.data.some((b: any) => b.id === baseId && b.status === 0)).toBe(true)
+
+    const delBase = await req(`/api/cocktail/bases/${baseId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })
+    expect(delBase.status).toBe(200)
+
+    // Create -> update -> delete an ingredient
+    const createIng = await req('/api/cocktail/ingredients', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        name: '接骨木花糖浆',
+        nameEn: 'Elderflower Syrup',
+        type: 'syrup',
+        color: '#FDE68A',
+        sort: 40
+      })
+    })
+    expect(createIng.status).toBe(200)
+    const ingId = ((await createIng.json()) as any).data.id
+
+    const delIng = await req(`/api/cocktail/ingredients/${ingId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })
+    expect(delIng.status).toBe(200)
+
+    // Dashboard overview returns 7-day trend & spirit base distribution
+    const overview = (await (
+      await req('/api/system/overview', {
+        headers: { Authorization: `Bearer ${adminToken}` }
+      })
+    ).json()) as any
+    expect(overview.data.trend.length).toBe(7)
+    expect(overview.data.baseDistribution.length).toBe(6)
+    expect(overview.data.baseDistribution.reduce((s: number, b: any) => s + b.count, 0)).toBeGreaterThanOrEqual(8)
+  })
 })

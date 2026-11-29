@@ -29,7 +29,26 @@ system.get('/overview', async (c) => {
   const aiWhere = admin ? '' : 'WHERE user_id = ?'
   const bindUser = (stmt: D1PreparedStatement) => (admin ? stmt : stmt.bind(user.userId))
 
-  const [cardRow, cocktailRow, userRow, fileRow, aiRow] = await Promise.all([
+  // Build rolling last-7-days UTC date keys
+  const dayKeys: string[] = []
+  const now = new Date()
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i))
+    dayKeys.push(d.toISOString().slice(0, 10))
+  }
+  const sinceDate = `${dayKeys[0]} 00:00:00`
+
+  const [
+    cardRow,
+    cocktailRow,
+    userRow,
+    fileRow,
+    aiRow,
+    cardTrendRows,
+    cocktailTrendRows,
+    logTrendRows,
+    baseDistRows
+  ] = await Promise.all([
     bindUser(
       c.env.DB.prepare(
         `SELECT
@@ -71,8 +90,60 @@ system.get('/overview', async (c) => {
         `SELECT COUNT(*) as total, SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as success
          FROM ai_generation_log ${aiWhere}`
       )
-    ).first<Record<string, number>>()
+    ).first<Record<string, number>>(),
+    c.env.DB.prepare(
+      `SELECT substr(create_time, 1, 10) as day, COUNT(*) as cnt
+       FROM love_card
+       WHERE create_time >= ? ${admin ? '' : 'AND user_id = ?'}
+       GROUP BY day`
+    )
+      .bind(...(admin ? [sinceDate] : [sinceDate, user.userId]))
+      .all<{ day: string; cnt: number }>(),
+    c.env.DB.prepare(
+      `SELECT substr(create_time, 1, 10) as day, COUNT(*) as cnt
+       FROM cocktail_creation
+       WHERE create_time >= ? ${admin ? '' : 'AND user_id = ?'}
+       GROUP BY day`
+    )
+      .bind(...(admin ? [sinceDate] : [sinceDate, user.userId]))
+      .all<{ day: string; cnt: number }>(),
+    c.env.DB.prepare(
+      `SELECT substr(create_time, 1, 10) as day, COUNT(*) as cnt
+       FROM sys_log
+       WHERE create_time >= ? ${admin ? '' : 'AND user_id = ?'}
+       GROUP BY day`
+    )
+      .bind(...(admin ? [sinceDate] : [sinceDate, user.userId]))
+      .all<{ day: string; cnt: number }>(),
+    c.env.DB.prepare(
+      `SELECT b.id, b.name, b.color, COUNT(cc.id) as cnt
+       FROM cocktail_base b
+       LEFT JOIN cocktail_creation cc ON cc.base_id = b.id ${admin ? '' : 'AND cc.user_id = ?'}
+       WHERE b.status = 1
+       GROUP BY b.id
+       ORDER BY cnt DESC, b.sort ASC`
+    )
+      .bind(...(admin ? [] : [user.userId]))
+      .all<{ id: number; name: string; color: string; cnt: number }>()
   ])
+
+  const cardDayMap = new Map(cardTrendRows.results.map((r) => [r.day, Number(r.cnt)]))
+  const cocktailDayMap = new Map(cocktailTrendRows.results.map((r) => [r.day, Number(r.cnt)]))
+  const logDayMap = new Map(logTrendRows.results.map((r) => [r.day, Number(r.cnt)]))
+
+  const trend = dayKeys.map((date) => ({
+    date,
+    loveCards: cardDayMap.get(date) ?? 0,
+    cocktails: cocktailDayMap.get(date) ?? 0,
+    operations: logDayMap.get(date) ?? 0
+  }))
+
+  const baseDistribution = baseDistRows.results.map((r) => ({
+    id: Number(r.id),
+    name: String(r.name),
+    color: String(r.color || '#E6B87D'),
+    count: Number(r.cnt ?? 0)
+  }))
 
   const totalSize = Number(fileRow?.total_size ?? 0)
   const overview: AdminDashboardOverview = {
@@ -104,7 +175,9 @@ system.get('/overview', async (c) => {
     ai: {
       totalGenerations: Number(aiRow?.total ?? 0),
       successGenerations: Number(aiRow?.success ?? 0)
-    }
+    },
+    trend,
+    baseDistribution
   }
 
   if (admin) {

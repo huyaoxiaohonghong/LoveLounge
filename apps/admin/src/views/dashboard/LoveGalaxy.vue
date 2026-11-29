@@ -50,6 +50,78 @@
       </div>
     </div>
 
+    <!-- Atelier Analytics Row: 7-Day Activity Pulse + Spirit Base Distribution -->
+    <div v-if="overview && (overview.trend?.length || overview.baseDistribution?.length)" class="analytics-grid">
+      <div class="analytics-card">
+        <div class="analytics-head">
+          <div>
+            <h3>近 7 天工坊活跃趋势</h3>
+            <span>每日新增情书、特调与后台操作审计</span>
+          </div>
+          <div class="chart-legend">
+            <span><i class="swatch rose"></i>情书</span>
+            <span><i class="swatch gold"></i>特调</span>
+            <span><i class="swatch plum"></i>操作</span>
+          </div>
+        </div>
+        <svg viewBox="0 0 420 148" class="trend-svg" role="img" aria-label="近7天活跃趋势图">
+          <line x1="20" y1="24" x2="404" y2="24" stroke="rgba(230,184,125,0.1)" stroke-dasharray="3 3" />
+          <line x1="20" y1="68" x2="404" y2="68" stroke="rgba(230,184,125,0.1)" stroke-dasharray="3 3" />
+          <line x1="20" y1="112" x2="404" y2="112" stroke="rgba(230,184,125,0.22)" />
+          <g v-for="pt in trendBars" :key="pt.date">
+            <rect :x="pt.x" :y="112 - pt.cardH" width="10" :height="pt.cardH" rx="3" fill="#E86A92">
+              <title>{{ pt.date }} 情书: {{ pt.loveCards }}</title>
+            </rect>
+            <rect :x="pt.x + 12" :y="112 - pt.cocktailH" width="10" :height="pt.cocktailH" rx="3" fill="#E6B87D">
+              <title>{{ pt.date }} 特调: {{ pt.cocktails }}</title>
+            </rect>
+            <rect :x="pt.x + 24" :y="112 - pt.opH" width="10" :height="pt.opH" rx="3" fill="#A78BFA" opacity="0.82">
+              <title>{{ pt.date }} 操作: {{ pt.operations }}</title>
+            </rect>
+            <text
+              :x="pt.x + 17"
+              y="134"
+              text-anchor="middle"
+              fill="rgba(166,158,181,0.82)"
+              font-size="10.5"
+            >
+              {{ pt.shortDate }}
+            </text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="analytics-card">
+        <div class="analytics-head">
+          <div>
+            <h3>馆藏基酒特调分布</h3>
+            <span>各经典烈酒在酒单中的创作占比</span>
+          </div>
+          <a-button type="link" size="small" @click="router.push('/cocktail')">管理基酒库 →</a-button>
+        </div>
+        <div class="base-dist-list">
+          <div v-for="item in overview.baseDistribution" :key="item.id" class="dist-row">
+            <div class="dist-meta">
+              <span class="dist-name">
+                <i class="dist-dot" :style="{ background: item.color }"></i>
+                {{ item.name }}
+              </span>
+              <span class="dist-count">{{ item.count }} 款</span>
+            </div>
+            <div class="dist-track">
+              <div
+                class="dist-fill"
+                :style="{
+                  width: `${Math.max(item.count > 0 ? 12 : 0, (item.count / maxBaseCount) * 100)}%`,
+                  background: item.color === '#FFFFFF' ? '#E6B87D' : item.color
+                }"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Header Section -->
     <div class="galaxy-header">
       <div class="header-content">
@@ -277,6 +349,26 @@ const totalLikes = computed(
   () =>
     loveCards.value.reduce((sum, c) => sum + c.likeCount, 0) +
     cocktails.value.reduce((sum, c) => sum + c.likeCount, 0)
+)
+
+const trendBars = computed(() => {
+  const list = overview.value?.trend || []
+  const maxVal = Math.max(
+    1,
+    ...list.flatMap((d) => [d.loveCards, d.cocktails, d.operations])
+  )
+  return list.map((d, idx) => ({
+    ...d,
+    shortDate: d.date.slice(5),
+    x: 28 + idx * 54,
+    cardH: d.loveCards > 0 ? Math.max(6, Math.round((d.loveCards / maxVal) * 86)) : 2,
+    cocktailH: d.cocktails > 0 ? Math.max(6, Math.round((d.cocktails / maxVal) * 86)) : 2,
+    opH: d.operations > 0 ? Math.max(6, Math.round((d.operations / maxVal) * 86)) : 2
+  }))
+})
+
+const maxBaseCount = computed(() =>
+  Math.max(1, ...(overview.value?.baseDistribution || []).map((b) => b.count))
 )
 
 const handleLikeSelected = async () => {
@@ -629,6 +721,122 @@ onUnmounted(() => {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 20px;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.analytics-card {
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(24, 20, 36, 0.94), rgba(15, 13, 24, 0.96));
+  border: 1px solid $glass-border;
+
+  .analytics-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+
+    h3 {
+      margin: 0 0 3px;
+      font-family: $font-serif;
+      font-size: 16px;
+      color: $text-primary;
+    }
+
+    span {
+      font-size: 12px;
+      color: $text-muted;
+    }
+  }
+}
+
+.chart-legend {
+  display: flex;
+  gap: 12px;
+  font-size: 11.5px;
+  color: $text-secondary;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+
+    &.rose {
+      background: #e86a92;
+    }
+    &.gold {
+      background: #e6b87d;
+    }
+    &.plum {
+      background: #a78bfa;
+    }
+  }
+}
+
+.trend-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.base-dist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dist-row {
+  .dist-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    margin-bottom: 4px;
+  }
+
+  .dist-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: $text-primary;
+  }
+
+  .dist-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+  }
+
+  .dist-count {
+    color: $accent-color;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dist-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+  }
+
+  .dist-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
 }
 
 .kpi-card {
@@ -987,6 +1195,10 @@ onUnmounted(() => {
 @media (max-width: 1080px) {
   .kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .analytics-grid {
+    grid-template-columns: 1fr;
   }
 }
 

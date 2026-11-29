@@ -59,14 +59,198 @@ async function getIngredientsCached(env: AppEnv['Bindings']): Promise<CocktailIn
   return list
 }
 
+const baseSchema = z.object({
+  name: z.string().trim().min(1, '请输入基酒名称').max(50),
+  nameEn: z.string().trim().max(60).optional().default(''),
+  type: z.string().trim().min(1, '请输入基酒类型编码').max(30),
+  description: z.string().trim().max(300).optional().default(''),
+  icon: z.string().trim().max(50).optional().default(''),
+  color: z.string().trim().max(30).optional().default('#E6B87D'),
+  alcoholContent: z.number().min(0).max(96).optional().default(40),
+  sort: z.number().int().optional().default(0),
+  status: z.number().int().min(0).max(1).optional().default(1)
+})
+
+const ingredientSchema = z.object({
+  name: z.string().trim().min(1, '请输入配料名称').max(50),
+  nameEn: z.string().trim().max(60).optional().default(''),
+  type: z.string().trim().min(1, '请选择配料分类').max(30),
+  description: z.string().trim().max(300).optional().default(''),
+  color: z.string().trim().max(30).optional().default('#FFFFFF'),
+  icon: z.string().trim().max(50).optional().default(''),
+  sort: z.number().int().optional().default(0),
+  status: z.number().int().min(0).max(1).optional().default(1)
+})
+
 // GET /api/cocktail/bases
 cocktail.get('/bases', async (c) => {
+  const user = c.get('user')
+  if (c.req.query('includeAll') === '1' && isAdmin(user)) {
+    const res = await c.env.DB.prepare(
+      'SELECT * FROM cocktail_base ORDER BY sort ASC, id ASC'
+    ).all<Record<string, unknown>>()
+    return ok(c, res.results.map(mapCocktailBase))
+  }
   return ok(c, await getBasesCached(c.env))
+})
+
+// POST /api/cocktail/bases
+cocktail.post('/bases', requirePermission('cocktail:creation:edit'), async (c) => {
+  const body = await c.req.json().catch(() => null)
+  const parsed = baseSchema.safeParse(body)
+  if (!parsed.success) return fail(c, parsed.error.errors[0]?.message || '参数错误', 400)
+
+  const d = parsed.data
+  const res = await c.env.DB.prepare(
+    `INSERT INTO cocktail_base (name, name_en, type, description, icon, color, alcohol_content, sort, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(d.name, d.nameEn, d.type, d.description, d.icon, d.color, d.alcoholContent, d.sort, d.status)
+    .run()
+  await invalidateCocktailCache(c.env.CACHE)
+  return ok(c, { id: Number(res.meta.last_row_id) }, '新增基酒成功')
+})
+
+// PUT /api/cocktail/bases/:id
+cocktail.put('/bases/:id', requirePermission('cocktail:creation:edit'), async (c) => {
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的基酒 ID', 400)
+
+  const body = await c.req.json().catch(() => null)
+  const parsed = baseSchema.partial().safeParse(body)
+  if (!parsed.success) return fail(c, parsed.error.errors[0]?.message || '参数错误', 400)
+
+  const d = parsed.data
+  const res = await c.env.DB.prepare(
+    `UPDATE cocktail_base
+     SET name = COALESCE(?, name),
+         name_en = COALESCE(?, name_en),
+         type = COALESCE(?, type),
+         description = COALESCE(?, description),
+         icon = COALESCE(?, icon),
+         color = COALESCE(?, color),
+         alcohol_content = COALESCE(?, alcohol_content),
+         sort = COALESCE(?, sort),
+         status = COALESCE(?, status)
+     WHERE id = ?`
+  )
+    .bind(
+      d.name ?? null,
+      d.nameEn ?? null,
+      d.type ?? null,
+      d.description ?? null,
+      d.icon ?? null,
+      d.color ?? null,
+      d.alcoholContent ?? null,
+      d.sort ?? null,
+      d.status ?? null,
+      id
+    )
+    .run()
+  if ((res.meta.changes ?? 0) === 0) return fail(c, '基酒不存在', 404)
+
+  await invalidateCocktailCache(c.env.CACHE)
+  return ok(c, null, '更新基酒成功')
+})
+
+// DELETE /api/cocktail/bases/:id
+cocktail.delete('/bases/:id', requirePermission('cocktail:creation:delete'), async (c) => {
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的基酒 ID', 400)
+
+  const used = await c.env.DB.prepare('SELECT COUNT(*) as cnt FROM cocktail_creation WHERE base_id = ?')
+    .bind(id)
+    .first<{ cnt: number }>()
+  if (Number(used?.cnt ?? 0) > 0) {
+    return fail(c, `该基酒已被 ${used?.cnt} 款特调引用，请先调整配方或将其设为停用`, 400)
+  }
+
+  const res = await c.env.DB.prepare('DELETE FROM cocktail_base WHERE id = ?').bind(id).run()
+  if ((res.meta.changes ?? 0) === 0) return fail(c, '基酒不存在', 404)
+
+  await invalidateCocktailCache(c.env.CACHE)
+  return ok(c, null, '删除基酒成功')
 })
 
 // GET /api/cocktail/ingredients
 cocktail.get('/ingredients', async (c) => {
+  const user = c.get('user')
+  if (c.req.query('includeAll') === '1' && isAdmin(user)) {
+    const res = await c.env.DB.prepare(
+      'SELECT * FROM cocktail_ingredient ORDER BY sort ASC, id ASC'
+    ).all<Record<string, unknown>>()
+    return ok(c, res.results.map(mapCocktailIngredient))
+  }
   return ok(c, await getIngredientsCached(c.env))
+})
+
+// POST /api/cocktail/ingredients
+cocktail.post('/ingredients', requirePermission('cocktail:creation:edit'), async (c) => {
+  const body = await c.req.json().catch(() => null)
+  const parsed = ingredientSchema.safeParse(body)
+  if (!parsed.success) return fail(c, parsed.error.errors[0]?.message || '参数错误', 400)
+
+  const d = parsed.data
+  const res = await c.env.DB.prepare(
+    `INSERT INTO cocktail_ingredient (name, name_en, type, description, color, icon, sort, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(d.name, d.nameEn, d.type, d.description, d.color, d.icon, d.sort, d.status)
+    .run()
+  await invalidateCocktailCache(c.env.CACHE)
+  return ok(c, { id: Number(res.meta.last_row_id) }, '新增配料成功')
+})
+
+// PUT /api/cocktail/ingredients/:id
+cocktail.put('/ingredients/:id', requirePermission('cocktail:creation:edit'), async (c) => {
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的配料 ID', 400)
+
+  const body = await c.req.json().catch(() => null)
+  const parsed = ingredientSchema.partial().safeParse(body)
+  if (!parsed.success) return fail(c, parsed.error.errors[0]?.message || '参数错误', 400)
+
+  const d = parsed.data
+  const res = await c.env.DB.prepare(
+    `UPDATE cocktail_ingredient
+     SET name = COALESCE(?, name),
+         name_en = COALESCE(?, name_en),
+         type = COALESCE(?, type),
+         description = COALESCE(?, description),
+         color = COALESCE(?, color),
+         icon = COALESCE(?, icon),
+         sort = COALESCE(?, sort),
+         status = COALESCE(?, status)
+     WHERE id = ?`
+  )
+    .bind(
+      d.name ?? null,
+      d.nameEn ?? null,
+      d.type ?? null,
+      d.description ?? null,
+      d.color ?? null,
+      d.icon ?? null,
+      d.sort ?? null,
+      d.status ?? null,
+      id
+    )
+    .run()
+  if ((res.meta.changes ?? 0) === 0) return fail(c, '配料不存在', 404)
+
+  await invalidateCocktailCache(c.env.CACHE)
+  return ok(c, null, '更新配料成功')
+})
+
+// DELETE /api/cocktail/ingredients/:id
+cocktail.delete('/ingredients/:id', requirePermission('cocktail:creation:delete'), async (c) => {
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的配料 ID', 400)
+
+  const res = await c.env.DB.prepare('DELETE FROM cocktail_ingredient WHERE id = ?').bind(id).run()
+  if ((res.meta.changes ?? 0) === 0) return fail(c, '配料不存在', 404)
+
+  await invalidateCocktailCache(c.env.CACHE)
+  return ok(c, null, '删除配料成功')
 })
 
 // GET /api/cocktail/galaxy (Cached in Workers KV)

@@ -388,6 +388,20 @@ export interface PublicLoveCardSubmitResponse {
   card?: PublicLoveCard
 }
 
+export interface DashboardDailyPoint {
+  date: string
+  loveCards: number
+  cocktails: number
+  operations: number
+}
+
+export interface DashboardBaseShare {
+  id: number
+  name: string
+  color: string
+  count: number
+}
+
 export interface AdminDashboardOverview {
   loveCards: {
     total: number
@@ -418,6 +432,8 @@ export interface AdminDashboardOverview {
     totalGenerations: number
     successGenerations: number
   }
+  trend: DashboardDailyPoint[]
+  baseDistribution: DashboardBaseShare[]
 }
 
 export interface PortalStats {

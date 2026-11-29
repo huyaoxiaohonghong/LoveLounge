@@ -3,14 +3,21 @@
     <!-- 页面标题 -->
     <div class="page-header">
       <div class="header-content">
-        <h1 class="page-title">🍹 酒馆管理</h1>
-        <p class="page-desc">调配独特的鸡尾酒，用AI生成精美图片</p>
+        <h1 class="page-title">🍹 酒馆策展管理</h1>
+        <p class="page-desc">统一管理原创特调酒单、馆藏基酒图鉴与风味配料库</p>
       </div>
-      <a-button type="primary" @click="showMixerModal">
+      <a-button v-if="activeTab === 'creations'" type="primary" @click="showMixerModal">
         <PlusOutlined /> 调配鸡尾酒
       </a-button>
     </div>
 
+    <a-tabs v-model:activeKey="activeTab" class="bar-tabs">
+      <a-tab-pane key="creations" tab="特调酒单" />
+      <a-tab-pane key="bases" tab="基酒图鉴库" />
+      <a-tab-pane key="ingredients" tab="风味配料库" />
+    </a-tabs>
+
+    <template v-if="activeTab === 'creations'">
     <!-- 搜索栏 -->
     <div class="search-bar">
       <a-input-search
@@ -120,6 +127,19 @@
         @change="handlePageChange"
       />
     </div>
+    </template>
+
+    <CocktailCatalogManager
+      v-else-if="activeTab === 'bases'"
+      mode="base"
+      @changed="fetchBaseData"
+    />
+
+    <CocktailCatalogManager
+      v-else
+      mode="ingredient"
+      @changed="fetchBaseData"
+    />
 
     <!-- 调酒弹窗 -->
     <a-modal
@@ -301,6 +321,7 @@ import {
   EyeOutlined, HeartOutlined, CloseOutlined, PictureOutlined, RobotOutlined
 } from '@ant-design/icons-vue'
 import ImagePicker from '@/components/ImagePicker.vue'
+import CocktailCatalogManager from '@/components/CocktailCatalogManager.vue'
 import { 
   getCocktailBases, getCocktailIngredients, getCocktailCreationList,
   createCocktailCreation, updateCocktailCreation, updateCocktailStatus, deleteCocktailCreation,
@@ -312,6 +333,7 @@ import { resolveAssetUrl } from '@/utils/request'
 import type { CmsFile } from '@/types'
 
 // 数据
+const activeTab = ref<'creations' | 'bases' | 'ingredients'>('creations')
 const loading = ref(false)
 const bases = ref<CocktailBase[]>([])
 const ingredients = ref<CocktailIngredient[]>([])
