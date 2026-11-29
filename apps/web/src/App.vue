@@ -45,6 +45,10 @@
         </nav>
 
         <div class="nav-actions">
+          <button type="button" class="nav-matcher" @click="matcherOpen = true">
+            <span>今晚喝什么</span>
+          </button>
+
           <button
             v-if="siteInfo.allowPublicCardSubmit"
             type="button"
@@ -86,6 +90,13 @@
           >
             {{ nav.label }}
           </a>
+          <button
+            type="button"
+            class="mobile-matcher-btn"
+            @click="mobileMenuOpen = false; matcherOpen = true"
+          >
+            🍸 今晚喝什么 · 微醺情绪匹配
+          </button>
           <button
             v-if="siteInfo.allowPublicCardSubmit"
             type="button"
@@ -134,16 +145,19 @@
                   <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </button>
+              <button type="button" class="btn-hero compose" @click="matcherOpen = true">
+                <span>今晚喝什么 ✦</span>
+              </button>
               <button
                 v-if="siteInfo.allowPublicCardSubmit"
                 type="button"
-                class="btn-hero compose"
+                class="btn-hero ghost"
                 @click="composerOpen = true"
               >
                 <span>投递星空信笺</span>
               </button>
               <button type="button" class="btn-hero ghost" @click="drawSerendipity">
-                <span>✦ 随机邂逅</span>
+                <span>随机邂逅</span>
               </button>
             </div>
 
@@ -402,17 +416,22 @@
             <p>每一杯特调都记录着独一无二的基酒风骨与配料比例。点击酒杯即可打开完整调酒手记。</p>
           </div>
 
-          <div class="section-search">
-            <svg viewBox="0 0 24 24" class="search-icon" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.7" />
-              <path d="m20 20-3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
-            </svg>
-            <input
-              v-model.trim="cocktailKeyword"
-              type="text"
-              placeholder="搜索酒名、风味描述或配料..."
-              aria-label="搜索特调鸡尾酒"
-            />
+          <div class="section-tools">
+            <div class="section-search">
+              <svg viewBox="0 0 24 24" class="search-icon" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.7" />
+                <path d="m20 20-3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+              </svg>
+              <input
+                v-model.trim="cocktailKeyword"
+                type="text"
+                placeholder="搜索酒名、风味描述或配料..."
+                aria-label="搜索特调鸡尾酒"
+              />
+            </div>
+            <button type="button" class="section-matcher-btn" @click="matcherOpen = true">
+              ✦ 情绪匹配特调
+            </button>
           </div>
         </div>
 
@@ -500,6 +519,7 @@
               </div>
 
               <span class="abv-badge">{{ drink.baseName }} · {{ drink.alcoholContent }}% ABV</span>
+              <span v-if="drink.pairedCard" class="paired-pill">♥ 含相伴信笺</span>
             </div>
 
             <div class="cocktail-content">
@@ -648,11 +668,32 @@
             </div>
           </div>
 
+          <div
+            v-if="activeCard.pairedCocktail"
+            class="paired-banner cocktail-link"
+            @click="jumpToCocktailById(activeCard.pairedCocktail.id)"
+          >
+            <div>
+              <span class="paired-eyebrow">PAIRING POUR · 佐酒推荐</span>
+              <strong>{{ activeCard.pairedCocktail.name }}</strong>
+              <small>（{{ activeCard.pairedCocktail.baseName }}特调）</small>
+            </div>
+            <span class="paired-arrow">品鉴配方 →</span>
+          </div>
+
           <div class="modal-actions">
             <span class="modal-views">{{ activeCard.viewCount }} 次浏览</span>
             <div class="modal-btns">
+              <button
+                type="button"
+                class="modal-btn poster"
+                :disabled="exportingPoster"
+                @click="handleDownloadCardPoster(activeCard)"
+              >
+                {{ exportingPoster ? '绘制中...' : '保存明信片' }}
+              </button>
               <button type="button" class="modal-btn" @click="copyShareLink('card', activeCard.id)">
-                复制分享链接
+                分享链接
               </button>
               <button type="button" class="modal-btn" @click="copyCardQuote(activeCard)">
                 复制情话
@@ -738,9 +779,32 @@
             <p v-else class="recipe-empty">纯饮基酒风味，建议搭配大块老冰慢品。</p>
           </div>
 
+          <div
+            v-if="activeCocktail.pairedCard"
+            class="paired-banner letter-link"
+            :style="{ '--pair-accent': activeCocktail.pairedCard.backgroundColor || '#E86A92' }"
+            @click="jumpToCardById(activeCocktail.pairedCard.id)"
+          >
+            <div class="paired-letter-copy">
+              <span class="paired-eyebrow">
+                ♥ COMPANION LETTER · 与这杯酒相伴的信笺（致 {{ activeCocktail.pairedCard.recipientName || '远方的你' }}）
+              </span>
+              <p>“{{ activeCocktail.pairedCard.excerpt }}”</p>
+            </div>
+            <span class="paired-arrow">展信细读 →</span>
+          </div>
+
           <div class="modal-actions">
             <span class="modal-views">{{ activeCocktail.viewCount }} 次品鉴</span>
             <div class="modal-btns">
+              <button
+                type="button"
+                class="modal-btn poster"
+                :disabled="exportingPoster"
+                @click="handleDownloadCocktailPoster(activeCocktail)"
+              >
+                {{ exportingPoster ? '绘制中...' : '保存酒单海报' }}
+              </button>
               <button type="button" class="modal-btn" @click="copyShareLink('cocktail', activeCocktail.id)">
                 复制酒单链接
               </button>
@@ -774,6 +838,15 @@
       @close="composerOpen = false"
       @submitted="handleLetterSubmitted"
     />
+
+    <!-- Interactive Midnight Sommelier Mood Matcher -->
+    <MoodMatcherModal
+      :open="matcherOpen"
+      @close="matcherOpen = false"
+      @open-cocktail="handleMatcherOpenCocktail"
+      @open-card="handleMatcherOpenCard"
+      @download-cocktail-poster="handleDownloadCocktailPoster"
+    />
   </div>
 </template>
 
@@ -782,6 +855,8 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import PublicGalaxyCanvas from '@/components/PublicGalaxyCanvas.vue'
 import CocktailGlassArt from '@/components/CocktailGlassArt.vue'
 import SubmitLetterModal from '@/components/SubmitLetterModal.vue'
+import MoodMatcherModal from '@/components/MoodMatcherModal.vue'
+import { downloadCocktailPoster, downloadLoveCardPoster } from '@/utils/poster'
 import {
   getPortalOverview,
   likePublicCocktail,
@@ -811,6 +886,8 @@ const scrollProgress = ref(0)
 const activeSection = ref<string>('galaxy')
 const mobileMenuOpen = ref(false)
 const composerOpen = ref(false)
+const matcherOpen = ref(false)
+const exportingPoster = ref(false)
 
 const toast = reactive({
   visible: false,
@@ -1065,7 +1142,64 @@ function closeModals() {
   activeCard.value = null
   activeCocktail.value = null
   composerOpen.value = false
+  matcherOpen.value = false
   syncShareQuery(null)
+}
+
+function jumpToCardById(cardId: number) {
+  const target = loveCards.value.find((c) => c.id === cardId)
+  if (target) {
+    openCardDetail(target)
+  } else {
+    showToast('未在当前公开列表中找到该信笺', 'warn')
+  }
+}
+
+function jumpToCocktailById(cocktailId: number) {
+  const target = cocktails.value.find((c) => c.id === cocktailId)
+  if (target) {
+    openCocktailDetail(target)
+  } else {
+    showToast('未在当前公开酒单中找到该特调', 'warn')
+  }
+}
+
+function handleMatcherOpenCocktail(drink: PublicCocktailCreation) {
+  matcherOpen.value = false
+  const local = cocktails.value.find((c) => c.id === drink.id) || drink
+  openCocktailDetail(local)
+}
+
+function handleMatcherOpenCard(card: PublicLoveCard) {
+  matcherOpen.value = false
+  const local = loveCards.value.find((c) => c.id === card.id) || card
+  openCardDetail(local)
+}
+
+async function handleDownloadCardPoster(card: PublicLoveCard) {
+  if (exportingPoster.value) return
+  exportingPoster.value = true
+  try {
+    await downloadLoveCardPoster(card, siteInfo.value.name)
+    showToast('丝绒明信片海报已保存为 PNG ✦')
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : '海报保存失败', 'warn')
+  } finally {
+    exportingPoster.value = false
+  }
+}
+
+async function handleDownloadCocktailPoster(drink: PublicCocktailCreation) {
+  if (exportingPoster.value) return
+  exportingPoster.value = true
+  try {
+    await downloadCocktailPoster(drink, siteInfo.value.name, resolveAssetUrl(drink.imageUrl))
+    showToast('微醺酒单海报已保存为 PNG ✦')
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : '海报保存失败', 'warn')
+  } finally {
+    exportingPoster.value = false
+  }
 }
 
 async function handleLikeCard(card: PublicLoveCard) {
@@ -2841,6 +2975,144 @@ $muted: #a69eb5;
   transform: translateY(-8px);
 }
 
+.nav-matcher {
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba($champagne, 0.36);
+  background: rgba($champagne, 0.1);
+  color: $champagne;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.22s ease;
+
+  &:hover {
+    background: rgba($champagne, 0.2);
+    border-color: rgba($champagne, 0.72);
+    color: $ivory;
+    transform: translateY(-1px);
+  }
+}
+
+.mobile-matcher-btn {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba($champagne, 0.42);
+  background: rgba($champagne, 0.12);
+  color: $champagne;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+
+.section-matcher-btn {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba($champagne, 0.46);
+  background: rgba($champagne, 0.12);
+  color: $champagne;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.22s ease;
+
+  &:hover {
+    border-color: rgba($champagne, 0.8);
+    background: rgba($champagne, 0.22);
+    color: $ivory;
+  }
+}
+
+.paired-pill {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(16, 13, 28, 0.8);
+  border: 1px solid rgba($rose, 0.5);
+  color: $rose-soft;
+  font-size: 11px;
+  backdrop-filter: blur(8px);
+}
+
+.paired-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  margin: 14px 0 6px;
+  border-radius: 16px;
+  border: 1px solid rgba($champagne, 0.26);
+  background: linear-gradient(135deg, rgba($rose, 0.12), rgba($champagne, 0.08));
+  cursor: pointer;
+  transition: all 0.22s ease;
+
+  &:hover {
+    border-color: rgba($champagne, 0.58);
+    transform: translateY(-1px);
+  }
+
+  .paired-eyebrow {
+    display: block;
+    font-size: 10.5px;
+    letter-spacing: 1.2px;
+    color: $champagne;
+    margin-bottom: 4px;
+  }
+
+  strong {
+    font-family: $serif;
+    font-size: 15.5px;
+    color: $ivory;
+  }
+
+  small {
+    color: $muted;
+    font-size: 12.5px;
+  }
+
+  .paired-letter-copy {
+    min-width: 0;
+
+    p {
+      margin: 0;
+      font-family: $serif;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: rgba($ivory, 0.9);
+    }
+  }
+
+  .paired-arrow {
+    flex-shrink: 0;
+    font-size: 12.5px;
+    color: $rose-soft;
+    font-weight: 500;
+  }
+}
+
+.modal-btn.poster {
+  border-color: rgba($champagne, 0.55);
+  background: rgba($champagne, 0.14);
+  color: $champagne;
+
+  &:hover:not(:disabled) {
+    background: rgba($champagne, 0.26);
+    color: $ivory;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+}
+
 .nav-compose {
   padding: 8px 16px;
   border-radius: 999px;
@@ -2960,6 +3232,7 @@ $muted: #a69eb5;
   }
 
   .nav-links,
+  .nav-matcher,
   .nav-compose,
   .nav-explore {
     display: none;

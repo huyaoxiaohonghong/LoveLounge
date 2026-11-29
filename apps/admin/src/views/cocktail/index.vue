@@ -213,9 +213,26 @@
             </a-space>
           </div>
         </div>
-        <!-- 步骤5: 公开状态 -->
+        <!-- 步骤5: 关联专属情书与公开状态 -->
         <div class="mixer-section">
-          <h4>5. 公开上架状态</h4>
+          <h4>5. 关联专属恋爱信笺（选填）</h4>
+          <a-select
+            v-model:value="formData.loveCardId"
+            placeholder="为这杯特调绑定一封公开信笺，客户端将双向展示"
+            allow-clear
+            show-search
+            :filter-option="filterCardOption"
+            style="width: 100%"
+          >
+            <a-select-option v-for="card in availableCards" :key="card.id" :value="card.id">
+              #{{ card.id }} 致 {{ card.recipientName || '远方的你' }} · {{ card.content.slice(0, 26) }}{{ card.content.length > 26 ? '…' : '' }}
+            </a-select-option>
+          </a-select>
+        </div>
+
+        <!-- 步骤6: 公开状态 -->
+        <div class="mixer-section">
+          <h4>6. 公开上架状态</h4>
           <a-radio-group v-model:value="formData.status">
             <a-radio :value="1">公开上架（展示于客户端酒单）</a-radio>
             <a-radio :value="0">仅馆内保存（隐藏）</a-radio>
@@ -263,6 +280,10 @@
             </a-tag>
           </div>
         </div>
+        <div v-if="pairedCardForCurrent" class="detail-recipe">
+          <div class="recipe-title">♥ 关联相伴信笺（致 {{ pairedCardForCurrent.recipientName || '远方的你' }}）</div>
+          <p class="paired-card-excerpt">“{{ pairedCardForCurrent.content }}”</p>
+        </div>
         <div class="detail-stats">
           <span><EyeOutlined /> {{ currentCocktail.viewCount }} 次浏览</span>
           <span><HeartOutlined /> {{ currentCocktail.likeCount }} 次点赞</span>
@@ -273,7 +294,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
 import { 
   PlusOutlined, EditOutlined, DeleteOutlined, 
@@ -286,6 +307,7 @@ import {
   generateCocktailImage,
   type CocktailBase, type CocktailIngredient, type CocktailCreation, type IngredientItem
 } from '@/api/cocktail'
+import { getLoveCardGalaxyData, type LoveCard } from '@/api/loveCard'
 import { resolveAssetUrl } from '@/utils/request'
 import type { CmsFile } from '@/types'
 
@@ -293,6 +315,7 @@ import type { CmsFile } from '@/types'
 const loading = ref(false)
 const bases = ref<CocktailBase[]>([])
 const ingredients = ref<CocktailIngredient[]>([])
+const availableCards = ref<LoveCard[]>([])
 const creations = ref<CocktailCreation[]>([])
 const searchName = ref('')
 const searchBaseId = ref<number>()
@@ -306,6 +329,23 @@ const submitting = ref(false)
 const generatingImage = ref(false)
 const currentCocktail = ref<CocktailCreation>()
 
+const pairedCardForCurrent = computed(() => {
+  const cid = currentCocktail.value?.loveCardId
+  if (!cid) return null
+  return availableCards.value.find((c) => c.id === cid) || null
+})
+
+const filterCardOption = (input: string, option: any) => {
+  const kw = input.toLowerCase()
+  const card = availableCards.value.find((c) => c.id === option.value)
+  if (!card) return false
+  return (
+    card.content.toLowerCase().includes(kw) ||
+    card.recipientName.toLowerCase().includes(kw) ||
+    String(card.id).includes(kw)
+  )
+}
+
 const formData = reactive({
   id: undefined as number | undefined,
   name: '',
@@ -314,18 +354,21 @@ const formData = reactive({
   ingredients: [] as IngredientItem[],
   imageUrl: '',
   imagePrompt: '',
+  loveCardId: null as number | null,
   status: 1
 })
 
 // 获取基础数据
 const fetchBaseData = async () => {
   try {
-    const [basesRes, ingredientsRes] = await Promise.all([
+    const [basesRes, ingredientsRes, cardsRes] = await Promise.all([
       getCocktailBases(),
-      getCocktailIngredients()
+      getCocktailIngredients(),
+      getLoveCardGalaxyData()
     ])
     bases.value = (basesRes as any).data || basesRes || []
     ingredients.value = (ingredientsRes as any).data || ingredientsRes || []
+    availableCards.value = (cardsRes as any).data || cardsRes || []
   } catch (e) {
     console.error(e)
   }
@@ -384,6 +427,7 @@ const showMixerModal = () => {
     ingredients: [],
     imageUrl: '',
     imagePrompt: '',
+    loveCardId: null,
     status: 1
   })
   mixerVisible.value = true
@@ -400,6 +444,7 @@ const editCocktail = (cocktail: CocktailCreation) => {
     ingredients: (cocktail.ingredients || []).map((item) => ({ ...item })),
     imageUrl: cocktail.imageUrl,
     imagePrompt: cocktail.imagePrompt || '',
+    loveCardId: cocktail.loveCardId ?? null,
     status: cocktail.status ?? 1
   })
   mixerVisible.value = true
@@ -479,10 +524,16 @@ const handleSubmit = async () => {
   submitting.value = true
   try {
     if (isEdit.value && formData.id) {
-      await updateCocktailCreation(formData.id, formData)
+      await updateCocktailCreation(formData.id, {
+        ...formData,
+        loveCardId: formData.loveCardId ?? null
+      })
       message.success('更新成功')
     } else {
-      await createCocktailCreation(formData)
+      await createCocktailCreation({
+        ...formData,
+        loveCardId: formData.loveCardId ?? null
+      })
       message.success('创建成功')
     }
     mixerVisible.value = false
@@ -856,6 +907,13 @@ onMounted(() => {
       flex-wrap: wrap;
       justify-content: center;
       gap: 6px;
+    }
+
+    .paired-card-excerpt {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.7;
+      color: rgba(245, 239, 230, 0.85);
     }
   }
 }

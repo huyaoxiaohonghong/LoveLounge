@@ -13,6 +13,7 @@ export const CACHE_KEYS = {
   publicLikeLimit: (kind: string, id: number, ip: string) => `public:like:${kind}:${id}:${ip}`,
   publicViewLimit: (kind: string, id: number, ip: string) => `public:view:${kind}:${id}:${ip}`,
   publicCardSubmitLimit: (ip: string) => `public:submit:card:${ip}`,
+  publicMoodAiLimit: (ip: string) => `public:mood_ai:${ip}`,
   sysConfigs: 'sys:configs',
   aiModels: (type: string) => `ai:models:${type}`,
   oauthPkce: (nonce: string) => `oauth:pkce:${nonce}`

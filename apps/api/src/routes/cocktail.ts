@@ -262,6 +262,7 @@ cocktail.put('/creations/:id', requirePermission('cocktail:creation:edit'), asyn
   if (!parsed.success) return fail(c, parsed.error.errors[0]?.message || '参数错误', 400)
 
   const d = parsed.data
+  const hasLoveCardId = Object.prototype.hasOwnProperty.call(body ?? {}, 'loveCardId')
   await c.env.DB.prepare(
     `UPDATE cocktail_creation
      SET name = COALESCE(?, name),
@@ -270,7 +271,7 @@ cocktail.put('/creations/:id', requirePermission('cocktail:creation:edit'), asyn
          ingredients = COALESCE(?, ingredients),
          image_url = COALESCE(?, image_url),
          image_prompt = COALESCE(?, image_prompt),
-         love_card_id = COALESCE(?, love_card_id),
+         love_card_id = CASE WHEN ? = 1 THEN ? ELSE love_card_id END,
          status = COALESCE(?, status),
          update_time = datetime('now')
      WHERE id = ?`
@@ -282,6 +283,7 @@ cocktail.put('/creations/:id', requirePermission('cocktail:creation:edit'), asyn
       d.ingredients ? JSON.stringify(d.ingredients) : null,
       d.imageUrl ?? null,
       d.imagePrompt ?? null,
+      hasLoveCardId ? 1 : 0,
       d.loveCardId ?? null,
       d.status ?? null,
       id

@@ -296,6 +296,22 @@ export interface SysLog {
 
 // ---------- Public Portal (No Auth Required) ----------
 
+export interface PairedCardPreview {
+  id: number
+  recipientName: string
+  excerpt: string
+  senderName: string
+  cardStyle: LoveCardStyle
+  backgroundColor: string
+}
+
+export interface PairedCocktailPreview {
+  id: number
+  name: string
+  baseName: string
+  baseColor: string
+}
+
 export interface PublicLoveCard {
   id: number
   recipientName: string
@@ -307,6 +323,7 @@ export interface PublicLoveCard {
   likeCount: number
   viewCount: number
   senderName: string
+  pairedCocktail?: PairedCocktailPreview | null
   createTime: string
 }
 
@@ -321,10 +338,30 @@ export interface PublicCocktailCreation {
   alcoholContent: number
   ingredients: IngredientItem[]
   imageUrl: string
+  loveCardId?: number | null
+  pairedCard?: PairedCardPreview | null
   likeCount: number
   viewCount: number
   creatorName: string
   createTime: string
+}
+
+export type MoodType = 'romantic' | 'healing' | 'passionate' | 'nostalgic'
+export type FlavorType = 'citrus' | 'fruity' | 'sparkling' | 'rich'
+export type StrengthType = 'light' | 'balanced' | 'strong'
+
+export interface MoodMatchRequest {
+  mood: MoodType
+  flavor: FlavorType
+  strength: StrengthType
+}
+
+export interface MoodMatchResponse {
+  cocktail: PublicCocktailCreation | null
+  loveCard: PublicLoveCard | null
+  matchScore: number
+  bartenderNote: string
+  aiPowered: boolean
 }
 
 export interface PortalSiteInfo {

@@ -1,5 +1,7 @@
 import type {
   ApiResponse,
+  MoodMatchRequest,
+  MoodMatchResponse,
   PortalOverview,
   PublicLoveCardSubmitRequest,
   PublicLoveCardSubmitResponse
@@ -7,13 +9,18 @@ import type {
 
 export type {
   CocktailBase,
+  FlavorType,
+  MoodMatchRequest,
+  MoodMatchResponse,
+  MoodType,
   PortalOverview,
   PortalSiteInfo,
   PortalStats,
   PublicCocktailCreation,
   PublicLoveCard,
   PublicLoveCardSubmitRequest,
-  PublicLoveCardSubmitResponse
+  PublicLoveCardSubmitResponse,
+  StrengthType
 } from '@lovelounge/shared'
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
@@ -52,6 +59,13 @@ export function getPortalOverview() {
 
 export function submitPublicLoveCard(data: PublicLoveCardSubmitRequest) {
   return requestJson<PublicLoveCardSubmitResponse>('/public/love-cards', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  })
+}
+
+export function matchPublicMood(data: MoodMatchRequest) {
+  return requestJson<MoodMatchResponse>('/public/mood-match', {
     method: 'POST',
     body: JSON.stringify(data)
   })

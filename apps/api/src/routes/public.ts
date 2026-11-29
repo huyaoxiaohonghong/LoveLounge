@@ -3,10 +3,14 @@ import { z } from 'zod'
 import type {
   CocktailBase,
   CocktailIngredient,
+  FlavorType,
+  MoodMatchResponse,
+  MoodType,
   PortalOverview,
   PublicCocktailCreation,
   PublicLoveCard,
-  PublicLoveCardSubmitResponse
+  PublicLoveCardSubmitResponse,
+  StrengthType
 } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
 import {
@@ -24,6 +28,7 @@ import {
   parsePositiveId
 } from '../lib/db'
 import { fail, ok } from '../lib/response'
+import { runTextCompletion } from '../services/ai'
 
 const publicRoutes = new Hono<AppEnv>()
 
@@ -57,6 +62,12 @@ const publicCardSubmitSchema = z.object({
   isAnonymous: z.number().int().min(0).max(1).optional().default(0),
   guestName: z.string().trim().max(30, '署名最多 30 字').optional().default(''),
   website: z.string().optional().default('') // Honeypot anti-bot field
+})
+
+const moodMatchSchema = z.object({
+  mood: z.enum(['romantic', 'healing', 'passionate', 'nostalgic']),
+  flavor: z.enum(['citrus', 'fruity', 'sparkling', 'rich']),
+  strength: z.enum(['light', 'balanced', 'strong'])
 })
 
 function getClientIp(c: { req: { header: (name: string) => string | undefined } }): string {
@@ -99,18 +110,14 @@ async function loadPortalConfigFlags(db: D1Database) {
   return new Map(rows.results.map((r) => [r.config_key, r.config_value]))
 }
 
-// GET /api/public/portal (No auth required — KV cached overview for public website)
-publicRoutes.get('/portal', async (c) => {
-  const cached = await kvGetJson<PortalOverview>(c.env.CACHE, CACHE_KEYS.portalData)
-  if (cached) {
-    c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
-    return ok(c, cached)
-  }
+async function loadOrBuildPortalOverview(env: AppEnv['Bindings']): Promise<PortalOverview> {
+  const cached = await kvGetJson<PortalOverview>(env.CACHE, CACHE_KEYS.portalData)
+  if (cached) return cached
 
   const [siteMap, cardRows, cocktailRows, cardAgg, cocktailAgg, bases, ingredients] =
     await Promise.all([
-      loadPortalConfigFlags(c.env.DB),
-      c.env.DB.prepare(
+      loadPortalConfigFlags(env.DB),
+      env.DB.prepare(
         `SELECT lc.*, u.nickname as sender_nickname
          FROM love_card lc
          LEFT JOIN sys_user u ON u.id = lc.user_id
@@ -118,7 +125,7 @@ publicRoutes.get('/portal', async (c) => {
          ORDER BY lc.like_count DESC, lc.create_time DESC
          LIMIT 60`
       ).all<Record<string, unknown>>(),
-      c.env.DB.prepare(
+      env.DB.prepare(
         `SELECT cc.*, u.nickname as creator_nickname
          FROM cocktail_creation cc
          LEFT JOIN sys_user u ON u.id = cc.user_id
@@ -126,16 +133,16 @@ publicRoutes.get('/portal', async (c) => {
          ORDER BY cc.like_count DESC, cc.create_time DESC
          LIMIT 60`
       ).all<Record<string, unknown>>(),
-      c.env.DB.prepare(
+      env.DB.prepare(
         `SELECT COUNT(*) as total, COALESCE(SUM(like_count), 0) as likes, COALESCE(SUM(view_count), 0) as views
          FROM love_card WHERE status = 1`
       ).first<{ total: number; likes: number; views: number }>(),
-      c.env.DB.prepare(
+      env.DB.prepare(
         `SELECT COUNT(*) as total, COALESCE(SUM(like_count), 0) as likes, COALESCE(SUM(view_count), 0) as views
          FROM cocktail_creation WHERE status = 1`
       ).first<{ total: number; likes: number; views: number }>(),
-      loadPublicBases(c.env),
-      loadPublicIngredients(c.env)
+      loadPublicBases(env),
+      loadPublicIngredients(env)
     ])
 
   const baseMap = new Map(bases.map((b) => [b.id, b]))
@@ -155,14 +162,29 @@ publicRoutes.get('/portal', async (c) => {
       likeCount: card.likeCount,
       viewCount: card.viewCount,
       senderName: card.isAnonymous === 1 ? '匿名旅人' : card.senderNickname || '浪漫旅人',
+      pairedCocktail: null,
       createTime: card.createTime
     }
   })
 
+  const cardById = new Map(loveCards.map((card) => [card.id, card]))
+
   const cocktails: PublicCocktailCreation[] = cocktailRows.results.map((row) => {
     const item = mapCocktailCreation(row)
     const base = baseMap.get(item.baseId)
-    return {
+    const linkedCard = item.loveCardId ? cardById.get(item.loveCardId) : undefined
+    const pairedCard = linkedCard
+      ? {
+          id: linkedCard.id,
+          recipientName: linkedCard.recipientName,
+          excerpt: linkedCard.content.length > 56 ? `${linkedCard.content.slice(0, 56)}…` : linkedCard.content,
+          senderName: linkedCard.senderName,
+          cardStyle: linkedCard.cardStyle,
+          backgroundColor: linkedCard.backgroundColor
+        }
+      : null
+
+    const publicDrink: PublicCocktailCreation = {
       id: item.id,
       name: item.name,
       description: item.description,
@@ -176,11 +198,25 @@ publicRoutes.get('/portal', async (c) => {
         name: ingMap.get(ing.id) || ing.name || '特调配料'
       })),
       imageUrl: item.imageUrl,
+      loveCardId: item.loveCardId ?? null,
+      pairedCard,
       likeCount: item.likeCount,
       viewCount: item.viewCount,
       creatorName: item.creatorNickname || '酒馆调酒师',
       createTime: item.createTime
     }
+
+    // Back-link highest-ranked cocktail onto its companion love card
+    if (linkedCard && !linkedCard.pairedCocktail) {
+      linkedCard.pairedCocktail = {
+        id: publicDrink.id,
+        name: publicDrink.name,
+        baseName: publicDrink.baseName,
+        baseColor: publicDrink.baseColor
+      }
+    }
+
+    return publicDrink
   })
 
   const overview: PortalOverview = {
@@ -203,9 +239,183 @@ publicRoutes.get('/portal', async (c) => {
     ingredients
   }
 
-  await kvSetJson(c.env.CACHE, CACHE_KEYS.portalData, overview, 120)
+  await kvSetJson(env.CACHE, CACHE_KEYS.portalData, overview, 120)
+  return overview
+}
+
+// ---------- Curated Sommelier Scoring Engine ----------
+
+const MOOD_LABELS: Record<MoodType, string> = {
+  romantic: '心动微甜',
+  healing: '深夜治愈',
+  passionate: '热烈微醺',
+  nostalgic: '慵懒怀旧'
+}
+
+const FLAVOR_LABELS: Record<FlavorType, string> = {
+  citrus: '清爽柑橘',
+  fruity: '花果微甜',
+  sparkling: '气泡轻盈',
+  rich: '醇厚微烈'
+}
+
+const STRENGTH_LABELS: Record<StrengthType, string> = {
+  light: '轻柔微醺',
+  balanced: '恰到好处',
+  strong: '浓郁烈性'
+}
+
+function scoreCocktailForMood(
+  drink: PublicCocktailCreation,
+  mood: MoodType,
+  flavor: FlavorType,
+  strength: StrengthType
+): number {
+  let score = 62
+  const baseLower = drink.baseNameEn.toLowerCase()
+  const ingText = `${drink.name} ${drink.description} ${drink.ingredients.map((i) => i.name || '').join(' ')}`
+
+  // Flavor signals
+  if (flavor === 'citrus' && /(青柠|柠檬|橙|柑)/.test(ingText)) score += 18
+  if (flavor === 'fruity' && /(蔓越莓|菠萝|石榴|樱桃|蜜桃|初恋|甜)/.test(ingText)) score += 18
+  if (flavor === 'sparkling' && /(苏打|汤力|姜汁|气泡|莫吉托|星泡)/.test(ingText)) score += 18
+  if (flavor === 'rich' && (baseLower.includes('whiskey') || baseLower.includes('brandy') || /(陈酿|琥珀|丝绒|橙皮)/.test(ingText))) {
+    score += 20
+  }
+
+  // Strength signals
+  const sodaCount = drink.ingredients.filter((i) => /(苏打|汤力|姜汁|汁)/.test(i.name || '')).length
+  if (strength === 'light') {
+    if (sodaCount >= 2 || drink.alcoholContent <= 38) score += 12
+    if (baseLower.includes('vodka') || baseLower.includes('rum')) score += 4
+  } else if (strength === 'balanced') {
+    if (drink.alcoholContent === 40) score += 10
+    if (baseLower.includes('gin') || baseLower.includes('rum')) score += 6
+  } else if (strength === 'strong') {
+    if (drink.alcoholContent >= 42 || baseLower.includes('whiskey') || baseLower.includes('brandy') || baseLower.includes('tequila')) {
+      score += 15
+    }
+  }
+
+  // Mood resonance
+  if (mood === 'romantic' && (baseLower.includes('gin') || baseLower.includes('vodka') || /(初恋|星|蜜桃|月光)/.test(ingText))) {
+    score += 10
+  } else if (mood === 'healing' && (baseLower.includes('brandy') || baseLower.includes('gin') || /(晚安|温柔|月光|治愈)/.test(ingText))) {
+    score += 10
+  } else if (mood === 'passionate' && (baseLower.includes('tequila') || baseLower.includes('rum') || /(落日|海岛|盛夏|炽热)/.test(ingText))) {
+    score += 10
+  } else if (mood === 'nostalgic' && (baseLower.includes('whiskey') || baseLower.includes('brandy') || /(旧梦|琥珀|深夜|时光)/.test(ingText))) {
+    score += 10
+  }
+
+  return Math.min(99, Math.max(76, score))
+}
+
+function buildCuratedBartenderNote(
+  mood: MoodType,
+  flavor: FlavorType,
+  drink: PublicCocktailCreation
+): string {
+  const moodMap: Record<MoodType, string> = {
+    romantic: `今晚的心跳偏甜，以${drink.baseName}为底的「${drink.name}」刚好接住这份悸动——轻晃冰块，让余韵替你把未说出口的喜欢慢慢讲完。`,
+    healing: `把白天的喧嚣留在门外吧。这杯「${drink.name}」带着${FLAVOR_LABELS[flavor]}的柔和层次，伴着丝绒夜色小口慢品，刚好熨帖此刻的疲惫。`,
+    passionate: `今夜适合一点明亮的微醺火花！「${drink.name}」以${drink.baseName}点燃果香与气泡，每一口都像星河落进杯口的璀璨瞬间。`,
+    nostalgic: `有些回忆适合在琥珀灯光下重温。这杯「${drink.name}」把${drink.baseName}的温润收进细碎夜风里，敬旧时光，也敬此刻仍会心动的你。`
+  }
+  return moodMap[mood]
+}
+
+// GET /api/public/portal (No auth required — KV cached overview for public website)
+publicRoutes.get('/portal', async (c) => {
+  const overview = await loadOrBuildPortalOverview(c.env)
   c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
   return ok(c, overview)
+})
+
+// POST /api/public/mood-match (Zero-login interactive bartender pairing, optionally AI-enhanced)
+publicRoutes.post('/mood-match', async (c) => {
+  const body = await c.req.json().catch(() => null)
+  const parsed = moodMatchSchema.safeParse(body)
+  if (!parsed.success) {
+    return fail(c, '请选择完整的心情、风味与酒精度偏好', 400)
+  }
+
+  const { mood, flavor, strength } = parsed.data
+  const overview = await loadOrBuildPortalOverview(c.env)
+
+  if (overview.cocktails.length === 0) {
+    return ok<MoodMatchResponse>(c, {
+      cocktail: null,
+      loveCard: overview.loveCards[0] ?? null,
+      matchScore: 90,
+      bartenderNote: '酒单正在酝酿新作，先展读一封星河信笺吧。',
+      aiPowered: false
+    })
+  }
+
+  const ranked = overview.cocktails
+    .map((drink) => ({
+      drink,
+      score: scoreCocktailForMood(drink, mood, flavor, strength)
+    }))
+    .sort((a, b) => b.score - a.score || b.drink.likeCount - a.drink.likeCount)
+
+  const best = ranked[0]
+  const preferredStyleMap: Record<MoodType, string[]> = {
+    romantic: ['romantic', 'cute'],
+    healing: ['simple', 'elegant'],
+    passionate: ['romantic', 'cute'],
+    nostalgic: ['elegant', 'simple']
+  }
+
+  let matchedCard: PublicLoveCard | null = null
+  if (best.drink.loveCardId) {
+    matchedCard = overview.loveCards.find((card) => card.id === best.drink.loveCardId) ?? null
+  }
+  if (!matchedCard && overview.loveCards.length > 0) {
+    const styles = preferredStyleMap[mood]
+    matchedCard =
+      overview.loveCards.find((card) => styles.includes(card.cardStyle)) ?? overview.loveCards[0]
+  }
+
+  let bartenderNote = buildCuratedBartenderNote(mood, flavor, best.drink)
+  let aiPowered = false
+
+  // Best-effort AI bartender whisper when admin has configured an AI text key (rate-limited per IP)
+  const ip = getClientIp(c)
+  const aiLimitKey = CACHE_KEYS.publicMoodAiLimit(ip)
+  const aiRecent = await c.env.CACHE.get(aiLimitKey)
+  if (!aiRecent) {
+    const aiCfg = await c.env.DB.prepare(
+      "SELECT base_url, api_key FROM ai_config WHERE config_type = 'text' AND enabled = 1 LIMIT 1"
+    ).first<{ base_url: string; api_key: string }>()
+    if (aiCfg?.base_url && aiCfg?.api_key) {
+      try {
+        const prompt = `访客心情：${MOOD_LABELS[mood]}；偏爱风味：${FLAVOR_LABELS[flavor]}；酒精度倾向：${STRENGTH_LABELS[strength]}。推荐特调：「${best.drink.name}」（基酒：${best.drink.baseName}，风味：${best.drink.description}）。`
+        const aiRes = await runTextCompletion(
+          c.env,
+          1,
+          '你是深夜星空酒馆 LoveLounge 的首席调酒师。请根据访客此刻的心情与风味，为推荐的鸡尾酒写一句温柔、电影感、40-75字的中文微醺评语，直接输出正文，不要引号。',
+          prompt
+        )
+        if (aiRes.text) {
+          bartenderNote = aiRes.text.slice(0, 140)
+          aiPowered = true
+          await c.env.CACHE.put(aiLimitKey, '1', { expirationTtl: 30 })
+        }
+      } catch {
+        // Silently keep curated sommelier note so public users never see AI errors
+      }
+    }
+  }
+
+  return ok<MoodMatchResponse>(c, {
+    cocktail: best.drink,
+    loveCard: matchedCard,
+    matchScore: best.score,
+    bartenderNote,
+    aiPowered
+  })
 })
 
 // POST /api/public/love-cards (Zero-login guest love letter submission with rate limit & moderation flag)
@@ -273,6 +483,7 @@ publicRoutes.post('/love-cards', async (c) => {
     likeCount: 0,
     viewCount: 0,
     senderName: effectiveAnonymous === 1 ? '匿名旅人' : effectiveGuestName,
+    pairedCocktail: null,
     createTime: new Date().toISOString().replace('T', ' ').slice(0, 19)
   }
 

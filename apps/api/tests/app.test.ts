@@ -145,9 +145,11 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     const initSql = readFileSync(resolve(__dirname, '../migrations/0001_init.sql'), 'utf-8')
     const enhanceSql = readFileSync(resolve(__dirname, '../migrations/0002_enhancements.sql'), 'utf-8')
     const seedSql = readFileSync(resolve(__dirname, '../migrations/seed.sql'), 'utf-8')
+    const curatedSql = readFileSync(resolve(__dirname, '../migrations/0003_curated_collection.sql'), 'utf-8')
     sqlite.exec(initSql)
     sqlite.exec(enhanceSql)
     sqlite.exec(seedSql)
+    sqlite.exec(curatedSql)
 
     env = {
       DB: createSqliteD1(sqlite),
@@ -577,5 +579,50 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
       body: JSON.stringify({ username: 'admin', password: 'admin123' })
     })
     expect(lockedLogin.status).toBe(429)
+  })
+
+  it('hydrates curated Love-Card x Cocktail bidirectional pairing, clears loveCardId on null, and matches moods via /api/public/mood-match', async () => {
+    // Portal includes 12+ curated love cards and 8+ cocktails covering all 6 spirit bases
+    const portal = (await (await req('/api/public/portal')).json()) as any
+    expect(portal.data.loveCards.length).toBeGreaterThanOrEqual(12)
+    expect(portal.data.cocktails.length).toBeGreaterThanOrEqual(8)
+
+    // Bidirectional pairing: cocktail #4 (琥珀旧梦) <-> card #5 (月光收藏家)
+    const amberDrink = portal.data.cocktails.find((d: any) => d.id === 4)
+    expect(amberDrink?.pairedCard?.id).toBe(5)
+    const moonCard = portal.data.loveCards.find((c: any) => c.id === 5)
+    expect(moonCard?.pairedCocktail?.id).toBe(4)
+
+    // Anonymous paired card (#9 paired with cocktail #6) MUST still redact senderName
+    const brandyDrink = portal.data.cocktails.find((d: any) => d.id === 6)
+    expect(brandyDrink?.pairedCard?.id).toBe(9)
+    expect(brandyDrink?.pairedCard?.senderName).toBe('匿名旅人')
+
+    // Zero-auth Mood Matcher returns ranked cocktail + companion card + bartender note
+    const matchRes = await req('/api/public/mood-match', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mood: 'nostalgic', flavor: 'rich', strength: 'strong' })
+    })
+    expect(matchRes.status).toBe(200)
+    const matchBody = (await matchRes.json()) as any
+    expect(matchBody.data.cocktail).toBeTruthy()
+    expect(matchBody.data.loveCard).toBeTruthy()
+    expect(matchBody.data.matchScore).toBeGreaterThanOrEqual(80)
+    expect(matchBody.data.bartenderNote.length).toBeGreaterThan(10)
+
+    // Explicitly clearing loveCardId with null removes the link cleanly
+    const unlinkRes = await req('/api/cocktail/creations/1', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ loveCardId: null })
+    })
+    expect(unlinkRes.status).toBe(200)
+    const detailAfterUnlink = (await (
+      await req('/api/cocktail/creations/1', {
+        headers: { Authorization: `Bearer ${adminToken}` }
+      })
+    ).json()) as any
+    expect(detailAfterUnlink.data.loveCardId).toBeNull()
   })
 })
