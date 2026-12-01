@@ -1,7 +1,12 @@
 // Cloudflare Pages Function: Dynamic Open Graph & SEO metadata for deep-linked ?card=ID & ?cocktail=ID shares
 // Passes normal visits straight through with zero overhead; uses streaming HTMLRewriter for shared links.
 
+interface ServiceFetcher {
+  fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+}
+
 interface PagesEnv {
+  API?: ServiceFetcher
   API_BASE_URL?: string
 }
 
@@ -61,11 +66,11 @@ function escapeAttr(raw: string): string {
     .replace(/>/g, '&gt;')
 }
 
-function resolveAbsoluteImageUrl(imageUrl: string, apiBase: string): string {
+function resolveAbsoluteImageUrl(imageUrl: string, siteOrigin: string): string {
   if (!imageUrl) return ''
   if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) return imageUrl
   if (imageUrl.startsWith('/api/')) {
-    return `${apiBase.replace(/\/api$/, '')}${imageUrl}`
+    return `${siteOrigin.replace(/\/$/, '')}${imageUrl}`
   }
   return ''
 }
@@ -82,12 +87,20 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
   }
 
   const apiBase = (context.env?.API_BASE_URL || DEFAULT_API_BASE).replace(/\/$/, '')
+  const portalPromise = context.env?.API
+    ? context.env.API.fetch(
+        new Request(`${url.origin}/api/public/portal`, {
+          headers: { Accept: 'application/json' }
+        })
+      )
+    : fetch(`${apiBase}/public/portal`, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(3000)
+      })
+
   const [baseResponse, portalData] = await Promise.all([
     context.next(),
-    fetch(`${apiBase}/public/portal`, {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(3000)
-    })
+    portalPromise
       .then((r) => (r.ok ? (r.json() as Promise<PortalPayload>) : null))
       .catch(() => null)
   ])
@@ -118,7 +131,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
       title = `${drink.name}（${drink.baseName}特调）· ${siteName} 恋与酒歌`
       const excerpt = drink.description || `${drink.baseName} ${drink.alcoholContent}% ABV 原创深夜特调配方`
       description = `${excerpt} · 调酒师 ${drink.creatorName} 呈献`
-      ogImage = resolveAbsoluteImageUrl(drink.imageUrl, apiBase)
+      ogImage = resolveAbsoluteImageUrl(drink.imageUrl, url.origin)
       tag = `cocktail-${drink.id}`
     }
   }

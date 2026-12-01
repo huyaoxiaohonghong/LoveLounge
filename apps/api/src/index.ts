@@ -17,7 +17,8 @@ import publicRoutes from './routes/public'
 
 const app = new Hono<AppEnv>()
 
-const PAGES_PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+\.lovelounge-(web|admin)\.pages\.dev$/
+const PAGES_PREVIEW_ORIGIN = /^https:\/\/[a-z0-9.-]+\.lovelounge-(web|admin)\.pages\.dev$/i
+const LOCAL_DEV_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i
 
 // Global CORS (Supports Cloudflare Pages + Workers cross-origin or same-origin deployment)
 app.use(
@@ -28,7 +29,7 @@ app.use(
       if (!configured || configured === '*') return origin || '*'
       if (!origin) return ''
       const allowed = configured.split(',').map((s: string) => s.trim())
-      if (allowed.includes(origin) || PAGES_PREVIEW_ORIGIN.test(origin)) {
+      if (allowed.includes(origin) || PAGES_PREVIEW_ORIGIN.test(origin) || LOCAL_DEV_ORIGIN.test(origin)) {
         return origin
       }
       return ''
