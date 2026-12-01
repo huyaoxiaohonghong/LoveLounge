@@ -178,12 +178,12 @@ const styleOptions: Array<{ value: LoveCardStyle; label: string }> = [
 ]
 
 const colorSwatches = [
-  { value: '#E86A92', label: '丝绒玫瑰' },
-  { value: '#E6B87D', label: '香槟金' },
-  { value: '#C084FC', label: '星夜雾紫' },
-  { value: '#FFB6C1', label: '樱花绯' },
-  { value: '#4ECDC4', label: '月光青' },
-  { value: '#F97316', label: '琥珀橙' }
+  { value: '#C95D74', label: '丝绒波尔多' },
+  { value: '#D8B27C', label: '拉丝香槟金' },
+  { value: '#E88A58', label: '烟熏琥珀' },
+  { value: '#8F8272', label: '古铜灰褐' },
+  { value: '#6AA6C8', label: '夜雾晴青' },
+  { value: '#4EA885', label: '松针翠绿' }
 ]
 
 const form = reactive({
@@ -191,7 +191,7 @@ const form = reactive({
   guestName: '',
   content: '',
   cardStyle: 'romantic' as LoveCardStyle,
-  backgroundColor: '#E86A92',
+  backgroundColor: '#C95D74',
   isAnonymous: 0,
   website: ''
 })
@@ -250,18 +250,23 @@ async function handleSubmit() {
 </script>
 
 <style lang="scss" scoped>
-$serif: 'Noto Serif SC', 'Songti SC', Georgia, serif;
-$rose: #e86a92;
-$champagne: #e6b87d;
-$ivory: #f5efe6;
-$muted: #a69eb5;
+$serif: 'Playfair Display', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+$mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
+$rose: #c95d74;
+$champagne: #d8b27c;
+$ivory: #f4ede3;
+$muted: #b3a89a;
+$dim: #7a7066;
+$surface: #141210;
+$elevated: #1c1916;
+$border: #27231e;
 
 .composer-backdrop {
   position: fixed;
   inset: 0;
   z-index: 260;
-  background: rgba(5, 4, 10, 0.8);
-  backdrop-filter: blur(16px);
+  background: rgba(8, 7, 6, 0.84);
+  backdrop-filter: blur(14px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -275,10 +280,10 @@ $muted: #a69eb5;
   max-height: 92vh;
   overflow-y: auto;
   padding: 32px;
-  border-radius: 26px;
-  background: linear-gradient(160deg, rgba(22, 18, 34, 0.98), rgba(11, 10, 19, 0.99));
+  border-radius: 14px;
+  background: $surface;
   border: 1px solid rgba($champagne, 0.28);
-  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.78);
 }
 
 .composer-close {
@@ -287,29 +292,32 @@ $muted: #a69eb5;
   right: 16px;
   width: 34px;
   height: 34px;
-  border-radius: 50%;
-  border: 1px solid rgba($champagne, 0.24);
-  background: rgba(255, 255, 255, 0.04);
-  color: $ivory;
+  border-radius: 8px;
+  border: 1px solid $border;
+  background: $elevated;
+  color: $muted;
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
 
   &:hover {
-    border-color: rgba($champagne, 0.6);
-    background: rgba($champagne, 0.14);
+    border-color: rgba($champagne, 0.52);
+    color: $ivory;
   }
 }
 
 .composer-head {
   margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid $border;
 
   .composer-eyebrow {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 11px;
-    letter-spacing: 1.6px;
+    font-family: $mono;
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
     color: $champagne;
     margin-bottom: 8px;
 
@@ -317,15 +325,14 @@ $muted: #a69eb5;
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: $rose;
-      box-shadow: 0 0 10px $rose;
+      background: $champagne;
     }
   }
 
   h2 {
     margin: 0 0 6px;
     font-family: $serif;
-    font-size: 26px;
+    font-size: 25px;
     color: $ivory;
   }
 
@@ -333,7 +340,7 @@ $muted: #a69eb5;
     margin: 0;
     font-size: 13.5px;
     color: $muted;
-    line-height: 1.6;
+    line-height: 1.65;
   }
 }
 
@@ -377,7 +384,7 @@ $muted: #a69eb5;
   > span,
   .field-label-bar {
     font-size: 12.5px;
-    color: rgba($ivory, 0.84);
+    color: $ivory;
     font-weight: 500;
   }
 
@@ -387,7 +394,8 @@ $muted: #a69eb5;
     align-items: center;
 
     small {
-      color: $muted;
+      font-family: $mono;
+      color: $dim;
       font-variant-numeric: tabular-nums;
     }
   }
@@ -396,9 +404,9 @@ $muted: #a69eb5;
   textarea {
     width: 100%;
     padding: 10px 13px;
-    border-radius: 12px;
-    border: 1px solid rgba($champagne, 0.2);
-    background: rgba(9, 8, 15, 0.72);
+    border-radius: 8px;
+    border: 1px solid $border;
+    background: #0c0b0a;
     color: $ivory;
     font-size: 13.5px;
     font-family: inherit;
@@ -406,12 +414,12 @@ $muted: #a69eb5;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
     &::placeholder {
-      color: rgba($muted, 0.65);
+      color: $dim;
     }
 
     &:focus {
-      border-color: rgba($rose, 0.65);
-      box-shadow: 0 0 0 3px rgba($rose, 0.14);
+      border-color: rgba($champagne, 0.65);
+      box-shadow: 0 0 0 2px rgba($champagne, 0.14);
     }
 
     &:disabled {
@@ -423,7 +431,7 @@ $muted: #a69eb5;
   textarea {
     resize: vertical;
     min-height: 106px;
-    line-height: 1.7;
+    line-height: 1.75;
   }
 }
 
@@ -434,10 +442,10 @@ $muted: #a69eb5;
 }
 
 .style-chip {
-  padding: 6px 15px;
+  padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid rgba($champagne, 0.2);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid $border;
+  background: $elevated;
   color: $muted;
   font-size: 12.5px;
   cursor: pointer;
@@ -449,9 +457,10 @@ $muted: #a69eb5;
   }
 
   &.active {
-    background: linear-gradient(135deg, rgba($rose, 0.24), rgba($champagne, 0.18));
-    border-color: rgba($champagne, 0.62);
-    color: $ivory;
+    background: $champagne;
+    border-color: $champagne;
+    color: #120f0c;
+    font-weight: 600;
   }
 }
 
@@ -461,8 +470,8 @@ $muted: #a69eb5;
 }
 
 .swatch {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
@@ -473,8 +482,8 @@ $muted: #a69eb5;
   }
 
   &.active {
-    border-color: #fff;
-    box-shadow: 0 0 0 3px rgba($champagne, 0.35);
+    border-color: $ivory;
+    box-shadow: 0 0 0 2px rgba($champagne, 0.45);
   }
 }
 
@@ -483,15 +492,15 @@ $muted: #a69eb5;
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: rgba($ivory, 0.85);
+  color: $muted;
   cursor: pointer;
   padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba($champagne, 0.16);
-  background: rgba(255, 255, 255, 0.025);
+  border-radius: 8px;
+  border: 1px solid $border;
+  background: $elevated;
 
   input {
-    accent-color: $rose;
+    accent-color: $champagne;
     width: 15px;
     height: 15px;
   }
@@ -500,7 +509,7 @@ $muted: #a69eb5;
 .error-msg {
   margin: 0;
   font-size: 13px;
-  color: #fda4af;
+  color: #e395a6;
 }
 
 .composer-actions {
@@ -511,34 +520,33 @@ $muted: #a69eb5;
 }
 
 .btn-cancel {
-  padding: 10px 18px;
-  border-radius: 999px;
-  border: 1px solid rgba($champagne, 0.22);
+  padding: 9px 18px;
+  border-radius: 8px;
+  border: 1px solid $border;
   background: transparent;
   color: $muted;
-  font-size: 13.5px;
+  font-size: 13px;
   cursor: pointer;
 
   &:hover {
     color: $ivory;
-    border-color: rgba($champagne, 0.5);
+    border-color: rgba($champagne, 0.45);
   }
 }
 
 .btn-submit {
-  padding: 10px 24px;
-  border-radius: 999px;
+  padding: 9px 22px;
+  border-radius: 8px;
   border: none;
-  background: linear-gradient(135deg, $rose, #c85c87 60%, $champagne);
-  color: #fff;
-  font-size: 13.5px;
+  background: $champagne;
+  color: #120f0c;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 12px 28px rgba($rose, 0.32);
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  transition: background 0.2s ease, opacity 0.2s ease;
 
   &:hover:not(:disabled) {
-    transform: translateY(-1px);
+    background: #e4c28f;
   }
 
   &:disabled {
@@ -554,24 +562,23 @@ $muted: #a69eb5;
 }
 
 .preview-caption {
-  font-size: 10.5px;
-  letter-spacing: 1.5px;
-  color: rgba($champagne, 0.78);
+  font-family: $mono;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: $champagne;
 }
 
 .preview-letter {
-  padding: 10px;
-  border-radius: 22px;
-  background:
-    radial-gradient(circle at top right, color-mix(in srgb, var(--sheet-color) 32%, transparent), transparent 62%),
-    linear-gradient(160deg, rgba(28, 22, 42, 0.96), rgba(14, 12, 24, 0.98));
+  padding: 8px;
+  border-radius: 12px;
+  background: #0c0b0a;
   border: 1px solid rgba($champagne, 0.26);
 }
 
 .preview-inner {
-  padding: 22px;
-  border-radius: 15px;
-  border: 1px solid rgba($champagne, 0.18);
+  padding: 20px;
+  border-radius: 8px;
+  border: 1px solid $border;
   min-height: 248px;
   display: flex;
   flex-direction: column;
@@ -584,28 +591,36 @@ $muted: #a69eb5;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid $border;
 }
 
 .preview-to {
+  font-family: $mono;
   font-size: 11px;
-  letter-spacing: 1.4px;
+  letter-spacing: 0.12em;
   color: $champagne;
 }
 
 .preview-style {
-  font-size: 11px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba($champagne, 0.14);
-  color: $ivory;
+  font-family: $mono;
+  font-size: 10.5px;
+  padding: 2px 9px;
+  border-radius: 4px;
+  background: $elevated;
+  border: 1px solid $border;
+  color: $muted;
 }
 
 .preview-body {
   margin: 0;
   font-family: $serif;
-  font-size: 16.5px;
+  font-style: italic;
+  font-size: 15.5px;
   line-height: 1.9;
   color: $ivory;
+  border-left: 2px solid rgba($champagne, 0.4);
+  padding-left: 14px;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -615,22 +630,22 @@ $muted: #a69eb5;
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid rgba($champagne, 0.14);
-  font-size: 13px;
-  color: $muted;
+  border-top: 1px solid $border;
+  font-size: 12.5px;
+  color: $dim;
 }
 
 .wax-mark {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 35% 35%, var(--sheet-color), #7a2346);
+  background: var(--sheet-color);
   color: #fff;
-  font-size: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  font-size: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .modal-fade-enter-active,

@@ -1,0 +1,33 @@
+{
+  "projectId": "14597485173075473565",
+  "projectName": "projects/14597485173075473565",
+  "title": "LoveLounge — Nocturne Salon & Atelier",
+  "lastSyncTime": "2026-12-01T13:07:30Z",
+  "designSystems": {
+    "baseline": {
+      "assetName": "assets/17870243374970761253",
+      "displayName": "LoveLounge Velvet Salon (Extracted Baseline)"
+    },
+    "active": {
+      "assetName": "assets/3075525229735557818",
+      "displayName": "LoveLounge Nocturne Editorial Salon v2"
+    }
+  },
+  "screens": {
+    "clientSalon": {
+      "id": "c2b35fdb5b5a4a6e910c92628ebd009a",
+      "title": "LoveLounge 恋与酒歌 · 官方主页",
+      "deviceType": "DESKTOP",
+      "htmlPath": ".stitch/designs/client-salon.html",
+      "sourceScreen": "projects/14597485173075473565/screens/c2b35fdb5b5a4a6e910c92628ebd009a"
+    },
+    "adminAtelier": {
+      "id": "0d1306ebcf5c417e8bfaa2c37a1520f5",
+      "title": "LoveLounge 星河策展工坊 · 管理后台",
+      "deviceType": "DESKTOP",
+      "htmlPath": ".stitch/designs/admin-atelier.html",
+      "screenshotPath": ".stitch/designs/admin-atelier.png",
+      "sourceScreen": "projects/14597485173075473565/screens/0d1306ebcf5c417e8bfaa2c37a1520f5"
+    }
+  }
+}

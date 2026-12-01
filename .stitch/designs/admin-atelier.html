@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><title>LoveLounge · Starlit Atelier Admin Console</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:'class',theme:{extend:{colors:{'espresso-obsidian':'#0c0b0a','smoked-charcoal':'#141210','burnished-velvet':'#1c1916','alabaster-parchment':'#f4ede3','aged-linen':'#b3a89a','smoked-taupe':'#7a7066','champagne-gold':'#d8b27c','bordeaux-rose':'#c95d74','aged-bronze':'#8f8272','surface':'#0c0b0a','surface-container':'#141210','surface-elevated':'#1c1916','on-surface':'#f4ede3','on-surface-variant':'#b3a89a','primary':'#d8b27c','on-primary':'#120f0c','primary-container':'#1c1916','on-primary-container':'#d8b27c'},fontFamily:{headline:['"Playfair Display"','serif'],body:['"Plus Jakarta Sans"','sans-serif'],mono:['"JetBrains Mono"','monospace']},borderRadius:{'custom':'10px'}}}};</script></head><body class="bg-espresso-obsidian font-body text-alabaster-parchment antialiased selection:bg-champagne-gold/20 selection:text-champagne-gold"><aside class="fixed left-0 top-0 h-screen w-72 bg-smoked-charcoal z-50 flex flex-col justify-between border-r border-burnished-velvet/40"><div class="flex flex-col"><div class="h-16 px-6 flex items-center justify-between border-b border-burnished-velvet/30"><div class="flex flex-col"><span class="font-headline text-[15px] font-semibold tracking-wider text-alabaster-parchment">LoveLounge</span><span class="font-mono text-[9px] uppercase tracking-[0.24em] text-champagne-gold">STARLIT ATELIER</span></div><span class="font-mono text-[10px] text-smoked-taupe px-1.5 py-0.5 rounded bg-burnished-velvet">v2.4</span></div><div class="px-4 pt-6"><div class="px-3 pb-3 text-[10px] font-mono uppercase tracking-[0.18em] text-smoked-taupe">策展管理后台</div><nav class="space-y-1.5 flex flex-col" data-active-classes="bg-burnished-velvet text-champagne-gold font-medium border-l-2 border-champagne-gold pl-3.5"><a aria-current="page" class="flex items-center gap-3 px-4 py-2.5 rounded-r-md transition-colors bg-burnished-velvet text-champagne-gold font-medium border-l-2 border-champagne-gold pl-3.5" data-path="overview" href="#"><span class="material-symbols-outlined text-[19px]">auto_awesome</span><span>星河总览</span></a><a class="flex items-center gap-3 px-4 py-2.5 rounded-r-md text-[13px] text-aged-linen hover:bg-burnished-velvet/60 hover:text-alabaster-parchment transition-colors" data-path="cards" href="#"><span class="material-symbols-outlined text-[19px]">style</span><span>恋爱卡片管理</span></a><a class="flex items-center gap-3 px-4 py-2.5 rounded-r-md text-[13px] text-aged-linen hover:bg-burnished-velvet/60 hover:text-alabaster-parchment transition-colors" data-path="cocktail-saloon" href="#"><span class="material-symbols-outlined text-[19px]">local_bar</span><span>鸡尾酒酒馆</span></a><a class="flex items-center gap-3 px-4 py-2.5 rounded-r-md text-[13px] text-aged-linen hover:bg-burnished-velvet/60 hover:text-alabaster-parchment transition-colors" data-path="spirits-inventory" href="#"><span class="material-symbols-outlined text-[19px]">liquor</span><span>基酒与配料库</span></a><a class="flex items-center gap-3 px-4 py-2.5 rounded-r-md text-[13px] text-aged-linen hover:bg-burnished-velvet/60 hover:text-alabaster-parchment transition-colors" data-path="cloud-assets" href="#"><span class="material-symbols-outlined text-[19px]">perm_media</span><span>云端素材库</span></a><a class="flex items-center gap-3 px-4 py-2.5 rounded-r-md text-[13px] text-aged-linen hover:bg-burnished-velvet/60 hover:text-alabaster-parchment transition-colors" data-path="ai-mixology" href="#"><span class="material-symbols-outlined text-[19px]">psychology</span><span>AI 调酒配置</span></a><a class="flex items-center gap-3 px-4 py-2.5 rounded-r-md text-[13px] text-aged-linen hover:bg-burnished-velvet/60 hover:text-alabaster-parchment transition-colors" data-path="users-permissions" href="#"><span class="material-symbols-outlined text-[19px]">group</span><span>用户与权限</span></a><a class="flex items-center gap-3 px-4 py-2.5 rounded-r-md text-[13px] text-aged-linen hover:bg-burnished-velvet/60 hover:text-alabaster-parchment transition-colors" data-path="audit-logs" href="#"><span class="material-symbols-outlined text-[19px]">history_edu</span><span>系统审计日志</span></a></nav></div></div><div class="p-4 m-3 rounded-lg bg-burnished-velvet/50 border border-burnished-velvet/60"><div class="flex items-center justify-between mb-1"><div class="flex items-center gap-2"><span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span><span class="text-[11px] font-mono text-aged-linen">Cloudflare Edge</span></div><span class="text-[10px] font-mono text-champagne-gold">Live</span></div><p class="text-[11px] text-smoked-taupe truncate">Tokyo NRT-02 · Latency 14ms</p></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-espresso-obsidian/85 backdrop-blur-xl border-b border-burnished-velvet/40 z-40 flex items-center justify-between px-8"><div class="flex items-center gap-4"><button class="text-smoked-taupe hover:text-alabaster-parchment transition-colors p-1.5 rounded-md hover:bg-burnished-velvet" type="button"><span class="material-symbols-outlined text-[20px]">menu_open</span></button><div class="flex items-center gap-2 text-xs font-mono text-smoked-taupe"><span>策展工坊</span><span class="text-burnished-velvet">/</span><span class="text-alabaster-parchment font-medium">星河总览</span></div></div><div class="flex items-center gap-5"><a class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-burnished-velvet text-champagne-gold hover:bg-burnished-velvet/80 text-xs font-mono tracking-wide transition-all" data-path="portal" href="#"><span class="material-symbols-outlined text-[15px]">visibility</span><span>客户端预览 ↗</span></a><div class="h-4 w-px bg-burnished-velvet"></div><div class="flex items-center gap-3 pl-1"><div class="text-right"><div class="text-xs font-medium text-alabaster-parchment">首席策展官</div><div class="text-[10px] font-mono text-champagne-gold">Curator Admin</div></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="relative pt-16 bg-espresso-obsidian min-h-screen"><div class="flex flex-col w-full p-8 space-y-8 bg-surface text-on-surface">
+<!-- Operational Header Sub-Bar -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
+<div>
+<div class="flex items-center gap-2 mb-1.5">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+<span class="font-mono text-[10px] tracking-[0.26em] text-primary uppercase">Nocturne Editorial Dashboard</span>
+</div>
+<h1 class="font-headline text-2xl md:text-3xl font-semibold tracking-wide text-alabaster-parchment">
+        星河总览与策展中枢
+      </h1>
+<p class="text-xs text-aged-linen mt-1 font-body">
+        沉浸式文学信笺流转、京都微醺鸡尾酒调配与实时星河拓扑态势
+      </p>
+</div>
+<!-- Quick Status Pill & Global Actions -->
+<div class="flex items-center gap-3">
+<div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-custom bg-surface-container border border-burnished-velvet/40 text-[11px] font-mono text-aged-linen">
+<span class="material-symbols-outlined text-[14px] text-emerald-400">satellite_alt</span>
+<span>拓扑同步: <span class="text-alabaster-parchment font-medium">0.8s 前</span></span>
+</div>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-custom bg-primary text-on-primary font-mono text-xs font-semibold tracking-wider hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>新建卡片</span>
+</button>
+</div>
+</div>
+<!-- SECTION 1: Architectural KPI Ledger Strip -->
+<section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+<!-- Card 1: 公开信笺 -->
+<div class="relative bg-surface-container rounded-custom p-5 border border-burnished-velvet/40 overflow-hidden flex flex-col justify-between group hover:border-primary/40 transition-colors">
+<div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-champagne-gold/70 via-champagne-gold/30 to-transparent"></div>
+<div>
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-body font-medium text-aged-linen">公开信笺</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-bordeaux-rose/15 text-bordeaux-rose border border-bordeaux-rose/30">
+<span class="w-1 h-1 rounded-full bg-bordeaux-rose animate-ping"></span>
+            3 篇待审核
+          </span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-mono text-3xl font-semibold text-alabaster-parchment tracking-tight">12</span>
+<span class="font-mono text-[11px] text-smoked-taupe">/ 15 策展上限</span>
+</div>
+<div class="mt-2 text-xs text-aged-linen font-body flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-champagne-gold">mark_email_read</span>
+<span>本周寄出 <span class="font-mono text-champagne-gold font-medium">+4</span> 封信件</span>
+</div>
+</div>
+<div class="mt-5 pt-3 border-t border-burnished-velvet/30 flex items-center justify-between">
+<span class="text-[11px] font-mono text-smoked-taupe">STATUS: MODERATION</span>
+<button class="inline-flex items-center gap-1 text-[11px] font-mono text-champagne-gold hover:text-alabaster-parchment transition-colors">
+<span>审核队列</span>
+<span class="material-symbols-outlined text-[13px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Card 2: 上架特调 -->
+<div class="relative bg-surface-container rounded-custom p-5 border border-burnished-velvet/40 overflow-hidden flex flex-col justify-between group hover:border-primary/40 transition-colors">
+<div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-amber-500/70 via-champagne-gold/30 to-transparent"></div>
+<div>
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-body font-medium text-aged-linen">上架特调</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-950/40 text-emerald-400 border border-emerald-500/30">
+<span class="w-1 h-1 rounded-full bg-emerald-400"></span>
+            在售中
+          </span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-mono text-3xl font-semibold text-alabaster-parchment tracking-tight">8</span>
+<span class="font-mono text-[11px] text-smoked-taupe">精选特调酒单</span>
+</div>
+<div class="mt-2 text-xs text-aged-linen font-body truncate">
+<span>涵盖 6 大经典基酒，最新入库: </span>
+<span class="text-champagne-gold font-medium">迷迭香遗忘录</span>
+</div>
+</div>
+<div class="mt-5 pt-3 border-t border-burnished-velvet/30 flex items-center justify-between">
+<span class="text-[11px] font-mono text-smoked-taupe">MENU: VER 2.4</span>
+<button class="inline-flex items-center gap-1 text-[11px] font-mono text-champagne-gold hover:text-alabaster-parchment transition-colors">
+<span>酒单编排</span>
+<span class="material-symbols-outlined text-[13px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Card 3: 星河总互动 -->
+<div class="relative bg-surface-container rounded-custom p-5 border border-burnished-velvet/40 overflow-hidden flex flex-col justify-between group hover:border-primary/40 transition-colors">
+<div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-champagne-gold/70 via-champagne-gold/30 to-transparent"></div>
+<div>
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-body font-medium text-aged-linen">星河总互动</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-burnished-velvet text-champagne-gold border border-burnished-velvet/80">
+            20 运行星宿
+          </span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-mono text-3xl font-semibold text-alabaster-parchment tracking-tight">1,428</span>
+<span class="font-mono text-[11px] text-smoked-taupe">8,920 浏览量</span>
+</div>
+<div class="mt-2 text-xs text-aged-linen font-body flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-bordeaux-rose" style="font-variation-settings: 'FILL' 1;">favorite</span>
+<span>今日新增 <span class="font-mono text-bordeaux-rose font-medium">+116</span> 共鸣响应</span>
+</div>
+</div>
+<div class="mt-5 pt-3 border-t border-burnished-velvet/30 flex items-center justify-between">
+<span class="text-[11px] font-mono text-smoked-taupe">ORBIT RES-PULSE</span>
+<button class="inline-flex items-center gap-1 text-[11px] font-mono text-champagne-gold hover:text-alabaster-parchment transition-colors">
+<span>共鸣流分析</span>
+<span class="material-symbols-outlined text-[13px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Card 4: Cloudflare R2 素材 -->
+<div class="relative bg-surface-container rounded-custom p-5 border border-burnished-velvet/40 overflow-hidden flex flex-col justify-between group hover:border-primary/40 transition-colors">
+<div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-aged-bronze via-champagne-gold/30 to-transparent"></div>
+<div>
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-body font-medium text-aged-linen">Cloudflare R2 素材</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-burnished-velvet text-aged-linen border border-burnished-velvet/80">
+            Cache 99.4%
+          </span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-mono text-3xl font-semibold text-alabaster-parchment tracking-tight">24</span>
+<span class="font-mono text-[11px] text-smoked-taupe">142.8 MB / 10 GB</span>
+</div>
+<div class="mt-2 text-xs text-aged-linen font-body flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-champagne-gold">neurology</span>
+<span>AI 今日配方生成 <span class="font-mono text-champagne-gold font-medium">18</span> 次</span>
+</div>
+</div>
+<div class="mt-5 pt-3 border-t border-burnished-velvet/30 flex items-center justify-between">
+<span class="text-[11px] font-mono text-smoked-taupe">R2 BUCKET: ACTIVE</span>
+<button class="inline-flex items-center gap-1 text-[11px] font-mono text-champagne-gold hover:text-alabaster-parchment transition-colors">
+<span>素材存储桶</span>
+<span class="material-symbols-outlined text-[13px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</section>
+<!-- SECTION 2: Atelier Data Pulse Analytics Row -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+<!-- Left: 7-Day Activity Pulse (58% -> lg:col-span-7) -->
+<div class="lg:col-span-7 bg-surface-container rounded-custom p-6 border border-burnished-velvet/40 flex flex-col justify-between">
+<div>
+<!-- Chart Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-6 border-b border-burnished-velvet/30">
+<div>
+<div class="flex items-center gap-2">
+<h2 class="font-headline text-lg font-medium text-alabaster-parchment">近 7 天工坊活跃趋势</h2>
+<span class="font-mono text-[10px] text-champagne-gold bg-burnished-velvet px-2 py-0.5 rounded">PULSE</span>
+</div>
+<p class="text-xs text-smoked-taupe mt-0.5">恋爱信笺与调酒品尝共鸣量 · 实时聚合</p>
+</div>
+<!-- Legend Pills -->
+<div class="flex items-center gap-3 font-mono text-[11px]">
+<div class="flex items-center gap-1.5 text-aged-linen">
+<span class="w-2.5 h-2.5 rounded-sm bg-[#d8b27c]"></span>
+<span>信笺提交</span>
+</div>
+<div class="flex items-center gap-1.5 text-aged-linen">
+<span class="w-2.5 h-2.5 rounded-sm bg-[#e88a58]"></span>
+<span>特调点单</span>
+</div>
+<div class="flex items-center gap-1.5 text-aged-linen">
+<span class="w-2.5 h-2.5 rounded-sm bg-[#6aa6c8]"></span>
+<span>审计操作</span>
+</div>
+</div>
+</div>
+<!-- SVG Multi-Series Bar Chart -->
+<div class="pt-6 relative">
+<!-- Average Activity Rule line indication -->
+<div class="absolute left-10 right-4 top-28 border-b border-dashed border-champagne-gold/25 flex items-center justify-end">
+<span class="bg-surface-container px-1 font-mono text-[9px] text-champagne-gold -translate-y-2">日均 82 次共鸣阈值</span>
+</div>
+<div class="w-full h-56 flex items-end justify-between gap-2 sm:gap-4 pl-8 pr-2 pb-6 border-b border-burnished-velvet/30">
+<!-- 10/18 -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full max-w-[36px] flex items-end gap-1 px-1 h-3/5">
+<div class="flex-1 bg-[#d8b27c] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 60%;"></div>
+<div class="flex-1 bg-[#e88a58] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 45%;"></div>
+<div class="flex-1 bg-[#6aa6c8] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 25%;"></div>
+</div>
+<span class="mt-2 font-mono text-[10px] text-smoked-taupe group-hover:text-champagne-gold transition-colors">10/18</span>
+</div>
+<!-- 10/19 -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full max-w-[36px] flex items-end gap-1 px-1 h-3/5">
+<div class="flex-1 bg-[#d8b27c] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 40%;"></div>
+<div class="flex-1 bg-[#e88a58] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 55%;"></div>
+<div class="flex-1 bg-[#6aa6c8] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 20%;"></div>
+</div>
+<span class="mt-2 font-mono text-[10px] text-smoked-taupe group-hover:text-champagne-gold transition-colors">10/19</span>
+</div>
+<!-- 10/20 -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full max-w-[36px] flex items-end gap-1 px-1 h-3/5">
+<div class="flex-1 bg-[#d8b27c] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 75%;"></div>
+<div class="flex-1 bg-[#e88a58] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 65%;"></div>
+<div class="flex-1 bg-[#6aa6c8] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 35%;"></div>
+</div>
+<span class="mt-2 font-mono text-[10px] text-smoked-taupe group-hover:text-champagne-gold transition-colors">10/20</span>
+</div>
+<!-- 10/21 (Weekend Peak) -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer relative">
+<div class="absolute -top-3 px-1.5 py-0.5 rounded bg-burnished-velvet text-[9px] font-mono text-champagne-gold border border-champagne-gold/30">峰值</div>
+<div class="w-full max-w-[36px] flex items-end gap-1 px-1 h-4/5">
+<div class="flex-1 bg-[#d8b27c] rounded-t-sm group-hover:brightness-125 transition-all shadow-[0_0_8px_rgba(216,178,124,0.3)]" style="height: 95%;"></div>
+<div class="flex-1 bg-[#e88a58] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 85%;"></div>
+<div class="flex-1 bg-[#6aa6c8] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 40%;"></div>
+</div>
+<span class="mt-2 font-mono text-[10px] text-champagne-gold font-medium">10/21</span>
+</div>
+<!-- 10/22 -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full max-w-[36px] flex items-end gap-1 px-1 h-3/5">
+<div class="flex-1 bg-[#d8b27c] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 65%;"></div>
+<div class="flex-1 bg-[#e88a58] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 70%;"></div>
+<div class="flex-1 bg-[#6aa6c8] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 30%;"></div>
+</div>
+<span class="mt-2 font-mono text-[10px] text-smoked-taupe group-hover:text-champagne-gold transition-colors">10/22</span>
+</div>
+<!-- 10/23 -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full max-w-[36px] flex items-end gap-1 px-1 h-3/5">
+<div class="flex-1 bg-[#d8b27c] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 50%;"></div>
+<div class="flex-1 bg-[#e88a58] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 60%;"></div>
+<div class="flex-1 bg-[#6aa6c8] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 45%;"></div>
+</div>
+<span class="mt-2 font-mono text-[10px] text-smoked-taupe group-hover:text-champagne-gold transition-colors">10/23</span>
+</div>
+<!-- 10/24 (Today) -->
+<div class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer">
+<div class="w-full max-w-[36px] flex items-end gap-1 px-1 h-3/5">
+<div class="flex-1 bg-[#d8b27c] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 80%;"></div>
+<div class="flex-1 bg-[#e88a58] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 75%;"></div>
+<div class="flex-1 bg-[#6aa6c8] rounded-t-sm group-hover:brightness-125 transition-all" style="height: 50%;"></div>
+</div>
+<span class="mt-2 font-mono text-[10px] text-champagne-gold font-medium">今天</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Chart Footer Indicators -->
+<div class="mt-4 flex flex-wrap items-center justify-between gap-4 font-mono text-xs text-aged-linen">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-champagne-gold"></span>
+<span>高活跃时段: <span class="text-alabaster-parchment font-medium">21:00 - 01:30 (深夜沙龙)</span></span>
+</div>
+<div class="flex items-center gap-4 text-smoked-taupe">
+<span>周环比 <span class="text-emerald-400 font-semibold">+18.4%</span></span>
+<span>平均停留 <span class="text-alabaster-parchment font-semibold">6.2m</span></span>
+</div>
+</div>
+</div>
+<!-- Right: Spirits Compendium Distribution (42% -> lg:col-span-5) -->
+<div class="lg:col-span-5 bg-surface-container rounded-custom p-6 border border-burnished-velvet/40 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between pb-4 border-b border-burnished-velvet/30">
+<div>
+<h2 class="font-headline text-lg font-medium text-alabaster-parchment">馆藏基酒特调分布</h2>
+<p class="text-xs text-smoked-taupe mt-0.5">6 经典品类 · 14 现存酒款库存配比</p>
+</div>
+<a class="inline-flex items-center gap-1 font-mono text-xs text-champagne-gold hover:text-alabaster-parchment transition-colors" href="#">
+<span>基酒库</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+</div>
+<!-- Spirits List with ABV & Progress Indicators -->
+<div class="mt-5 space-y-4">
+<!-- Gin -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+<span class="font-body text-alabaster-parchment font-medium">金酒</span>
+<span class="font-mono text-[10px] text-smoked-taupe">(London Dry / Craft)</span>
+</div>
+<div class="flex items-center gap-2.5 font-mono text-[11px]">
+<span class="text-aged-linen">4 款特调</span>
+<span class="text-champagne-gold">78% 强度</span>
+</div>
+</div>
+<div class="h-1.5 w-full bg-burnished-velvet rounded-full overflow-hidden">
+<div class="h-full bg-cyan-400 rounded-full" style="width: 78%;"></div>
+</div>
+</div>
+<!-- Whisky -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-amber-500"></span>
+<span class="font-body text-alabaster-parchment font-medium">威士忌</span>
+<span class="font-mono text-[10px] text-smoked-taupe">(Islay Single Malt)</span>
+</div>
+<div class="flex items-center gap-2.5 font-mono text-[11px]">
+<span class="text-aged-linen">3 款特调</span>
+<span class="text-champagne-gold">90% 强度</span>
+</div>
+</div>
+<div class="h-1.5 w-full bg-burnished-velvet rounded-full overflow-hidden">
+<div class="h-full bg-amber-500 rounded-full" style="width: 90%;"></div>
+</div>
+</div>
+<!-- Rum -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-amber-700"></span>
+<span class="font-body text-alabaster-parchment font-medium">朗姆酒</span>
+<span class="font-mono text-[10px] text-smoked-taupe">(Jamaica Dark / White)</span>
+</div>
+<div class="flex items-center gap-2.5 font-mono text-[11px]">
+<span class="text-aged-linen">2 款特调</span>
+<span class="text-champagne-gold">72% 强度</span>
+</div>
+</div>
+<div class="h-1.5 w-full bg-burnished-velvet rounded-full overflow-hidden">
+<div class="h-full bg-amber-700 rounded-full" style="width: 72%;"></div>
+</div>
+</div>
+<!-- Tequila -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-yellow-500"></span>
+<span class="font-body text-alabaster-parchment font-medium">特其拉</span>
+<span class="font-mono text-[10px] text-smoked-taupe">(Reposado / Blanco)</span>
+</div>
+<div class="flex items-center gap-2.5 font-mono text-[11px]">
+<span class="text-aged-linen">2 款特调</span>
+<span class="text-champagne-gold">65% 强度</span>
+</div>
+</div>
+<div class="h-1.5 w-full bg-burnished-velvet rounded-full overflow-hidden">
+<div class="h-full bg-yellow-500 rounded-full" style="width: 65%;"></div>
+</div>
+</div>
+<!-- Brandy -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-rose-400"></span>
+<span class="font-body text-alabaster-parchment font-medium">白兰地</span>
+<span class="font-mono text-[10px] text-smoked-taupe">(Cognac VSOP)</span>
+</div>
+<div class="flex items-center gap-2.5 font-mono text-[11px]">
+<span class="text-aged-linen">2 款特调</span>
+<span class="text-champagne-gold">68% 强度</span>
+</div>
+</div>
+<div class="h-1.5 w-full bg-burnished-velvet rounded-full overflow-hidden">
+<div class="h-full bg-rose-400 rounded-full" style="width: 68%;"></div>
+</div>
+</div>
+<!-- Sake & Non-alcoholic -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+<span class="font-body text-alabaster-parchment font-medium">本酿造清酒 / 无醇特调</span>
+<span class="font-mono text-[10px] text-smoked-taupe">(Junmai)</span>
+</div>
+<div class="flex items-center gap-2.5 font-mono text-[11px]">
+<span class="text-aged-linen">2 款特调</span>
+<span class="text-champagne-gold">32% 强度</span>
+</div>
+</div>
+<div class="h-1.5 w-full bg-burnished-velvet rounded-full overflow-hidden">
+<div class="h-full bg-emerald-400 rounded-full" style="width: 32%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Cellar status highlight -->
+<div class="mt-6 pt-4 border-t border-burnished-velvet/30 flex items-center justify-between font-mono text-[11px] text-smoked-taupe">
+<span>恒温恒湿酒窖: 16.5°C · 68% RH</span>
+<span class="text-champagne-gold">全部就绪</span>
+</div>
+</div>
+</section>
+<!-- SECTION 3: Love Galaxy Observatory Panel -->
+<section class="bg-surface-container rounded-custom border border-burnished-velvet/40 overflow-hidden flex flex-col">
+<!-- Observatory Top Navigation Bar -->
+<div class="px-6 py-4 border-b border-burnished-velvet/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-burnished-velvet/20">
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-champagne-gold text-xl">blur_on</span>
+<h2 class="font-headline text-lg font-semibold text-alabaster-parchment">Love Galaxy · 星河观测台</h2>
+</div>
+<span class="hidden sm:inline-block h-3 w-px bg-burnished-velvet"></span>
+<span class="font-mono text-[11px] px-2.5 py-1 rounded bg-burnished-velvet/60 text-champagne-gold border border-champagne-gold/20">
+          实时三维拓扑 • 6 轨道 / 20 节点
+        </span>
+</div>
+<!-- Segmented Filter Tabs & Functional Controls -->
+<div class="flex flex-wrap items-center gap-3">
+<!-- Filter Tabs -->
+<div class="flex items-center bg-espresso-obsidian p-1 rounded-custom border border-burnished-velvet/50 font-mono text-xs">
+<button class="px-3 py-1 rounded bg-burnished-velvet text-champagne-gold font-medium">全部星辰 (20)</button>
+<button class="px-3 py-1 rounded text-aged-linen hover:text-alabaster-parchment transition-colors">恋爱卡片 (12)</button>
+<button class="px-3 py-1 rounded text-aged-linen hover:text-alabaster-parchment transition-colors">特调鸡尾酒 (8)</button>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-1.5 font-mono text-xs">
+<button class="p-1.5 rounded-custom bg-burnished-velvet text-aged-linen hover:text-champagne-gold transition-colors" title="重置视角">
+<span class="material-symbols-outlined text-[17px]">restart_alt</span>
+</button>
+<button class="p-1.5 rounded-custom bg-burnished-velvet text-aged-linen hover:text-champagne-gold transition-colors" title="重新渲染星宿">
+<span class="material-symbols-outlined text-[17px]">sync</span>
+</button>
+<button class="p-1.5 rounded-custom bg-burnished-velvet text-aged-linen hover:text-champagne-gold transition-colors" title="全屏观测">
+<span class="material-symbols-outlined text-[17px]">fullscreen</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Observatory Split Workspace: Canvas + Inspector Drawer -->
+<div class="grid grid-cols-1 lg:grid-cols-12 min-h-[520px]">
+<!-- Celestial Canvas Area (70% -> lg:col-span-8) -->
+<div class="relative lg:col-span-8 bg-espresso-obsidian p-6 overflow-hidden flex items-center justify-center border-b lg:border-b-0 lg:border-r border-burnished-velvet/40">
+<!-- Celestial Starry Graphic Background (Pure SVG Coordinates & Rings) -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialgradient cx="50%" cy="50%" id="nebula-glow" r="50%">
+<stop offset="0%" stop-color="#d8b27c" stop-opacity="0.12"></stop>
+<stop offset="45%" stop-color="#c95d74" stop-opacity="0.05"></stop>
+<stop offset="100%" stop-color="#0c0b0a" stop-opacity="0"></stop>
+</radialgradient>
+<radialgradient cx="50%" cy="50%" id="node-active-glow" r="50%">
+<stop offset="0%" stop-color="#d8b27c" stop-opacity="0.8"></stop>
+<stop offset="100%" stop-color="#d8b27c" stop-opacity="0"></stop>
+</radialgradient>
+</defs>
+<!-- Central Ambient Nebula Glow -->
+<circle cx="50%" cy="50%" fill="url(#nebula-glow)" r="240"></circle>
+<!-- Concentric Celestial Orbits -->
+<circle cx="50%" cy="50%" fill="none" r="90" stroke="#1c1916" stroke-dasharray="3 4" stroke-width="1"></circle>
+<circle cx="50%" cy="50%" fill="none" r="160" stroke="#25211d" stroke-width="1"></circle>
+<circle cx="50%" cy="50%" fill="none" r="230" stroke="#1c1916" stroke-dasharray="2 6" stroke-width="1"></circle>
+<circle cx="50%" cy="50%" fill="none" r="300" stroke="#181512" stroke-width="1"></circle>
+<!-- Constellation Interconnecting Rays -->
+<line stroke="#d8b27c" stroke-opacity="0.25" stroke-width="1" x1="50%" x2="35%" y1="50%" y2="28%"></line>
+<line stroke="#d8b27c" stroke-opacity="0.3" stroke-width="1" x1="50%" x2="68%" y1="50%" y2="35%"></line>
+<line stroke="#b3a89a" stroke-opacity="0.15" stroke-width="1" x1="68%" x2="74%" y1="35%" y2="68%"></line>
+<line stroke="#c95d74" stroke-opacity="0.35" stroke-width="1" x1="50%" x2="26%" y1="50%" y2="65%"></line>
+<line stroke="#d8b27c" stroke-opacity="0.2" stroke-width="1" x1="26%" x2="42%" y1="65%" y2="82%"></line>
+<!-- Tiny Starlight Dots in Background -->
+<circle cx="15%" cy="20%" fill="#b3a89a" opacity="0.6" r="1.2"></circle>
+<circle cx="85%" cy="18%" fill="#f4ede3" opacity="0.5" r="1"></circle>
+<circle cx="92%" cy="48%" fill="#d8b27c" opacity="0.8" r="1.5"></circle>
+<circle cx="80%" cy="85%" fill="#b3a89a" opacity="0.4" r="1"></circle>
+<circle cx="12%" cy="75%" fill="#f4ede3" opacity="0.7" r="1.5"></circle>
+<circle cx="38%" cy="12%" fill="#b3a89a" opacity="0.5" r="1.2"></circle>
+</svg>
+<!-- Canvas Heads-Up Coordinates (HUD Overlay) -->
+<div class="absolute top-4 left-4 font-mono text-[10px] text-smoked-taupe space-y-1">
+<div>TOPOLOGY: <span class="text-champagne-gold">HYPERBOLIC 3D</span></div>
+<div>FOCUS COORD: <span class="text-aged-linen">RA 18h 36m / DEC +38°47′</span></div>
+<div>PHOTOMETRY: <span class="text-emerald-400">99.8% STABLE</span></div>
+</div>
+<div class="absolute bottom-4 left-4 font-mono text-[10px] text-smoked-taupe flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-champagne-gold"></span>
+<span>拖拽旋转视角 · 滚轮缩放景深</span>
+</div>
+<!-- Interactive Constellation Node Anchors (Simulated Hyper-Responsive Positions) -->
+<div class="relative w-full h-full min-h-[440px] flex items-center justify-center">
+<!-- Center Origin: The Core Atelier Node -->
+<div class="absolute z-10 flex flex-col items-center">
+<div class="relative flex items-center justify-center">
+<span class="w-8 h-8 rounded-full bg-primary/20 animate-ping absolute"></span>
+<div class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg shadow-primary/30">
+<span class="material-symbols-outlined text-[16px]">local_bar</span>
+</div>
+</div>
+<span class="mt-2 font-mono text-[11px] font-medium text-alabaster-parchment bg-smoked-charcoal/80 px-2 py-0.5 rounded border border-burnished-velvet">
+              Starlit Core
+            </span>
+</div>
+<!-- Node 1: 致浅草寺初见 (Top-Left) -->
+<div class="absolute top-[26%] left-[32%] flex flex-col items-center group cursor-pointer">
+<div class="w-4 h-4 rounded-full bg-alabaster-parchment/80 group-hover:scale-125 transition-transform flex items-center justify-center">
+<div class="w-1.5 h-1.5 rounded-full bg-espresso-obsidian"></div>
+</div>
+<div class="mt-1.5 px-2 py-0.5 rounded bg-smoked-charcoal/90 border border-burnished-velvet group-hover:border-champagne-gold/60 transition-colors">
+<span class="font-body text-[11px] text-aged-linen group-hover:text-alabaster-parchment">致浅草寺初见</span>
+</div>
+</div>
+<!-- Node 2: 迷迭香遗忘录 (Bottom-Right Cocktail Node) -->
+<div class="absolute bottom-[24%] right-[22%] flex flex-col items-center group cursor-pointer">
+<div class="w-5 h-5 rounded-full bg-amber-500/80 group-hover:scale-125 transition-transform flex items-center justify-center shadow-[0_0_10px_rgba(245,158,11,0.5)]">
+<span class="material-symbols-outlined text-espresso-obsidian text-[12px]">wine_bar</span>
+</div>
+<div class="mt-1.5 px-2 py-0.5 rounded bg-smoked-charcoal/90 border border-burnished-velvet group-hover:border-amber-500/60 transition-colors">
+<span class="font-body text-[11px] text-aged-linen group-hover:text-alabaster-parchment">迷迭香遗忘录</span>
+<span class="font-mono text-[9px] text-amber-500 ml-1">42°</span>
+</div>
+</div>
+<!-- Node 3: 京都落樱雾 (Top-Right) -->
+<div class="absolute top-[20%] right-[28%] flex flex-col items-center group cursor-pointer">
+<div class="w-4 h-4 rounded-full bg-bordeaux-rose/80 group-hover:scale-125 transition-transform flex items-center justify-center">
+<div class="w-1.5 h-1.5 rounded-full bg-espresso-obsidian"></div>
+</div>
+<div class="mt-1.5 px-2 py-0.5 rounded bg-smoked-charcoal/90 border border-burnished-velvet group-hover:border-bordeaux-rose/60 transition-colors">
+<span class="font-body text-[11px] text-aged-linen group-hover:text-alabaster-parchment">京都落樱雾</span>
+</div>
+</div>
+<!-- Node 4: 星河引力 #01 (Bottom-Center) -->
+<div class="absolute bottom-[16%] left-[42%] flex flex-col items-center group cursor-pointer">
+<div class="w-3.5 h-3.5 rounded-full bg-aged-bronze group-hover:scale-125 transition-transform"></div>
+<div class="mt-1.5 px-2 py-0.5 rounded bg-smoked-charcoal/90 border border-burnished-velvet">
+<span class="font-body text-[11px] text-smoked-taupe">星河引力 #01</span>
+</div>
+</div>
+<!-- SELECTED ACTIVE NODE: 致银座末班车上的你 (Left-Middle) -->
+<div class="absolute top-[56%] left-[22%] flex flex-col items-center z-20 cursor-pointer">
+<!-- Pulsing target radar ring -->
+<div class="relative flex items-center justify-center">
+<span class="w-10 h-10 rounded-full border border-champagne-gold animate-ping absolute opacity-60"></span>
+<span class="w-7 h-7 rounded-full bg-champagne-gold/20 border border-champagne-gold flex items-center justify-center shadow-[0_0_15px_rgba(216,178,124,0.6)]">
+<span class="w-2.5 h-2.5 rounded-full bg-champagne-gold"></span>
+</span>
+</div>
+<!-- Node Pin Label Card -->
+<div class="mt-2 px-2.5 py-1 rounded bg-smoked-charcoal border-2 border-champagne-gold shadow-xl flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-bordeaux-rose"></span>
+<span class="font-body text-xs font-semibold text-alabaster-parchment">致 银座末班车上的你</span>
+<span class="font-mono text-[10px] text-champagne-gold font-bold">#L-07</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Inspector Drawer (30% -> lg:col-span-4) -->
+<div class="lg:col-span-4 bg-smoked-charcoal p-6 flex flex-col justify-between">
+<div>
+<!-- Drawer Header -->
+<div class="flex items-center justify-between pb-4 border-b border-burnished-velvet/40">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-champagne-gold text-[18px]">manage_search</span>
+<span class="font-mono text-xs uppercase tracking-wider text-aged-linen">选中国度星宿详情</span>
+</div>
+<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-950/40 text-emerald-400 border border-emerald-500/30">
+              公开展示中
+            </span>
+</div>
+<!-- Inspected Entity Meta -->
+<div class="mt-5 space-y-4">
+<div>
+<div class="font-mono text-[10px] text-champagne-gold tracking-widest uppercase">Letter Archive · No. 07</div>
+<h3 class="font-headline text-lg font-semibold text-alabaster-parchment mt-0.5">
+                致 银座末班车上的你
+              </h3>
+<div class="mt-1 flex items-center gap-2 text-xs font-body text-smoked-taupe">
+<span>作者: <span class="text-aged-linen font-medium">匿名旅人</span></span>
+<span>•</span>
+<span class="font-mono">今日 02:14 AM 投递</span>
+</div>
+</div>
+<!-- Excerpt Callout Stationery -->
+<div class="relative p-4 rounded-custom bg-burnished-velvet/60 border border-burnished-velvet">
+<span class="material-symbols-outlined absolute top-3 right-3 text-burnished-velvet/80 text-3xl">format_quote</span>
+<p class="font-headline text-[13px] italic leading-relaxed text-alabaster-parchment/90 pr-4">
+                “月色与雪色之间，你是第三种绝色...车厢里的整个宇宙都安静了，只有你翻书的微响与铁轨的合奏。”
+              </p>
+<div class="mt-3 flex items-center justify-between text-[11px] font-mono text-smoked-taupe pt-2 border-t border-burnished-velvet/40">
+<span class="flex items-center gap-1 text-bordeaux-rose">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">favorite</span>
+<span class="font-bold">318</span> 人心动共鸣
+                </span>
+<span>字数: 246 字</span>
+</div>
+</div>
+<!-- Linked Elements Compendium -->
+<div class="space-y-2 pt-2">
+<div class="text-[11px] font-mono text-smoked-taupe uppercase tracking-wider">星宿互联信息</div>
+<!-- Linked Cocktail -->
+<div class="p-3 rounded-custom bg-burnished-velvet/30 border border-burnished-velvet/40 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-espresso-obsidian flex items-center justify-center text-champagne-gold">
+<span class="material-symbols-outlined text-[18px]">local_bar</span>
+</div>
+<div>
+<div class="text-xs font-body font-medium text-alabaster-parchment">午夜月晕 (Midnight Halo)</div>
+<div class="font-mono text-[10px] text-smoked-taupe">金酒基底 · 薰衣草水雾 · 22% ABV</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-smoked-taupe text-[16px]">link</span>
+</div>
+<!-- Orbit Metrics -->
+<div class="grid grid-cols-2 gap-2 text-xs font-mono">
+<div class="p-2.5 rounded bg-burnished-velvet/20 border border-burnished-velvet/40">
+<div class="text-[10px] text-smoked-taupe">轨道引力半径</div>
+<div class="text-alabaster-parchment font-semibold mt-0.5">R = 160 px</div>
+</div>
+<div class="p-2.5 rounded bg-burnished-velvet/20 border border-burnished-velvet/40">
+<div class="text-[10px] text-smoked-taupe">推荐算法权重</div>
+<div class="text-champagne-gold font-semibold mt-0.5">Top 5% 热门</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Curation Action Button Bar -->
+<div class="mt-6 pt-4 border-t border-burnished-velvet/40 space-y-2">
+<div class="grid grid-cols-2 gap-2">
+<button class="w-full py-2 px-3 rounded-custom bg-burnished-velvet text-aged-linen hover:text-alabaster-parchment font-mono text-xs border border-burnished-velvet/80 flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[15px]">vertical_align_top</span>
+<span>置顶星轨</span>
+</button>
+<button class="w-full py-2 px-3 rounded-custom bg-burnished-velvet text-bordeaux-rose hover:bg-bordeaux-rose/10 font-mono text-xs border border-bordeaux-rose/30 flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[15px]">visibility_off</span>
+<span>下架隐藏</span>
+</button>
+</div>
+<button class="w-full py-2 px-3 rounded-custom bg-primary text-on-primary font-mono text-xs font-semibold tracking-wider hover:opacity-95 flex items-center justify-center gap-1.5 transition-opacity">
+<span class="material-symbols-outlined text-[16px]">psychology</span>
+<span>生成 AI 专属调酒配方</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+</div></main></div></body></html>

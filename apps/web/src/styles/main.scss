@@ -1,17 +1,24 @@
-// LoveLounge · Velvet Speakeasy & Starlit Salon Global Tokens
+// LoveLounge · Nocturne Editorial Salon v2 Global Tokens (Synced from Stitch)
 :root {
-  --ll-obsidian: #09080f;
-  --ll-surface: #12101c;
-  --ll-surface-elevated: #1a1728;
-  --ll-ivory: #f5efe6;
-  --ll-muted: #a69eb5;
-  --ll-dim: #736b84;
-  --ll-rose: #e86a92;
-  --ll-rose-soft: #f59bb8;
-  --ll-champagne: #e6b87d;
-  --ll-plum: #a78bfa;
-  --ll-hairline: rgba(230, 184, 125, 0.16);
-  --ll-hairline-strong: rgba(230, 184, 125, 0.34);
+  --ll-obsidian: #0c0b0a;
+  --ll-surface: #141210;
+  --ll-surface-elevated: #1c1916;
+  --ll-surface-highest: #25211d;
+  --ll-border: #27231e;
+  --ll-ivory: #f4ede3;
+  --ll-muted: #b3a89a;
+  --ll-dim: #7a7066;
+  --ll-champagne: #d8b27c;
+  --ll-champagne-hover: #e4c28f;
+  --ll-on-primary: #120f0c;
+  --ll-rose: #c95d74;
+  --ll-rose-soft: #e395a6;
+  --ll-bronze: #8f8272;
+  --ll-hairline: rgba(216, 178, 124, 0.16);
+  --ll-hairline-strong: rgba(216, 178, 124, 0.38);
+  --ll-font-serif: 'Playfair Display', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  --ll-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --ll-font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace;
 }
 
 *,
@@ -32,15 +39,15 @@ body {
   min-height: 100%;
   background: var(--ll-obsidian);
   color: var(--ll-ivory);
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--ll-font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
 }
 
 ::selection {
-  background: rgba(232, 106, 146, 0.32);
-  color: #fff;
+  background: var(--ll-champagne);
+  color: var(--ll-on-primary);
 }
 
 a {
@@ -49,24 +56,25 @@ a {
 }
 
 button,
-input {
+input,
+textarea {
   font-family: inherit;
 }
 
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0d0b15;
+  background: #0c0b0a;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(230, 184, 125, 0.22);
+  background: rgba(216, 178, 124, 0.24);
   border-radius: 999px;
 
   &:hover {
-    background: rgba(232, 106, 146, 0.5);
+    background: rgba(216, 178, 124, 0.52);
   }
 }

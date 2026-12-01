@@ -1,206 +1,286 @@
 <template>
   <div class="love-galaxy-page">
-    <!-- Atelier Operational KPI Strip -->
+    <!-- Stitch Operational Editorial Header -->
+    <div class="dashboard-masthead">
+      <div>
+        <div class="masthead-eyebrow">
+          <span class="pulse-dot"></span>
+          <span>NOCTURNE EDITORIAL DASHBOARD</span>
+        </div>
+        <h1 class="masthead-title">星河总览与策展中枢</h1>
+        <p class="masthead-sub">沉浸式文学信笺流转、微醺鸡尾酒调配与实时星河拓扑态势</p>
+      </div>
+
+      <div class="masthead-actions">
+        <div class="sync-pill">
+          <span class="sync-dot"></span>
+          <span>边缘拓扑: <strong>Cloudflare D1 + KV</strong></span>
+        </div>
+        <button type="button" class="masthead-cta" @click="router.push('/love-card')">
+          ＋ 新建卡片
+        </button>
+      </div>
+    </div>
+
+    <!-- Stitch Architectural 4-Column KPI Ledger Strip -->
     <div v-if="overview" class="kpi-strip">
-      <div class="kpi-card" @click="router.push('/love-card')">
-        <div class="kpi-top">
-          <span class="kpi-label">公开信笺</span>
-          <a-tag v-if="overview.loveCards.pending > 0" color="warning">
-            {{ overview.loveCards.pending }} 待审核
-          </a-tag>
-          <a-tag v-else color="magenta">实时同步</a-tag>
+      <div class="kpi-card accent-gold" @click="router.push('/love-card')">
+        <div class="kpi-body">
+          <div class="kpi-top">
+            <span class="kpi-label">公开信笺</span>
+            <span v-if="overview.loveCards.pending > 0" class="kpi-badge rose">
+              <i class="badge-dot"></i>{{ overview.loveCards.pending }} 篇待审核
+            </span>
+            <span v-else class="kpi-badge emerald">
+              <i class="badge-dot"></i>实时同步
+            </span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">{{ overview.loveCards.published }}</span>
+            <span class="kpi-unit">/ {{ overview.loveCards.total }} 总馆藏</span>
+          </div>
+          <div class="kpi-sub">
+            游客免登录投递 <strong>{{ overview.loveCards.publicSubmitted }}</strong> 封信笺
+          </div>
         </div>
-        <div class="kpi-value">{{ overview.loveCards.published }}</div>
-        <div class="kpi-sub">
-          共 {{ overview.loveCards.total }} 封 · 游客投递 {{ overview.loveCards.publicSubmitted }} 封
-        </div>
-      </div>
-
-      <div class="kpi-card" @click="router.push('/cocktail')">
-        <div class="kpi-top">
-          <span class="kpi-label">上架特调</span>
-          <a-tag color="gold">酒单</a-tag>
-        </div>
-        <div class="kpi-value">{{ overview.cocktails.published }}</div>
-        <div class="kpi-sub">
-          共 {{ overview.cocktails.total }} 款 · 已下架 {{ overview.cocktails.hidden }} 款
-        </div>
-      </div>
-
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">星河总互动</span>
-          <a-tag color="purple">全站</a-tag>
-        </div>
-        <div class="kpi-value">{{ overview.engagement.totalLikes.toLocaleString() }}</div>
-        <div class="kpi-sub">
-          累计品鉴与展信 {{ overview.engagement.totalViews.toLocaleString() }} 次
+        <div class="kpi-foot">
+          <span class="kpi-code">STATUS: MODERATION</span>
+          <span class="kpi-link">审核队列 →</span>
         </div>
       </div>
 
-      <div class="kpi-card" @click="router.push('/system/file')">
-        <div class="kpi-top">
-          <span class="kpi-label">Cloudflare R2</span>
-          <a-tag color="cyan">对象存储</a-tag>
+      <div class="kpi-card accent-amber" @click="router.push('/cocktail')">
+        <div class="kpi-body">
+          <div class="kpi-top">
+            <span class="kpi-label">上架特调</span>
+            <span class="kpi-badge emerald">
+              <i class="badge-dot"></i>在售中
+            </span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">{{ overview.cocktails.published }}</span>
+            <span class="kpi-unit">款精选酒单</span>
+          </div>
+          <div class="kpi-sub">
+            共 {{ overview.cocktails.total }} 款配方 · 已下架 {{ overview.cocktails.hidden }} 款
+          </div>
         </div>
-        <div class="kpi-value">{{ overview.storage.totalFiles }}</div>
-        <div class="kpi-sub">
-          已用容量 {{ overview.storage.totalSizeFormatted }} · AI 生成 {{ overview.ai.totalGenerations }} 次
+        <div class="kpi-foot">
+          <span class="kpi-code">MENU: ATELIER V2</span>
+          <span class="kpi-link">酒单编排 →</span>
+        </div>
+      </div>
+
+      <div class="kpi-card accent-gold">
+        <div class="kpi-body">
+          <div class="kpi-top">
+            <span class="kpi-label">星河总互动</span>
+            <span class="kpi-badge gold">{{ totalItems }} 运行星宿</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">{{ overview.engagement.totalLikes.toLocaleString() }}</span>
+            <span class="kpi-unit">{{ overview.engagement.totalViews.toLocaleString() }} 浏览</span>
+          </div>
+          <div class="kpi-sub">
+            累计展信与酒单品鉴共鸣实时汇聚
+          </div>
+        </div>
+        <div class="kpi-foot">
+          <span class="kpi-code">ORBIT RES-PULSE</span>
+          <span class="kpi-link muted">全站实时</span>
+        </div>
+      </div>
+
+      <div class="kpi-card accent-bronze" @click="router.push('/system/file')">
+        <div class="kpi-body">
+          <div class="kpi-top">
+            <span class="kpi-label">Cloudflare R2 素材</span>
+            <span class="kpi-badge neutral">对象存储</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">{{ overview.storage.totalFiles }}</span>
+            <span class="kpi-unit">{{ overview.storage.totalSizeFormatted }}</span>
+          </div>
+          <div class="kpi-sub">
+            AI 累计创作与配图 <strong>{{ overview.ai.totalGenerations }}</strong> 次
+          </div>
+        </div>
+        <div class="kpi-foot">
+          <span class="kpi-code">R2 BUCKET: ACTIVE</span>
+          <span class="kpi-link">素材存储桶 →</span>
         </div>
       </div>
     </div>
 
-    <!-- Atelier Analytics Row: 7-Day Activity Pulse + Spirit Base Distribution -->
+    <!-- Stitch Atelier Data Pulse Analytics Row (58% / 42%) -->
     <div v-if="overview && (overview.trend?.length || overview.baseDistribution?.length)" class="analytics-grid">
       <div class="analytics-card">
         <div class="analytics-head">
           <div>
-            <h3>近 7 天工坊活跃趋势</h3>
-            <span>每日新增情书、特调与后台操作审计</span>
+            <div class="title-with-pill">
+              <h3>近 7 天工坊活跃趋势</h3>
+              <span class="pulse-tag">PULSE</span>
+            </div>
+            <span class="head-sub">每日新增情书、特调与后台操作审计 · 实时聚合</span>
           </div>
           <div class="chart-legend">
-            <span><i class="swatch rose"></i>情书</span>
-            <span><i class="swatch gold"></i>特调</span>
-            <span><i class="swatch plum"></i>操作</span>
+            <span><i class="swatch gold"></i>信笺</span>
+            <span><i class="swatch amber"></i>特调</span>
+            <span><i class="swatch slate"></i>操作</span>
           </div>
         </div>
-        <svg viewBox="0 0 420 148" class="trend-svg" role="img" aria-label="近7天活跃趋势图">
-          <line x1="20" y1="24" x2="404" y2="24" stroke="rgba(230,184,125,0.1)" stroke-dasharray="3 3" />
-          <line x1="20" y1="68" x2="404" y2="68" stroke="rgba(230,184,125,0.1)" stroke-dasharray="3 3" />
-          <line x1="20" y1="112" x2="404" y2="112" stroke="rgba(230,184,125,0.22)" />
+        <svg viewBox="0 0 420 156" class="trend-svg" role="img" aria-label="近7天活跃趋势图">
+          <line x1="20" y1="28" x2="404" y2="28" stroke="rgba(216,178,124,0.12)" stroke-dasharray="3 3" />
+          <line x1="20" y1="72" x2="404" y2="72" stroke="rgba(216,178,124,0.12)" stroke-dasharray="3 3" />
+          <line x1="20" y1="118" x2="404" y2="118" stroke="#27231e" />
           <g v-for="pt in trendBars" :key="pt.date">
-            <rect :x="pt.x" :y="112 - pt.cardH" width="10" :height="pt.cardH" rx="3" fill="#E86A92">
-              <title>{{ pt.date }} 情书: {{ pt.loveCards }}</title>
+            <g v-if="pt.isPeak && pt.total > 0">
+              <rect :x="pt.x + 1" y="4" width="32" height="15" rx="3" fill="#1c1916" stroke="rgba(216,178,124,0.4)" />
+              <text :x="pt.x + 17" y="14.5" text-anchor="middle" fill="#d8b27c" font-size="8.5" font-family="monospace">
+                峰值
+              </text>
+            </g>
+            <rect :x="pt.x" :y="118 - pt.cardH" width="10" :height="pt.cardH" rx="2" fill="#d8b27c">
+              <title>{{ pt.date }} 信笺: {{ pt.loveCards }}</title>
             </rect>
-            <rect :x="pt.x + 12" :y="112 - pt.cocktailH" width="10" :height="pt.cocktailH" rx="3" fill="#E6B87D">
+            <rect :x="pt.x + 12" :y="118 - pt.cocktailH" width="10" :height="pt.cocktailH" rx="2" fill="#e88a58">
               <title>{{ pt.date }} 特调: {{ pt.cocktails }}</title>
             </rect>
-            <rect :x="pt.x + 24" :y="112 - pt.opH" width="10" :height="pt.opH" rx="3" fill="#A78BFA" opacity="0.82">
+            <rect :x="pt.x + 24" :y="118 - pt.opH" width="10" :height="pt.opH" rx="2" fill="#6aa6c8" opacity="0.88">
               <title>{{ pt.date }} 操作: {{ pt.operations }}</title>
             </rect>
             <text
               :x="pt.x + 17"
-              y="134"
+              y="140"
               text-anchor="middle"
-              fill="rgba(166,158,181,0.82)"
-              font-size="10.5"
+              :fill="pt.isPeak ? '#d8b27c' : '#7a7066'"
+              font-size="10"
+              font-family="monospace"
             >
               {{ pt.shortDate }}
             </text>
           </g>
         </svg>
+        <div class="analytics-foot">
+          <span class="foot-left"><i class="gold-dot"></i>近 7 日总活跃事件: <strong>{{ weeklyTotalEvents }}</strong></span>
+          <span class="foot-right">UTC 按日滚动统计</span>
+        </div>
       </div>
 
       <div class="analytics-card">
         <div class="analytics-head">
           <div>
             <h3>馆藏基酒特调分布</h3>
-            <span>各经典烈酒在酒单中的创作占比</span>
+            <span class="head-sub">{{ overview.baseDistribution?.length || 0 }} 大经典品类 · 现存酒款库存配比</span>
           </div>
-          <a-button type="link" size="small" @click="router.push('/cocktail')">管理基酒库 →</a-button>
+          <button type="button" class="link-mono" @click="router.push('/cocktail')">基酒库 →</button>
         </div>
         <div class="base-dist-list">
           <div v-for="item in overview.baseDistribution" :key="item.id" class="dist-row">
             <div class="dist-meta">
               <span class="dist-name">
-                <i class="dist-dot" :style="{ background: item.color }"></i>
+                <i class="dist-dot" :style="{ background: item.color === '#FFFFFF' ? '#D8B27C' : item.color }"></i>
                 {{ item.name }}
               </span>
-              <span class="dist-count">{{ item.count }} 款</span>
+              <span class="dist-count">{{ item.count }} 款特调</span>
             </div>
             <div class="dist-track">
               <div
                 class="dist-fill"
                 :style="{
                   width: `${Math.max(item.count > 0 ? 12 : 0, (item.count / maxBaseCount) * 100)}%`,
-                  background: item.color === '#FFFFFF' ? '#E6B87D' : item.color
+                  background: item.color === '#FFFFFF' ? '#D8B27C' : item.color
                 }"
               ></div>
             </div>
           </div>
         </div>
+        <div class="analytics-foot">
+          <span>馆藏基酒与酒单实时联动</span>
+          <span class="ready-flag">全部就绪</span>
+        </div>
       </div>
     </div>
 
-    <!-- Header Section -->
-    <div class="galaxy-header">
-      <div class="header-content">
-        <div class="title-section">
-          <h1 class="main-title">
-            <span class="title-icon">✦</span>
-            Love Galaxy · 星河观测台
-          </h1>
-          <p class="subtitle">探索 {{ totalItems }} 颗公开星辰组成的爱情宇宙（拖拽旋转 · 点击星体预览）</p>
+    <!-- Stitch Framed Love Galaxy Observatory Panel -->
+    <div class="observatory-shell">
+      <div class="galaxy-header">
+        <div class="header-left-group">
+          <div class="title-section">
+            <h2 class="main-title">
+              <span class="title-icon">✦</span>
+              Love Galaxy · 星河观测台
+            </h2>
+          </div>
+          <span class="header-sep"></span>
+          <span class="topo-badge">实时三维拓扑 · {{ totalItems }} 运行节点</span>
         </div>
-        <div class="header-stats">
-          <div class="header-stat">
-            <span class="value">{{ loveCards.length }}</span>
-            <span class="label">恋爱卡片</span>
-          </div>
-          <div class="header-stat">
-            <span class="value">{{ cocktails.length }}</span>
-            <span class="label">微醺特调</span>
-          </div>
-          <div class="header-stat">
-            <span class="value">{{ totalLikes.toLocaleString() }}</span>
-            <span class="label">星河点赞</span>
-          </div>
+
+        <div class="type-switcher">
+          <button class="switch-btn" :class="{ active: activeType === 'all' }" @click="activeType = 'all'">
+            全部星辰 ({{ loveCards.length + cocktails.length }})
+          </button>
+          <button class="switch-btn" :class="{ active: activeType === 'card' }" @click="activeType = 'card'">
+            恋爱卡片 ({{ loveCards.length }})
+          </button>
+          <button class="switch-btn" :class="{ active: activeType === 'cocktail' }" @click="activeType = 'cocktail'">
+            特调鸡尾酒 ({{ cocktails.length }})
+          </button>
         </div>
       </div>
 
-      <!-- 类型切换 -->
-      <div class="type-switcher">
-        <button class="switch-btn" :class="{ active: activeType === 'all' }" @click="activeType = 'all'">
-          全部星辰
-        </button>
-        <button class="switch-btn" :class="{ active: activeType === 'card' }" @click="activeType = 'card'">
-          恋爱卡片
-        </button>
-        <button class="switch-btn" :class="{ active: activeType === 'cocktail' }" @click="activeType = 'cocktail'">
-          特调鸡尾酒
-        </button>
-      </div>
-    </div>
-
-    <!-- 3D Galaxy View -->
-    <div ref="containerRef" class="galaxy-container">
-      <!-- Loading State -->
-      <div v-if="loading" class="loading-overlay">
-        <div class="loading-spinner"></div>
-        <p>正在点亮星河观测台...</p>
-      </div>
-
-      <!-- WebGL Fallback -->
-      <div v-else-if="webglError" class="loading-overlay">
-        <p class="fallback-title">当前设备未启用 WebGL 3D 渲染</p>
-        <p>可通过左侧菜单直接管理全部恋爱卡片与特调酒单。</p>
-      </div>
-
-      <!-- Hover Tooltip -->
-      <transition name="fade">
-        <div v-if="hoveredItem" class="item-tooltip" :style="tooltipStyle">
-          <div class="tooltip-type">
-            {{ hoveredItem.type === 'card' ? 'LOVE LETTER · 恋爱卡片' : 'SIGNATURE POUR · 特调' }}
-          </div>
-          <h4 class="tooltip-title">{{ hoveredItem.title }}</h4>
-          <div class="tooltip-meta">
-            <span><EyeOutlined /> {{ hoveredItem.views }}</span>
-            <span><HeartOutlined /> {{ hoveredItem.likes }}</span>
-          </div>
+      <!-- 3D Galaxy View -->
+      <div ref="containerRef" class="galaxy-container">
+        <!-- Stitch Top-Left Coordinates HUD -->
+        <div v-if="!webglError && !loading" class="canvas-hud">
+          <div>TOPOLOGY: <span>ORBITAL 3D</span></div>
+          <div>FOCUS COORD: <em>RA 18h 36m / DEC +38°47′</em></div>
+          <div>ENGAGEMENT: <strong class="emerald">{{ totalLikes.toLocaleString() }} RESONANCE</strong></div>
         </div>
-      </transition>
 
-      <!-- Controls Panel -->
-      <div v-if="!webglError" class="controls-panel">
-        <button class="control-btn" title="重置视角" @click="resetCamera">◎</button>
-        <button
-          class="control-btn"
-          :class="{ active: autoRotate }"
-          title="切换自动旋转"
-          @click="toggleAutoRotate"
-        >
-          ↻
-        </button>
+        <div v-if="!webglError && !loading" class="canvas-hint-hud">
+          <span class="hint-dot"></span>
+          <span>拖拽旋转视角 · 滚轮缩放景深 · 点击节点预览</span>
+        </div>
+
+        <!-- Loading State -->
+        <div v-if="loading" class="loading-overlay">
+          <div class="loading-spinner"></div>
+          <p>正在点亮星河观测台...</p>
+        </div>
+
+        <!-- WebGL Fallback -->
+        <div v-else-if="webglError" class="loading-overlay">
+          <p class="fallback-title">当前设备未启用 WebGL 3D 渲染</p>
+          <p>可通过左侧菜单直接管理全部恋爱卡片与特调酒单。</p>
+        </div>
+
+        <!-- Hover Tooltip -->
+        <transition name="fade">
+          <div v-if="hoveredItem" class="item-tooltip" :style="tooltipStyle">
+            <div class="tooltip-type">
+              {{ hoveredItem.type === 'card' ? 'LOVE LETTER · 恋爱卡片' : 'SIGNATURE POUR · 特调' }}
+            </div>
+            <h4 class="tooltip-title">{{ hoveredItem.title }}</h4>
+            <div class="tooltip-meta">
+              <span><EyeOutlined /> {{ hoveredItem.views }}</span>
+              <span><HeartOutlined /> {{ hoveredItem.likes }}</span>
+            </div>
+          </div>
+        </transition>
+
+        <!-- Controls Panel -->
+        <div v-if="!webglError" class="controls-panel">
+          <button class="control-btn" title="重置视角" @click="resetCamera">◎</button>
+          <button
+            class="control-btn"
+            :class="{ active: autoRotate }"
+            title="切换自动旋转"
+            @click="toggleAutoRotate"
+          >
+            ↻
+          </button>
+        </div>
       </div>
     </div>
 
@@ -357,15 +437,24 @@ const trendBars = computed(() => {
     1,
     ...list.flatMap((d) => [d.loveCards, d.cocktails, d.operations])
   )
+  const totals = list.map((d) => d.loveCards + d.cocktails + d.operations)
+  const maxTotal = Math.max(0, ...totals)
+  const peakIdx = maxTotal > 0 ? totals.lastIndexOf(maxTotal) : -1
   return list.map((d, idx) => ({
     ...d,
+    total: totals[idx],
+    isPeak: idx === peakIdx,
     shortDate: d.date.slice(5),
     x: 28 + idx * 54,
-    cardH: d.loveCards > 0 ? Math.max(6, Math.round((d.loveCards / maxVal) * 86)) : 2,
-    cocktailH: d.cocktails > 0 ? Math.max(6, Math.round((d.cocktails / maxVal) * 86)) : 2,
-    opH: d.operations > 0 ? Math.max(6, Math.round((d.operations / maxVal) * 86)) : 2
+    cardH: d.loveCards > 0 ? Math.max(6, Math.round((d.loveCards / maxVal) * 84)) : 2,
+    cocktailH: d.cocktails > 0 ? Math.max(6, Math.round((d.cocktails / maxVal) * 84)) : 2,
+    opH: d.operations > 0 ? Math.max(6, Math.round((d.operations / maxVal) * 84)) : 2
   }))
 })
+
+const weeklyTotalEvents = computed(() =>
+  (overview.value?.trend || []).reduce((sum, d) => sum + d.loveCards + d.cocktails + d.operations, 0)
+)
 
 const maxBaseCount = computed(() =>
   Math.max(1, ...(overview.value?.baseDistribution || []).map((b) => b.count))
@@ -491,7 +580,7 @@ const initScene = () => {
     const height = containerRef.value.clientHeight || 560
 
     scene = new THREE.Scene()
-    scene.fog = new THREE.FogExp2(0x09080f, 0.0013)
+    scene.fog = new THREE.FogExp2(0x0c0b0a, 0.0013)
 
     camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 2000)
     camera.position.set(0, 88, 276)
@@ -503,7 +592,7 @@ const initScene = () => {
     })
     renderer.setSize(width, height)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.setClearColor(0x09080f, 1)
+    renderer.setClearColor(0x0c0b0a, 1)
     containerRef.value.appendChild(renderer.domElement)
 
     controls = new OrbitControls(camera, renderer.domElement)
@@ -517,12 +606,13 @@ const initScene = () => {
     raycaster = new THREE.Raycaster()
     mouse = new THREE.Vector2()
 
-    scene.add(new THREE.AmbientLight(0x9a92a8, 0.68))
-    const roseLight = new THREE.PointLight(0xe86a92, 1.5, 580)
-    scene.add(roseLight)
-    const goldLight = new THREE.PointLight(0xe6b87d, 1.2, 620)
-    goldLight.position.set(160, 90, 130)
+    scene.add(new THREE.AmbientLight(0xd8b27c, 0.6))
+    const goldLight = new THREE.PointLight(0xd8b27c, 1.65, 620)
+    goldLight.position.set(0, 18, 0)
     scene.add(goldLight)
+    const bordeauxLight = new THREE.PointLight(0xc95d74, 1.25, 580)
+    bordeauxLight.position.set(160, 90, 130)
+    scene.add(bordeauxLight)
 
     // Starfield
     const starCount = 3200
@@ -714,53 +804,341 @@ onUnmounted(() => {
 
 .love-galaxy-page {
   min-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
 
+// === Stitch Operational Masthead ===
+.dashboard-masthead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.masthead-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: $font-mono;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: $primary-color;
+  margin-bottom: 6px;
+
+  .pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $primary-color;
+    box-shadow: 0 0 8px rgba($primary-color, 0.7);
+  }
+}
+
+.masthead-title {
+  margin: 0;
+  font-family: $font-serif;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: $text-primary;
+}
+
+.masthead-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: $text-secondary;
+}
+
+.masthead-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: $bg-dark-2;
+  border: 1px solid $border-color;
+  font-family: $font-mono;
+  font-size: 11px;
+  color: $text-secondary;
+
+  strong {
+    color: $text-primary;
+    font-weight: 500;
+  }
+
+  .sync-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: $success-color;
+  }
+}
+
+.masthead-cta {
+  padding: 8px 15px;
+  border-radius: 8px;
+  border: none;
+  background: $primary-color;
+  color: $on-primary;
+  font-family: $font-mono;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.2s ease;
+
+  &:hover {
+    background: $primary-light;
+  }
+}
+
+// === Stitch 4-Column Architectural KPI Ledger ===
 .kpi-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  margin-bottom: 20px;
 }
 
+.kpi-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px;
+  border-radius: 10px;
+  background: $bg-dark-2;
+  border: 1px solid $border-color;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, rgba($primary-color, 0.72), rgba($primary-color, 0.22), transparent);
+  }
+
+  &.accent-amber::before {
+    background: linear-gradient(90deg, rgba(#e88a58, 0.75), rgba($primary-color, 0.25), transparent);
+  }
+
+  &.accent-bronze::before {
+    background: linear-gradient(90deg, rgba($bronze-color, 0.85), rgba($primary-color, 0.22), transparent);
+  }
+
+  &:hover {
+    border-color: rgba($primary-color, 0.44);
+    transform: translateY(-2px);
+
+    .kpi-link {
+      color: $text-primary;
+    }
+  }
+
+  .kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .kpi-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: $text-secondary;
+  }
+
+  .kpi-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-family: $font-mono;
+    font-size: 10px;
+    white-space: nowrap;
+
+    .badge-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    &.rose {
+      background: rgba($secondary-color, 0.14);
+      border: 1px solid rgba($secondary-color, 0.36);
+      color: $secondary-color;
+    }
+
+    &.emerald {
+      background: rgba($success-color, 0.12);
+      border: 1px solid rgba($success-color, 0.3);
+      color: $success-color;
+    }
+
+    &.gold {
+      background: $bg-dark-3;
+      border: 1px solid $border-color;
+      color: $primary-color;
+    }
+
+    &.neutral {
+      background: $bg-dark-3;
+      border: 1px solid $border-color;
+      color: $text-secondary;
+    }
+  }
+
+  .kpi-value-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .kpi-value {
+    font-family: $font-mono;
+    font-size: 29px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: $text-primary;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .kpi-unit {
+    font-family: $font-mono;
+    font-size: 11px;
+    color: $text-muted;
+  }
+
+  .kpi-sub {
+    font-size: 12px;
+    color: $text-secondary;
+
+    strong {
+      font-family: $font-mono;
+      color: $primary-color;
+      font-weight: 600;
+    }
+  }
+
+  .kpi-foot {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(39, 35, 30, 0.78);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: $font-mono;
+    font-size: 10.5px;
+  }
+
+  .kpi-code {
+    color: $text-muted;
+  }
+
+  .kpi-link {
+    color: $primary-color;
+    transition: color 0.18s ease;
+
+    &.muted {
+      color: $text-muted;
+    }
+  }
+}
+
+// === Stitch Atelier Data Pulse Row ===
 .analytics-grid {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 16px;
-  margin-bottom: 20px;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 18px;
 }
 
 .analytics-card {
-  padding: 20px 22px;
-  border-radius: 18px;
-  background: linear-gradient(160deg, rgba(24, 20, 36, 0.94), rgba(15, 13, 24, 0.96));
-  border: 1px solid $glass-border;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 24px;
+  border-radius: 10px;
+  background: $bg-dark-2;
+  border: 1px solid $border-color;
 
   .analytics-head {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     gap: 12px;
-    margin-bottom: 14px;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid rgba(39, 35, 30, 0.78);
+
+    .title-with-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
 
     h3 {
-      margin: 0 0 3px;
+      margin: 0;
       font-family: $font-serif;
-      font-size: 16px;
+      font-size: 17px;
+      font-weight: 600;
       color: $text-primary;
     }
 
-    span {
+    .pulse-tag {
+      font-family: $font-mono;
+      font-size: 9.5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: $bg-dark-3;
+      color: $primary-color;
+      letter-spacing: 0.08em;
+    }
+
+    .head-sub {
       font-size: 12px;
       color: $text-muted;
     }
   }
 }
 
+.link-mono {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: $font-mono;
+  font-size: 11.5px;
+  color: $primary-color;
+  cursor: pointer;
+
+  &:hover {
+    color: $text-primary;
+  }
+}
+
 .chart-legend {
   display: flex;
   gap: 12px;
-  font-size: 11.5px;
+  font-family: $font-mono;
+  font-size: 11px;
   color: $text-secondary;
 
   span {
@@ -770,18 +1148,18 @@ onUnmounted(() => {
   }
 
   .swatch {
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
     border-radius: 2px;
 
-    &.rose {
-      background: #e86a92;
-    }
     &.gold {
-      background: #e6b87d;
+      background: #d8b27c;
     }
-    &.plum {
-      background: #a78bfa;
+    &.amber {
+      background: #e88a58;
+    }
+    &.slate {
+      background: #6aa6c8;
     }
   }
 }
@@ -795,7 +1173,7 @@ onUnmounted(() => {
 .base-dist-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 13px;
 }
 
 .dist-row {
@@ -803,7 +1181,7 @@ onUnmounted(() => {
     display: flex;
     justify-content: space-between;
     font-size: 12.5px;
-    margin-bottom: 4px;
+    margin-bottom: 5px;
   }
 
   .dist-name {
@@ -811,24 +1189,26 @@ onUnmounted(() => {
     align-items: center;
     gap: 7px;
     color: $text-primary;
+    font-weight: 500;
   }
 
   .dist-dot {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.35);
   }
 
   .dist-count {
-    color: $accent-color;
+    font-family: $font-mono;
+    font-size: 11.5px;
+    color: $primary-color;
     font-variant-numeric: tabular-nums;
   }
 
   .dist-track {
     height: 6px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
+    background: $bg-dark-3;
     overflow: hidden;
   }
 
@@ -839,138 +1219,123 @@ onUnmounted(() => {
   }
 }
 
-.kpi-card {
-  padding: 18px 20px;
-  border-radius: 16px;
-  background: linear-gradient(160deg, rgba(24, 20, 36, 0.94), rgba(15, 13, 24, 0.96));
-  border: 1px solid $glass-border;
-  cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+.analytics-foot {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(39, 35, 30, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: $font-mono;
+  font-size: 11px;
+  color: $text-muted;
 
-  &:hover {
-    transform: translateY(-2px);
-    border-color: rgba($accent-color, 0.42);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-  }
-
-  .kpi-top {
-    display: flex;
+  .foot-left {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-  }
-
-  .kpi-label {
-    font-size: 13px;
+    gap: 7px;
     color: $text-secondary;
+
+    strong {
+      color: $text-primary;
+    }
   }
 
-  .kpi-value {
-    font-family: $font-display-en;
-    font-size: 32px;
-    font-weight: 600;
-    line-height: 1.1;
-    color: $text-primary;
-    font-variant-numeric: tabular-nums;
-    margin-bottom: 6px;
+  .gold-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: $primary-color;
   }
 
-  .kpi-sub {
-    font-size: 12px;
-    color: $text-muted;
+  .ready-flag {
+    color: $primary-color;
   }
 }
 
-.galaxy-header {
-  position: relative;
-  padding: 24px 30px;
-  margin-bottom: 20px;
-  background: linear-gradient(135deg, rgba($primary-color, 0.14) 0%, rgba($accent-color, 0.08) 55%, rgba(19, 17, 30, 0.92) 100%);
-  border: 1px solid $glass-border;
-  border-radius: 20px;
+// === Stitch Framed Observatory Panel ===
+.observatory-shell {
+  border-radius: 10px;
+  background: $bg-dark-2;
+  border: 1px solid $border-color;
+  overflow: hidden;
+}
 
-  .header-content {
+.galaxy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 22px;
+  background: rgba(28, 25, 22, 0.45);
+  border-bottom: 1px solid $border-color;
+
+  .header-left-group {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 18px;
+    gap: 12px;
   }
 
-  .title-section {
-    .main-title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-family: $font-serif;
-      font-size: 26px;
-      font-weight: 700;
-      background: linear-gradient(95deg, $primary-light, $accent-color);
-      background-clip: text;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin: 0 0 6px;
-
-      .title-icon {
-        -webkit-text-fill-color: $accent-color;
-      }
-    }
-
-    .subtitle {
-      font-size: 13.5px;
-      color: $text-secondary;
-      margin: 0;
-    }
-  }
-
-  .header-stats {
+  .main-title {
     display: flex;
-    gap: 32px;
+    align-items: center;
+    gap: 8px;
+    font-family: $font-serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: $text-primary;
+    margin: 0;
+
+    .title-icon {
+      color: $primary-color;
+    }
   }
 
-  .header-stat {
-    text-align: center;
+  .header-sep {
+    width: 1px;
+    height: 14px;
+    background: $border-color;
+  }
 
-    .value {
-      display: block;
-      font-family: $font-display-en;
-      font-size: 28px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      color: $accent-color;
-      line-height: 1.15;
-    }
-
-    .label {
-      font-size: 12px;
-      color: $text-secondary;
-    }
+  .topo-badge {
+    font-family: $font-mono;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: $bg-dark-3;
+    border: 1px solid rgba($primary-color, 0.22);
+    color: $primary-color;
   }
 
   .type-switcher {
-    display: flex;
-    gap: 10px;
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 8px;
+    background: $bg-pure-black;
+    border: 1px solid $border-color;
 
     .switch-btn {
-      padding: 7px 18px;
-      border: 1px solid $glass-border;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.03);
+      padding: 5px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
       color: $text-secondary;
-      font-size: 13px;
+      font-family: $font-mono;
+      font-size: 11.5px;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: all 0.18s ease;
 
       &:hover {
-        border-color: rgba($accent-color, 0.45);
         color: $text-primary;
       }
 
       &.active {
-        background: linear-gradient(135deg, rgba($primary-color, 0.24), rgba($accent-color, 0.16));
-        border-color: rgba($accent-color, 0.55);
-        color: $text-primary;
+        background: $bg-dark-3;
+        color: $primary-color;
+        font-weight: 500;
       }
     }
   }
@@ -978,12 +1343,56 @@ onUnmounted(() => {
 
 .galaxy-container {
   position: relative;
-  height: 540px;
-  background: radial-gradient(ellipse at center, #141024 0%, #09080f 100%);
-  border-radius: 20px;
+  height: 500px;
+  background: radial-gradient(ellipse at center, #171411 0%, #0c0b0a 100%);
   overflow: hidden;
-  border: 1px solid $glass-border;
-  box-shadow: $shadow-lg;
+}
+
+.canvas-hud {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  z-index: 12;
+  pointer-events: none;
+  font-family: $font-mono;
+  font-size: 10px;
+  line-height: 1.65;
+  color: $text-muted;
+
+  span {
+    color: $primary-color;
+  }
+
+  em {
+    font-style: normal;
+    color: $text-secondary;
+  }
+
+  .emerald {
+    color: $success-color;
+    font-weight: 500;
+  }
+}
+
+.canvas-hint-hud {
+  position: absolute;
+  bottom: 16px;
+  left: 18px;
+  z-index: 12;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: $font-mono;
+  font-size: 10px;
+  color: $text-muted;
+
+  .hint-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $primary-color;
+  }
 }
 
 .loading-overlay {
@@ -994,7 +1403,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  background: rgba(9, 8, 15, 0.85);
+  background: rgba(12, 11, 10, 0.88);
   z-index: 100;
 
   .fallback-title {
@@ -1006,17 +1415,17 @@ onUnmounted(() => {
 
   p {
     color: $text-secondary;
-    font-size: 13.5px;
+    font-size: 13px;
     margin: 0;
   }
 }
 
 .loading-spinner {
-  width: 40px;
-  height: 40px;
-  border: 2px solid rgba($accent-color, 0.22);
+  width: 38px;
+  height: 38px;
+  border: 2px solid rgba($primary-color, 0.2);
   border-top-color: $primary-color;
-  border-right-color: $accent-color;
+  border-right-color: $secondary-color;
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -1030,26 +1439,27 @@ onUnmounted(() => {
 .item-tooltip {
   position: absolute;
   max-width: 264px;
-  padding: 14px 16px;
-  background: rgba(16, 14, 26, 0.96);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba($accent-color, 0.3);
-  border-radius: 14px;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+  padding: 13px 15px;
+  background: rgba(20, 18, 16, 0.96);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba($primary-color, 0.36);
+  border-radius: 8px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
   z-index: 50;
   pointer-events: none;
 
   .tooltip-type {
-    font-size: 10px;
-    letter-spacing: 1.4px;
-    color: $accent-color;
-    margin-bottom: 6px;
+    font-family: $font-mono;
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    color: $primary-color;
+    margin-bottom: 5px;
   }
 
   .tooltip-title {
     margin: 0 0 8px;
     font-family: $font-serif;
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 600;
     color: $text-primary;
   }
@@ -1057,7 +1467,8 @@ onUnmounted(() => {
   .tooltip-meta {
     display: flex;
     gap: 14px;
-    font-size: 12px;
+    font-family: $font-mono;
+    font-size: 11.5px;
     color: $text-secondary;
 
     span {
@@ -1079,25 +1490,26 @@ onUnmounted(() => {
 }
 
 .control-btn {
-  width: 36px;
-  height: 36px;
-  border: 1px solid rgba($accent-color, 0.24);
-  border-radius: 10px;
-  background: rgba(16, 14, 26, 0.78);
+  width: 34px;
+  height: 34px;
+  border: 1px solid $border-color;
+  border-radius: 8px;
+  background: rgba(20, 18, 16, 0.86);
   backdrop-filter: blur(10px);
-  color: $text-primary;
-  font-size: 16px;
+  color: $text-secondary;
+  font-size: 15px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.18s ease;
 
   &:hover {
-    border-color: rgba($accent-color, 0.55);
-    background: rgba($accent-color, 0.14);
+    border-color: rgba($primary-color, 0.52);
+    color: $primary-color;
   }
 
   &.active {
-    background: rgba($primary-color, 0.24);
-    border-color: rgba($primary-color, 0.65);
+    background: rgba($primary-color, 0.16);
+    border-color: rgba($primary-color, 0.58);
+    color: $primary-color;
   }
 }
 
@@ -1105,31 +1517,31 @@ onUnmounted(() => {
   text-align: center;
 
   .card-detail {
-    padding: 36px 28px;
-    background:
-      radial-gradient(circle at top right, color-mix(in srgb, var(--card-bg) 34%, transparent), transparent 65%),
-      linear-gradient(160deg, rgba(28, 22, 42, 0.96), rgba(14, 12, 24, 0.98));
-    border: 1px solid rgba($accent-color, 0.25);
-    border-radius: 18px;
+    padding: 32px 26px;
+    background: $bg-pure-black;
+    border: 1px solid rgba($primary-color, 0.28);
+    border-radius: 10px;
     margin-bottom: 18px;
 
     .card-detail-to {
+      font-family: $font-mono;
       font-size: 11px;
-      letter-spacing: 1.8px;
-      color: $accent-color;
+      letter-spacing: 0.16em;
+      color: $primary-color;
       margin-bottom: 14px;
     }
 
     .card-message {
       font-family: $font-serif;
-      font-size: 18px;
-      line-height: 1.95;
+      font-style: italic;
+      font-size: 17.5px;
+      line-height: 1.9;
       color: $text-primary;
       margin: 0 0 18px;
     }
 
     .card-signature {
-      font-size: 13.5px;
+      font-size: 13px;
       color: $text-secondary;
       text-align: right;
     }
@@ -1139,29 +1551,29 @@ onUnmounted(() => {
     width: 100%;
     max-height: 280px;
     object-fit: cover;
-    border-radius: 14px;
+    border-radius: 10px;
     margin-bottom: 16px;
   }
 
   .cocktail-art-fallback {
-    height: 200px;
-    border-radius: 14px;
-    background: radial-gradient(circle at center, rgba($accent-color, 0.14), rgba(14, 12, 24, 0.96));
-    border: 1px solid $glass-border;
+    height: 196px;
+    border-radius: 10px;
+    background: $bg-pure-black;
+    border: 1px solid $border-color;
     display: flex;
     align-items: center;
     justify-content: center;
     margin-bottom: 16px;
 
     .fallback-glass-svg {
-      width: 110px;
-      height: 110px;
+      width: 106px;
+      height: 106px;
     }
   }
 
   .cocktail-name {
     font-family: $font-serif;
-    font-size: 22px;
+    font-size: 21px;
     color: $text-primary;
     margin: 0 0 8px;
   }
@@ -1178,7 +1590,8 @@ onUnmounted(() => {
     justify-content: center;
     gap: 24px;
     color: $text-secondary;
-    font-size: 13px;
+    font-family: $font-mono;
+    font-size: 12.5px;
   }
 }
 
@@ -1192,7 +1605,7 @@ onUnmounted(() => {
   opacity: 0;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1120px) {
   .kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1202,9 +1615,13 @@ onUnmounted(() => {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .kpi-strip {
     grid-template-columns: 1fr;
+  }
+
+  .canvas-hud {
+    display: none;
   }
 }
 </style>

@@ -26,8 +26,8 @@ body {
 }
 
 ::selection {
-  background: rgba($primary-color, 0.3);
-  color: #fff;
+  background: rgba($primary-color, 0.25);
+  color: $primary-color;
 }
 
 // === Typography ===
@@ -91,14 +91,14 @@ a {
 }
 
 .glass-card {
-  background: linear-gradient(160deg, rgba(24, 21, 37, 0.92), rgba(16, 14, 26, 0.94));
-  border: 1px solid $glass-border;
-  border-radius: $border-radius-lg;
-  box-shadow: $shadow-md;
+  background: $bg-dark-2;
+  border: 1px solid $border-color;
+  border-radius: $border-radius-md;
+  box-shadow: $shadow-sm;
   transition: border-color $transition-normal, box-shadow $transition-normal;
 
   &:hover {
-    border-color: $glass-border-light;
+    border-color: rgba($primary-color, 0.36);
   }
 }
 
@@ -196,14 +196,14 @@ a {
 }
 
 .ant-card {
-  background: linear-gradient(160deg, rgba(23, 20, 36, 0.94), rgba(16, 14, 25, 0.96)) !important;
-  border: 1px solid $glass-border !important;
-  border-radius: $border-radius-lg !important;
+  background: $bg-dark-2 !important;
+  border: 1px solid $border-color !important;
+  border-radius: $border-radius-md !important;
   box-shadow: $shadow-sm;
 
   .ant-card-head {
-    border-bottom: 1px solid rgba($accent-color, 0.12) !important;
-    min-height: 54px;
+    border-bottom: 1px solid $border-color !important;
+    min-height: 52px;
 
     .ant-card-head-title {
       font-family: $font-heading;
@@ -221,6 +221,7 @@ a {
   }
 
   .ant-statistic-content {
+    font-family: $font-mono;
     font-variant-numeric: tabular-nums;
     color: $text-primary !important;
   }
@@ -233,12 +234,13 @@ a {
   }
 
   .ant-table-thead > tr > th {
-    background: rgba($accent-color, 0.05) !important;
-    color: $accent-color !important;
-    font-size: 12.5px;
+    background: $bg-dark-3 !important;
+    color: $primary-color !important;
+    font-family: $font-mono;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.3px;
-    border-bottom: 1px solid rgba($accent-color, 0.14) !important;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid $border-color !important;
 
     &::before {
       display: none !important;
@@ -246,53 +248,57 @@ a {
   }
 
   .ant-table-tbody > tr > td {
-    border-bottom: 1px solid rgba($accent-color, 0.08) !important;
+    border-bottom: 1px solid rgba(39, 35, 30, 0.72) !important;
     transition: background $transition-fast;
   }
 
   .ant-table-tbody > tr:hover > td {
-    background: rgba($primary-color, 0.06) !important;
+    background: rgba($primary-color, 0.05) !important;
   }
 }
 
 .ant-btn {
-  border-radius: 10px;
+  border-radius: 8px;
   font-weight: 500;
   transition: all $transition-fast;
 }
 
 .ant-btn-primary {
-  background: linear-gradient(135deg, $primary-color 0%, #c8557c 60%, #b77e50 100%) !important;
-  border: 1px solid rgba($accent-color, 0.25) !important;
-  box-shadow: 0 6px 18px rgba($primary-color, 0.25) !important;
+  background: $primary-color !important;
+  border: 1px solid $primary-color !important;
+  color: $on-primary !important;
+  font-weight: 600;
+  box-shadow: none !important;
 
   &:hover:not(:disabled) {
+    background: $primary-light !important;
+    border-color: $primary-light !important;
+    color: $on-primary !important;
     transform: translateY(-1px);
-    box-shadow: 0 10px 26px rgba($primary-color, 0.38) !important;
   }
 }
 
 .ant-btn-default {
-  background: rgba(255, 255, 255, 0.03) !important;
-  border-color: $glass-border !important;
-  color: $text-primary !important;
+  background: $bg-dark-3 !important;
+  border-color: $border-color !important;
+  color: $text-secondary !important;
 
   &:hover:not(:disabled) {
-    background: rgba($accent-color, 0.1) !important;
-    border-color: rgba($accent-color, 0.45) !important;
-    color: $accent-color !important;
+    background: $bg-dark-4 !important;
+    border-color: rgba($primary-color, 0.45) !important;
+    color: $primary-color !important;
   }
 }
 
 .ant-btn-link {
-  color: $accent-color !important;
+  color: $primary-color !important;
 
   &:hover {
-    color: $primary-light !important;
+    color: $text-primary !important;
   }
 
   &.ant-btn-dangerous {
-    color: $error-color !important;
+    color: $secondary-color !important;
   }
 }
 
@@ -301,15 +307,15 @@ a {
 .ant-input-number,
 .ant-select-selector,
 .ant-picker {
-  background: rgba(11, 10, 18, 0.65) !important;
-  border-color: $glass-border !important;
-  border-radius: 10px !important;
+  background: $bg-pure-black !important;
+  border-color: $border-color !important;
+  border-radius: 8px !important;
 
   &:hover,
   &:focus,
   &:focus-within {
-    border-color: rgba($accent-color, 0.52) !important;
-    box-shadow: 0 0 0 2px rgba($accent-color, 0.1) !important;
+    border-color: rgba($primary-color, 0.58) !important;
+    box-shadow: 0 0 0 2px rgba($primary-color, 0.12) !important;
   }
 }
 
@@ -320,14 +326,14 @@ a {
 }
 
 .ant-modal-content {
-  background: #161322 !important;
-  border: 1px solid rgba($accent-color, 0.22) !important;
-  border-radius: 18px !important;
+  background: $bg-dark-2 !important;
+  border: 1px solid rgba($primary-color, 0.24) !important;
+  border-radius: 14px !important;
   box-shadow: $shadow-xl !important;
 
   .ant-modal-header {
     background: transparent !important;
-    border-bottom: 1px solid rgba($accent-color, 0.12);
+    border-bottom: 1px solid $border-color;
     padding-bottom: 14px;
     margin-bottom: 16px;
 
@@ -339,7 +345,7 @@ a {
   }
 
   .ant-modal-footer {
-    border-top: 1px solid rgba($accent-color, 0.1);
+    border-top: 1px solid $border-color;
     padding-top: 14px;
   }
 }
@@ -347,9 +353,9 @@ a {
 .ant-dropdown-menu,
 .ant-select-dropdown,
 .ant-popover-inner {
-  background: #1a1728 !important;
-  border: 1px solid rgba($accent-color, 0.2) !important;
-  border-radius: 12px !important;
+  background: $bg-dark-3 !important;
+  border: 1px solid $border-color !important;
+  border-radius: 10px !important;
   box-shadow: $shadow-lg !important;
 }
 
@@ -358,37 +364,31 @@ a {
 
   .ant-menu-item,
   .ant-menu-submenu-title {
-    border-radius: 10px !important;
-    margin: 3px 10px !important;
-    width: calc(100% - 20px) !important;
+    border-radius: 0 8px 8px 0 !important;
+    margin: 3px 12px 3px 0 !important;
+    width: calc(100% - 12px) !important;
     color: $text-secondary !important;
     transition: all $transition-fast;
 
     &:hover {
-      background: rgba($accent-color, 0.08) !important;
+      background: rgba(28, 25, 22, 0.65) !important;
       color: $text-primary !important;
     }
   }
 
   .ant-menu-item-selected {
     position: relative;
-    background: linear-gradient(90deg, rgba($primary-color, 0.18), rgba($accent-color, 0.08)) !important;
-    color: $text-primary !important;
-    border: 1px solid rgba($primary-color, 0.28);
+    background: $bg-dark-3 !important;
+    color: $primary-color !important;
+    font-weight: 500;
+    border-left: 2px solid $primary-color;
 
     &::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 8px;
-      bottom: 8px;
-      width: 3px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, $primary-color, $accent-color);
+      display: none;
     }
 
     .anticon {
-      color: $primary-light !important;
+      color: $primary-color !important;
     }
   }
 
@@ -398,9 +398,11 @@ a {
 }
 
 .ant-breadcrumb {
+  font-family: $font-mono;
+
   .ant-breadcrumb-link {
-    color: $text-secondary !important;
-    font-size: 13.5px;
+    color: $text-muted !important;
+    font-size: 12.5px;
   }
 
   li:last-child .ant-breadcrumb-link {
@@ -409,7 +411,7 @@ a {
   }
 
   .ant-breadcrumb-separator {
-    color: rgba($accent-color, 0.45) !important;
+    color: $bg-dark-4 !important;
   }
 }
 
@@ -419,7 +421,8 @@ a {
 }
 
 .ant-avatar {
-  background: linear-gradient(135deg, $primary-color 0%, #b57c4b 100%);
+  background: $primary-color;
+  color: $on-primary;
 }
 
 // === Keyframes ===

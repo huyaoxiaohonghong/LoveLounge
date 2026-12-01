@@ -6,10 +6,10 @@
       <div class="orb orb-champagne"></div>
     </div>
 
-    <!-- Desktop Sidebar -->
+    <!-- Desktop Sidebar (Synced from Stitch Admin Atelier) -->
     <a-layout-sider
       v-model:collapsed="appStore.collapsed"
-      :width="248"
+      :width="256"
       :collapsed-width="78"
       :trigger="null"
       collapsible
@@ -25,9 +25,11 @@
             <span>STARLIT ATELIER</span>
           </div>
         </transition>
+        <span v-show="!appStore.collapsed" class="version-pill">v2.4</span>
       </div>
 
       <div class="sider-nav-wrap">
+        <div v-show="!appStore.collapsed" class="sider-section-label">策展管理后台</div>
         <a-menu
           v-model:selectedKeys="selectedKeys"
           v-model:openKeys="openKeys"
@@ -62,8 +64,14 @@
 
       <div v-show="!appStore.collapsed" class="sider-footer">
         <div class="edge-pill">
-          <span class="edge-dot"></span>
-          <span>Cloudflare Edge Live</span>
+          <div class="edge-row">
+            <span class="edge-left">
+              <span class="edge-dot"></span>
+              <span>Cloudflare Edge</span>
+            </span>
+            <span class="edge-live">Live</span>
+          </div>
+          <span class="edge-sub">Workers · D1 · KV · R2</span>
         </div>
       </div>
     </a-layout-sider>
@@ -72,9 +80,9 @@
     <a-drawer
       v-model:open="mobileDrawerOpen"
       placement="left"
-      :width="248"
+      :width="256"
       :closable="false"
-      :body-style="{ padding: 0, background: '#0e0c17' }"
+      :body-style="{ padding: 0, background: '#141210' }"
       class="mobile-sider-drawer"
     >
       <div class="logo">
@@ -368,25 +376,25 @@ function handleLogout() {
   .orb {
     position: absolute;
     border-radius: 50%;
-    filter: blur(130px);
-    opacity: 0.14;
+    filter: blur(140px);
+    opacity: 0.08;
   }
 
   .orb-rose {
-    width: 560px;
-    height: 560px;
+    width: 520px;
+    height: 520px;
     top: -180px;
     right: -120px;
-    background: radial-gradient(circle, $primary-color 0%, transparent 70%);
+    background: radial-gradient(circle, $primary-color 0%, transparent 72%);
   }
 
   .orb-champagne {
-    width: 500px;
-    height: 500px;
+    width: 460px;
+    height: 460px;
     bottom: -180px;
-    left: 220px;
-    background: radial-gradient(circle, $accent-color 0%, transparent 70%);
-    opacity: 0.1;
+    left: 240px;
+    background: radial-gradient(circle, $secondary-color 0%, transparent 72%);
+    opacity: 0.05;
   }
 }
 
@@ -398,8 +406,8 @@ function handleLogout() {
   z-index: $z-fixed;
   display: flex;
   flex-direction: column;
-  background: #0e0c17 !important;
-  border-right: 1px solid rgba($accent-color, 0.14);
+  background: $bg-dark-2 !important;
+  border-right: 1px solid $border-color;
 
   :deep(.ant-layout-sider-children) {
     display: flex;
@@ -411,10 +419,10 @@ function handleLogout() {
 .logo {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 76px;
-  padding: 0 20px;
-  border-bottom: 1px solid rgba($accent-color, 0.12);
+  gap: 11px;
+  height: 64px;
+  padding: 0 18px;
+  border-bottom: 1px solid $border-color;
 
   &.collapsed {
     justify-content: center;
@@ -422,19 +430,19 @@ function handleLogout() {
   }
 
   .logo-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, rgba($primary-color, 0.2), rgba($accent-color, 0.16));
-    border: 1px solid rgba($accent-color, 0.3);
+    background: $bg-dark-3;
+    border: 1px solid rgba($primary-color, 0.28);
     flex-shrink: 0;
 
     img {
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
     }
   }
 
@@ -443,10 +451,11 @@ function handleLogout() {
     flex-direction: column;
     line-height: 1.15;
     min-width: 0;
+    flex: 1;
 
     h1 {
       font-family: $font-display-en;
-      font-size: 21px;
+      font-size: 16px;
       font-weight: 600;
       color: $text-primary;
       margin: 0;
@@ -454,18 +463,37 @@ function handleLogout() {
     }
 
     span {
-      font-size: 10px;
-      letter-spacing: 2px;
-      color: rgba($accent-color, 0.8);
+      font-family: $font-mono;
+      font-size: 9px;
+      letter-spacing: 0.22em;
+      color: $primary-color;
       margin-top: 2px;
     }
+  }
+
+  .version-pill {
+    font-family: $font-mono;
+    font-size: 10px;
+    color: $text-muted;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: $bg-dark-3;
+    border: 1px solid $border-color;
   }
 }
 
 .sider-nav-wrap {
   flex: 1;
   overflow-y: auto;
-  padding: 14px 0;
+  padding: 18px 0 14px;
+}
+
+.sider-section-label {
+  padding: 0 20px 10px;
+  font-family: $font-mono;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: $text-muted;
 }
 
 .menu-item-content {
@@ -474,35 +502,59 @@ function handleLogout() {
   gap: 11px;
 
   .menu-icon {
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .menu-text {
-    font-size: 13.5px;
+    font-size: 13px;
   }
 }
 
 .sider-footer {
-  padding: 14px 18px 18px;
-  border-top: 1px solid rgba($accent-color, 0.1);
+  padding: 12px 14px 16px;
+  border-top: 1px solid $border-color;
 
   .edge-pill {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border-radius: 10px;
-    background: rgba($accent-color, 0.06);
-    border: 1px solid rgba($accent-color, 0.14);
-    font-size: 11.5px;
-    color: rgba($text-secondary, 0.92);
+    flex-direction: column;
+    gap: 4px;
+    padding: 11px 13px;
+    border-radius: 8px;
+    background: rgba(28, 25, 22, 0.72);
+    border: 1px solid $border-color;
+
+    .edge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: $font-mono;
+      font-size: 11px;
+    }
+
+    .edge-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: $text-secondary;
+    }
+
+    .edge-live {
+      font-size: 10px;
+      color: $primary-color;
+    }
+
+    .edge-sub {
+      font-family: $font-mono;
+      font-size: 10px;
+      color: $text-muted;
+    }
 
     .edge-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
       background: $success-color;
-      box-shadow: 0 0 8px $success-color;
+      box-shadow: 0 0 8px rgba($success-color, 0.7);
     }
   }
 }
@@ -528,10 +580,10 @@ function handleLogout() {
   justify-content: space-between;
   height: $header-height;
   padding: 0 28px;
-  background: rgba(14, 12, 23, 0.84) !important;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba($accent-color, 0.14);
+  background: rgba(12, 11, 10, 0.86) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid $border-color;
 }
 
 .header-left {
@@ -540,23 +592,23 @@ function handleLogout() {
   gap: 14px;
 
   .trigger {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 16px;
+    font-size: 15px;
     cursor: pointer;
-    border-radius: 10px;
-    border: 1px solid rgba($accent-color, 0.16);
-    background: rgba(255, 255, 255, 0.02);
-    color: $text-secondary;
+    border-radius: 6px;
+    border: 1px solid $border-color;
+    background: transparent;
+    color: $text-muted;
     transition: all $transition-fast;
 
     &:hover {
-      border-color: rgba($accent-color, 0.45);
-      color: $accent-color;
-      background: rgba($accent-color, 0.08);
+      border-color: rgba($primary-color, 0.45);
+      color: $text-primary;
+      background: $bg-dark-3;
     }
   }
 
@@ -574,25 +626,26 @@ function handleLogout() {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: 999px;
-    border: 1px solid rgba($accent-color, 0.28);
-    background: rgba($accent-color, 0.08);
-    color: $accent-color;
-    font-size: 13px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 6px;
+    border: 1px solid $border-color;
+    background: $bg-dark-3;
+    color: $primary-color;
+    font-family: $font-mono;
+    font-size: 12px;
     font-weight: 500;
     cursor: pointer;
     transition: all $transition-fast;
 
     .ext-arrow {
-      font-size: 12px;
+      font-size: 11px;
       opacity: 0.85;
     }
 
     &:hover {
-      background: rgba($accent-color, 0.16);
-      border-color: rgba($accent-color, 0.58);
+      background: $bg-dark-4;
+      border-color: rgba($primary-color, 0.5);
       color: $text-primary;
     }
   }
@@ -602,20 +655,21 @@ function handleLogout() {
     align-items: center;
     gap: 10px;
     cursor: pointer;
-    padding: 5px 12px 5px 6px;
-    border-radius: 999px;
-    border: 1px solid rgba($accent-color, 0.14);
-    background: rgba(255, 255, 255, 0.025);
+    padding: 4px 10px 4px 6px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
     transition: all $transition-fast;
 
     &:hover {
-      border-color: rgba($accent-color, 0.36);
-      background: rgba($accent-color, 0.07);
+      border-color: $border-color;
+      background: $bg-dark-3;
     }
 
     .user-avatar {
       font-weight: 600;
-      border: 1px solid rgba($accent-color, 0.35);
+      background: $primary-color;
+      color: $on-primary;
     }
 
     .user-meta {
@@ -628,14 +682,15 @@ function handleLogout() {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 600;
         color: $text-primary;
       }
 
       .user-role {
-        font-size: 10.5px;
-        color: $text-muted;
+        font-family: $font-mono;
+        font-size: 10px;
+        color: $primary-color;
       }
     }
 

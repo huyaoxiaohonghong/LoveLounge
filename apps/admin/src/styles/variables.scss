@@ -1,74 +1,76 @@
-// LoveLounge · Starlit Atelier Design System (Unified with Client Salon)
-// =====================================================================
+// LoveLounge · Starlit Atelier Design System v2 (Synced from Stitch)
+// ==================================================================
 
-// === Brand Color Palette (Velvet Obsidian + Rose + Champagne Gold) ===
-$primary-color: #e86a92; // Velvet Rose
-$primary-light: #f59bb8; // Soft Rose
-$primary-dark: #c94e76; // Deep Rose
+// === Calibrated Nocturne Palette (Warm Espresso Obsidian + Brushed Champagne Gold + Bordeaux Rose) ===
+$primary-color: #d8b27c; // Brushed Champagne Gold (Primary Action)
+$primary-light: #e4c28f; // Warm Champagne Hover
+$primary-dark: #b59260; // Muted Antique Gold
 
-$secondary-color: #a78bfa; // Dusty Plum
-$accent-color: #e6b87d; // Champagne Gold
+$secondary-color: #c95d74; // Velvet Bordeaux Rose (Romantic / Moderation Signal)
+$accent-color: #d8b27c; // Champagne Hairlines & Telemetry
+$bronze-color: #8f8272; // Aged Bronze Tertiary
 
-$cta-color: #e6b87d; // Warm Champagne CTA
-$cta-hover: #d4a060;
+$cta-color: #d8b27c;
+$cta-hover: #e4c28f;
+$on-primary: #120f0c;
 
 $success-color: #34d399;
-$warning-color: #f5b971;
-$error-color: #f87171;
-$info-color: #e6b87d;
+$warning-color: #e88a58;
+$error-color: #cf6666;
+$info-color: #6aa6c8;
 
-// === Velvet Obsidian Surfaces ===
-$bg-pure-black: #09080f;
-$bg-dark-1: #0d0b15;
-$bg-dark-2: #13111e;
-$bg-dark-3: #1a1728;
-$bg-dark-4: #221e33;
-$bg-dark-5: #2c2742;
+// === Warm-Noir Espresso Obsidian Surfaces ===
+$bg-pure-black: #0c0b0a; // Espresso Obsidian Canvas
+$bg-dark-1: #0f0e0c;
+$bg-dark-2: #141210; // Smoked Charcoal Surface
+$bg-dark-3: #1c1916; // Burnished Velvet Elevated
+$bg-dark-4: #25211d; // Warm Umber Active
+$bg-dark-5: #302b25;
 
-// Ambient Gradients
-$bg-gradient: linear-gradient(145deg, #09080f 0%, #141022 52%, #0e0c18 100%);
-$bg-gradient-alt: linear-gradient(180deg, #09080f 0%, #12101c 100%);
+// Ambient Gradients (Subtle Warm Tonal Depth)
+$bg-gradient: linear-gradient(155deg, #0c0b0a 0%, #141210 55%, #0c0b0a 100%);
+$bg-gradient-alt: linear-gradient(180deg, #0c0b0a 0%, #141210 100%);
 
-// === Text Hierarchy (Warm Ivory & Muted Plum-Slate) ===
-$text-primary: #f5efe6;
-$text-secondary: #a69eb5;
-$text-muted: #736b84;
-$text-inverse: #09080f;
+// === Text Hierarchy (Alabaster Parchment / Aged Linen / Smoked Taupe) ===
+$text-primary: #f4ede3;
+$text-secondary: #b3a89a;
+$text-muted: #7a7066;
+$text-inverse: #120f0c;
 
-// === Atelier Glass & Hairline Surfaces ===
-$glass-bg: rgba(19, 17, 30, 0.86);
-$glass-bg-light: rgba(26, 23, 40, 0.9);
-$glass-bg-hover: rgba(34, 30, 51, 0.92);
-$glass-border: rgba(230, 184, 125, 0.16);
-$glass-border-light: rgba(230, 184, 125, 0.28);
-$glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
-$glass-blur: blur(20px);
+// === Architectural Surfaces & Hairline Borders ===
+$glass-bg: rgba(20, 18, 16, 0.92);
+$glass-bg-light: rgba(28, 25, 22, 0.94);
+$glass-bg-hover: rgba(37, 33, 29, 0.95);
+$glass-border: #27231e;
+$glass-border-light: rgba(216, 178, 124, 0.34);
+$glass-shadow: 0 14px 38px rgba(0, 0, 0, 0.48);
+$glass-blur: blur(18px);
 
-// === Subtle Warm Glows ===
-$glow-primary: 0 8px 24px rgba($primary-color, 0.24);
-$glow-accent: 0 8px 24px rgba($accent-color, 0.2);
-$glow-cta: 0 8px 24px rgba($cta-color, 0.24);
-$text-glow: 0 0 18px rgba($accent-color, 0.24);
+// === Subtle Warm Elevation ===
+$glow-primary: 0 6px 20px rgba($primary-color, 0.2);
+$glow-accent: 0 6px 20px rgba($accent-color, 0.16);
+$glow-cta: 0 6px 20px rgba($cta-color, 0.2);
+$text-glow: 0 0 14px rgba($accent-color, 0.2);
 
-// === Radii & Borders ===
-$border-color: rgba(230, 184, 125, 0.16);
-$border-radius-sm: 8px;
-$border-radius-md: 12px;
-$border-radius-lg: 16px;
-$border-radius-xl: 22px;
+// === Tailored Architectural Radii ===
+$border-color: #27231e;
+$border-radius-sm: 6px;
+$border-radius-md: 10px;
+$border-radius-lg: 12px;
+$border-radius-xl: 16px;
 
 // === Elevation Shadows ===
-$shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
-$shadow-md: 0 6px 20px rgba(0, 0, 0, 0.36);
-$shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.46);
-$shadow-xl: 0 20px 56px rgba(0, 0, 0, 0.56);
+$shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.32);
+$shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+$shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
+$shadow-xl: 0 24px 60px rgba(0, 0, 0, 0.62);
 
 // === Typography ===
-$font-serif: 'Noto Serif SC', 'Songti SC', Georgia, serif;
-$font-display-en: 'Cormorant Garamond', Georgia, serif;
-$font-heading: 'Noto Serif SC', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+$font-serif: 'Playfair Display', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+$font-display-en: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+$font-heading: 'Playfair Display', 'Noto Serif SC', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 $font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-$font-mono: 'SF Mono', 'Fira Code', ui-monospace, monospace;
+$font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace;
 
 $font-size-xs: 12px;
 $font-size-sm: 14px;
@@ -81,7 +83,7 @@ $font-size-4xl: 36px;
 
 // === Layout ===
 $header-height: 64px;
-$sider-width: 248px;
+$sider-width: 256px;
 $sider-collapsed-width: 78px;
 
 // === Spacing ===

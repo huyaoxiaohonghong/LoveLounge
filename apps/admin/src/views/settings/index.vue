@@ -183,12 +183,12 @@ const newPhone = ref('')
 const newEmail = ref('')
 
 const colorOptions = [
-  { value: '#E86A92', name: '丝绒玫瑰' },
-  { value: '#E6B87D', name: '香槟金' },
-  { value: '#A78BFA', name: '星夜雾紫' },
-  { value: '#F59BB8', name: '蔷薇粉' },
-  { value: '#34D399', name: '翡翠绿' },
-  { value: '#6366F1', name: '深邃靛蓝' }
+  { value: '#D8B27C', name: '拉丝香槟金' },
+  { value: '#C95D74', name: '丝绒波尔多' },
+  { value: '#E88A58', name: '烟熏琥珀' },
+  { value: '#8F8272', name: '古铜灰褐' },
+  { value: '#34D399', name: '松针翠绿' },
+  { value: '#6AA6C8', name: '夜雾晴青' }
 ]
 
 function handleMenuClick({ key }: { key: string }) {

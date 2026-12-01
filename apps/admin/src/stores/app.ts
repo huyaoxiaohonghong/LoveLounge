@@ -13,7 +13,7 @@ interface StoredPrefs {
 function loadPrefs(): StoredPrefs {
   const defaults: StoredPrefs = {
     collapsed: false,
-    primaryColor: '#E86A92',
+    primaryColor: '#D8B27C',
     compactMode: false,
     reducedMotion: false
   }
@@ -21,11 +21,13 @@ function loadPrefs(): StoredPrefs {
     const raw = localStorage.getItem(PREFS_KEY)
     if (!raw) return defaults
     const parsed = JSON.parse(raw) as Partial<StoredPrefs>
+    const storedColor =
+      typeof parsed.primaryColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.primaryColor)
+        ? parsed.primaryColor
+        : defaults.primaryColor
     return {
       collapsed: Boolean(parsed.collapsed),
-      primaryColor: typeof parsed.primaryColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.primaryColor)
-        ? parsed.primaryColor
-        : defaults.primaryColor,
+      primaryColor: storedColor.toUpperCase() === '#E86A92' ? defaults.primaryColor : storedColor,
       compactMode: Boolean(parsed.compactMode),
       reducedMotion: Boolean(parsed.reducedMotion)
     }
@@ -78,7 +80,7 @@ export const useAppStore = defineStore('app', () => {
 
   function resetPrefs() {
     collapsed.value = false
-    primaryColor.value = '#E86A92'
+    primaryColor.value = '#D8B27C'
     compactMode.value = false
     reducedMotion.value = false
   }

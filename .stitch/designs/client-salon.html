@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Noto+Serif+SC:wght@400;600;700&amp;family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:'class',theme:{extend:{colors:{canvas:'#0c0b0a',surface:'#141210','surface-elevated':'#1c1916',primary:'#d8b27c','on-primary':'#120f0c','on-surface':'#f4ede3','on-surface-variant':'#b3a89a',muted:'#7a7066',rose:'#c95d74',bronze:'#8f8272',border:'#27231e'},fontFamily:{serif:['"Playfair Display"','"Noto Serif SC"','serif'],sans:['"Plus Jakarta Sans"','sans-serif'],mono:['"JetBrains Mono"','monospace']}}}}</script></head><body class="bg-canvas font-sans text-on-surface antialiased selection:bg-primary selection:text-on-primary"><header class="fixed top-0 left-0 right-0 z-50 bg-canvas/85 backdrop-blur-md border-b border-border"><div class="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between"><div class="flex items-center gap-3.5"><img alt="LoveLounge Emblem" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwE9SHSuXdPJ62u522WilBlqV5cI6c0rb4COx56HzKBBRnVNU8tqRUyhDtdybmrUhYjkyB0g5PSRxOxE_Dr2aNRTNkqXwAbiZlldGX6LFRuInzWjreAs0_qqov84u-hUIvNBo3V_UunoG87eZFi2en3oJ9fPF2ZFPvzhbnZHJRx5MxHtbKcUUf-SUMZImDMSnrqA7WLo9bFnpg9enJgp3a9tj9oku11S5C_JHb6MtN-cFnIhCg2i3lKihKqgqe1J8"/><div class="flex flex-col"><span class="font-serif text-base tracking-wide text-on-surface font-semibold">LoveLounge</span><span class="text-[11px] font-serif tracking-[0.2em] text-muted -mt-0.5">恋与酒歌</span></div></div><nav class="hidden md:flex items-center gap-9" data-active-classes="text-primary font-medium border-b border-primary pb-1"><a aria-current="page" class="uppercase tracking-widest transition-colors duration-200 py-1 text-primary font-medium border-b border-primary pb-1" data-path="galaxy-wander" href="#">星河漫游</a><a class="text-xs uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors duration-200 py-1" data-path="love-letters" href="#">恋爱卡片墙</a><a class="text-xs uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors duration-200 py-1" data-path="cocktail-menu" href="#">微醺酒单</a><a class="text-xs uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors duration-200 py-1" data-path="cellar-compendium" href="#">基酒图鉴</a></nav><div class="flex items-center gap-4"><a class="hidden sm:inline-flex items-center text-xs tracking-wider text-on-surface-variant hover:text-on-surface transition-colors px-3 py-2" data-path="compose-letter" href="#">写一封信</a><a class="inline-flex items-center justify-center px-4 py-2 rounded text-xs font-medium tracking-wider bg-primary text-on-primary hover:bg-[#e4c28f] transition-all shadow-sm" data-path="tonight-pour" href="#">今晚喝什么</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-1"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-20 bg-canvas min-h-screen"><div class="flex flex-col w-full text-on-surface">
+<!-- ========================================================================= -->
+<!-- HERO: ASYMMETRIC EDITORIAL SALON                                         -->
+<!-- ========================================================================= -->
+<section class="relative w-full overflow-hidden border-b border-border/80">
+<!-- Ambient gold nebula aura behind right column -->
+<div class="pointer-events-none absolute -top-32 right-0 w-[540px] h-[540px] bg-primary/5 rounded-full blur-[140px]"></div>
+<div class="pointer-events-none absolute top-1/2 -left-40 w-[420px] h-[420px] bg-rose/5 rounded-full blur-[120px]"></div>
+<div class="max-w-7xl mx-auto px-6 lg:px-12 pt-8 pb-16 lg:pt-14 lg:pb-24">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+<!-- Left Column: 60% Editorial Copy & Metrics -->
+<div class="lg:col-span-7 flex flex-col justify-center">
+<!-- Edition Masthead -->
+<div class="inline-flex items-center gap-2.5 mb-6">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+<span class="font-mono text-[11px] uppercase tracking-[0.28em] text-primary">Nocturne Edition • Salon No. 02</span>
+<span class="text-border text-xs">/</span>
+<span class="font-serif italic text-xs tracking-wider text-muted">Kyoto • Midnight Epistolary</span>
+</div>
+<!-- Poetic Subtitle & Headline -->
+<p class="font-serif italic text-base lg:text-lg text-primary/80 mb-2 tracking-wide">
+            “Between Starlight &amp; Midnight Pours”
+          </p>
+<h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-[1.2] text-on-surface mb-6">
+            在星河与微醺之间，<br class="hidden sm:inline"/>
+<span class="text-primary italic">收藏每一封心动。</span>
+</h1>
+<!-- Body Copy -->
+<p class="text-sm lg:text-base text-on-surface-variant leading-relaxed font-sans max-w-xl mb-8">
+            欢迎来到属于不眠者的避风坞。这里是京都风格的深夜手造调酒屋，亦是全网唯一的无名信函私藏馆。
+            倾注一份尚未拆封的秘密，或任由首席调酒师将某段苦涩心境调配成一杯金酒的霜雾——在此，无需身份，只问共鸣。
+          </p>
+<!-- Primary Actions -->
+<div class="flex flex-wrap items-center gap-4 mb-12">
+<a class="inline-flex items-center gap-2 px-6 py-3 rounded-md bg-primary text-on-primary font-medium text-xs tracking-widest uppercase hover:bg-[#e4c28f] transition-all shadow-md" href="#celestial-observatory">
+<span class="material-symbols-outlined text-[17px]">orbit</span>
+<span>漫游 3D 爱情星河</span>
+</a>
+<a class="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-primary/40 text-primary hover:border-primary hover:bg-primary/5 transition-all font-sans text-xs tracking-widest uppercase" href="#letters-wall">
+<span class="material-symbols-outlined text-[17px]">auto_stories</span>
+<span>随机邂逅信笺</span>
+</a>
+</div>
+<!-- Horizontal Hairline Metrics Ledger Strip -->
+<div class="pt-8 border-t border-border/80 grid grid-cols-2 sm:grid-cols-4 gap-6">
+<div class="flex flex-col">
+<span class="font-mono text-xl sm:text-2xl font-semibold tracking-tight text-on-surface">12</span>
+<span class="font-sans text-[11px] tracking-wider text-muted uppercase mt-0.5">公开信笺 • Letters</span>
+</div>
+<div class="flex flex-col sm:border-l sm:border-border/60 sm:pl-6">
+<span class="font-mono text-xl sm:text-2xl font-semibold tracking-tight text-on-surface">08</span>
+<span class="font-sans text-[11px] tracking-wider text-muted uppercase mt-0.5">原创特调 • Pours</span>
+</div>
+<div class="flex flex-col border-t sm:border-t-0 sm:border-l border-border/60 pt-4 sm:pt-0 sm:pl-6">
+<span class="font-mono text-xl sm:text-2xl font-semibold tracking-tight text-primary">1,428</span>
+<span class="font-sans text-[11px] tracking-wider text-muted uppercase mt-0.5">心动点赞 • Resonance</span>
+</div>
+<div class="flex flex-col border-t sm:border-t-0 sm:border-l border-border/60 pt-4 sm:pt-0 sm:pl-6">
+<span class="font-mono text-xl sm:text-2xl font-semibold tracking-tight text-on-surface">06</span>
+<span class="font-sans text-[11px] tracking-wider text-muted uppercase mt-0.5">馆藏基酒 • Spirits</span>
+</div>
+</div>
+</div>
+<!-- Right Column: 40% Museum-framed Editorial Preview Cards Stack -->
+<div class="lg:col-span-5 flex flex-col gap-5 relative">
+<!-- Top Card: Open Love Letter Frame -->
+<div class="relative bg-surface rounded-xl p-6 sm:p-7 border border-primary/25 shadow-xl">
+<!-- Wax Seal Monogram -->
+<div class="absolute -top-3.5 right-6 flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-elevated border border-rose/50 shadow-sm">
+<span class="w-2 h-2 rounded-full bg-rose inline-block"></span>
+<span class="font-mono text-[10px] tracking-widest text-on-surface font-semibold">WAX • L-07</span>
+</div>
+<!-- Letter Header -->
+<div class="flex items-center justify-between mb-4 border-b border-border/70 pb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">drafts</span>
+<span class="font-serif text-sm text-on-surface font-medium">致 银座末班车上的你</span>
+</div>
+<span class="font-mono text-[11px] text-muted tracking-tight">02:14 AM</span>
+</div>
+<!-- Poetic Excerpt -->
+<blockquote class="font-serif italic text-sm text-on-surface-variant leading-relaxed my-3 border-l-2 border-primary/40 pl-4 py-1">
+              “月色与雪色之间，你是第三种绝色。车窗倒影里你拂去雨滴的瞬间，车厢里的整个宇宙都安静了。”
+            </blockquote>
+<!-- Letter Footer -->
+<div class="flex items-center justify-between pt-3 mt-4 border-t border-border/50 text-[11px] text-muted">
+<span class="font-serif tracking-wider">匿名旅人 • 留于深宵</span>
+<span class="flex items-center gap-1 text-rose font-mono">
+<span class="material-symbols-outlined text-[14px]">favorite</span>
+<span>318 共鸣</span>
+</span>
+</div>
+</div>
+<!-- Bottom Card: Signature Pour Preview -->
+<div class="relative bg-surface-elevated rounded-xl p-6 border border-border/90 hover:border-primary/40 transition-colors shadow-lg">
+<div class="flex items-start gap-4">
+<!-- Glass Graphic Icon Frame -->
+<div class="w-16 h-20 rounded-lg bg-surface flex flex-col items-center justify-center border border-border/80 shrink-0">
+<span class="material-symbols-outlined text-primary text-2xl">local_bar</span>
+<span class="font-mono text-[10px] text-muted mt-1 font-semibold">18.5%</span>
+</div>
+<!-- Pour Details -->
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2 mb-1">
+<h3 class="font-serif text-base text-on-surface font-semibold truncate">午夜月晕 • Midnight Halo</h3>
+<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0">HEAD POUR</span>
+</div>
+<p class="text-xs text-muted font-serif tracking-wide mb-3">烟熏香草 • 橙花白兰地 • 苦艾酒</p>
+<!-- Proportion Pills -->
+<div class="flex flex-wrap gap-1.5">
+<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-surface border border-border text-on-surface-variant">白兰地 45ml</span>
+<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-surface border border-border text-on-surface-variant">苦艾酒 20ml</span>
+<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-surface border border-border text-on-surface-variant">橙花水 2滴</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- SECTION 01: 3D CELESTIAL OBSERVATORY (Three.js Scene)                    -->
+<!-- ========================================================================= -->
+<section class="w-full py-16 lg:py-24 max-w-7xl mx-auto px-6 lg:px-12" id="celestial-observatory">
+<!-- Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+<div>
+<div class="inline-flex items-center gap-2 mb-2">
+<span class="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">01 • CELESTIAL OBSERVATORY</span>
+</div>
+<h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl text-on-surface">3D 爱情星河</h2>
+</div>
+<p class="font-sans text-xs sm:text-sm text-on-surface-variant max-w-md leading-relaxed">
+        每颗星宿皆是一段未解的心动或一杯沉醉的特调。漫游星际轨道，轻触节点揭开深宵秘密。
+      </p>
+</div>
+<!-- Cinematic Starfield 3D Container -->
+<div class="relative w-full h-[520px] rounded-xl overflow-hidden border border-primary/20 bg-[#07090d] shadow-2xl">
+<!-- 3D Scene Injection -->
+<!-- STITCH_THREEJS_START:ANIMATION_3 class="absolute inset-0 w-full h-[520px] bg-transparent" -->
+<div class="absolute inset-0 w-full h-[520px] bg-transparent" style="display:block;">
+<script src="https://ajax.googleapis.com/ajax/libs/threejs/r125/three.min.js"></script>
+<div id="threejs-container-ANIMATION_3" style="width:100%;height:100%"></div>
+<script>
+(function() {
+  const container = document.getElementById('threejs-container-ANIMATION_3');
+  const devicePixelRatio = window.devicePixelRatio || 1;
+  // Three.js 3D Celestial Love Galaxy Observatory Scene
+const container = document.getElementById('threejs-galaxy-container') || document.body;
+const width = container.clientWidth || window.innerWidth;
+const height = container.clientHeight || 560;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0a0c10, 0.0018);
+
+const camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 2000);
+camera.position.set(0, 45, 160);
+
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+renderer.setSize(width, height);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+container.appendChild(renderer.domElement);
+
+// Ambient & Point Lighting
+const ambientLight = new THREE.AmbientLight(0xd8b27c, 0.6);
+scene.add(ambientLight);
+
+const coreLight = new THREE.PointLight(0xf2dfc0, 2, 300);
+coreLight.position.set(0, 0, 0);
+scene.add(coreLight);
+
+const blueRimLight = new THREE.PointLight(0x4a6984, 1.5, 250);
+blueRimLight.position.set(80, 50, -40);
+scene.add(blueRimLight);
+
+// Starfield particles (galaxy disk + ambient dust)
+const particleCount = 2400;
+const geometry = new THREE.BufferGeometry();
+const positions = new Float32Array(particleCount * 3);
+const colors = new Float32Array(particleCount * 3);
+
+const colorGold = new THREE.Color(0xd8b27c);
+const colorAmber = new THREE.Color(0xe88a58);
+const colorViolet = new THREE.Color(0x9d72b0);
+const colorCyan = new THREE.Color(0x6aa6c8);
+const colorPale = new THREE.Color(0xf5eedc);
+
+for (let i = 0; i < particleCount; i++) {
+  const i3 = i * 3;
+  // Spiral galaxy arm distribution
+  const angle = Math.random() * Math.PI * 6;
+  const radius = Math.pow(Math.random(), 0.6) * 130 + 5;
+  const armOffset = (Math.sin(angle * 3) * 8);
+  const spreadY = (Math.random() - 0.5) * (30 - radius * 0.15);
+  
+  positions[i3] = Math.cos(angle) * (radius + armOffset);
+  positions[i3 + 1] = spreadY;
+  positions[i3 + 2] = Math.sin(angle) * (radius + armOffset);
+
+  let c = colorPale;
+  const dice = Math.random();
+  if (dice < 0.45) c = colorGold;
+  else if (dice < 0.65) c = colorAmber;
+  else if (dice < 0.85) c = colorCyan;
+  else c = colorViolet;
+
+  colors[i3] = c.r;
+  colors[i3 + 1] = c.g;
+  colors[i3 + 2] = c.b;
+}
+
+geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+const particleMaterial = new THREE.PointsMaterial({
+  size: 2.2,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.85,
+  blending: THREE.AdditiveBlending
+});
+
+const starfield = new THREE.Points(geometry, particleMaterial);
+scene.add(starfield);
+
+// Interactive Celestial Constellation Nodes (Love Letters & Bespoke Cocktails)
+const nodesData = [
+  { name: "致东京午夜的来信", type: "letter", color: 0xd8b27c, r: 42, speed: 0.007, y: 8, phase: 0 },
+  { name: "烟熏尼格罗尼 · 特调", type: "cocktail", color: 0xe88a58, r: 65, speed: 0.005, y: -12, phase: 1.8 },
+  { name: "京都季之美金汤力", type: "cocktail", color: 0x6aa6c8, r: 88, speed: 0.004, y: 15, phase: 3.4 },
+  { name: "未寄出的第三十七篇", type: "letter", color: 0xf5eedc, r: 52, speed: 0.006, y: -6, phase: 4.6 },
+  { name: "银座暮色 · 藏酒", type: "cocktail", color: 0xd8b27c, r: 105, speed: 0.003, y: 4, phase: 2.5 },
+  { name: "写给雪落屋顶的十四行", type: "letter", color: 0x9d72b0, r: 76, speed: 0.0045, y: -18, phase: 5.2 }
+];
+
+const nodesGroup = new THREE.Group();
+const nodeMeshes = [];
+
+nodesData.forEach((node) => {
+  const sphereGeo = new THREE.SphereGeometry(2.4, 16, 16);
+  const sphereMat = new THREE.MeshPhongMaterial({
+    color: node.color,
+    emissive: node.color,
+    emissiveIntensity: 0.7,
+    shininess: 90
+  });
+  const mesh = new THREE.Mesh(sphereGeo, sphereMat);
+  
+  // Outer halo ring for each node
+  const ringGeo = new THREE.RingGeometry(3.6, 4.4, 24);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: node.color,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.5,
+    blending: THREE.AdditiveBlending
+  });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.rotation.x = Math.PI / 2;
+  mesh.add(ring);
+  
+  nodesGroup.add(mesh);
+  nodeMeshes.push({ mesh, ring, data: node });
+});
+
+scene.add(nodesGroup);
+
+// Orbital lines
+const orbitGroup = new THREE.Group();
+[42, 52, 65, 76, 88, 105].forEach((radius) => {
+  const orbitGeo = new THREE.BufferGeometry();
+  const points = [];
+  for (let i = 0; i <= 64; i++) {
+    const theta = (i / 64) * Math.PI * 2;
+    points.push(new THREE.Vector3(Math.cos(theta) * radius, 0, Math.sin(theta) * radius));
+  }
+  orbitGeo.setFromPoints(points);
+  const orbitMat = new THREE.LineBasicMaterial({
+    color: 0xd8b27c,
+    transparent: true,
+    opacity: 0.16
+  });
+  const line = new THREE.Line(orbitGeo, orbitMat);
+  orbitGroup.add(line);
+});
+scene.add(orbitGroup);
+
+// Mouse parallax tracking
+let mouseX = 0;
+let mouseY = 0;
+let targetX = 0;
+let targetY = 0;
+
+window.addEventListener('mousemove', (e) => {
+  const rect = container.getBoundingClientRect();
+  const x = e.clientX - rect.left - (rect.width / 2);
+  const y = e.clientY - rect.top - (rect.height / 2);
+  mouseX = (x / rect.width) * 2;
+  mouseY = (y / rect.height) * 2;
+});
+
+// Window resize handling
+window.addEventListener('resize', () => {
+  const w = container.clientWidth || window.innerWidth;
+  const h = container.clientHeight || 560;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+});
+
+// Render loop
+let clock = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  clock += 0.01;
+
+  // Gentle galaxy rotation
+  starfield.rotation.y = clock * 0.04;
+  orbitGroup.rotation.y = clock * 0.02;
+
+  // Animate planetary letter/cocktail nodes along orbits
+  nodeMeshes.forEach(({ mesh, ring, data }, idx) => {
+    const angle = clock * data.speed * 60 + data.phase;
+    mesh.position.x = Math.cos(angle) * data.r;
+    mesh.position.z = Math.sin(angle) * data.r;
+    mesh.position.y = data.y + Math.sin(clock * 1.5 + idx) * 3;
+    ring.rotation.z += 0.02;
+  });
+
+  // Soft camera follow mouse
+  targetX += (mouseX * 25 - targetX) * 0.05;
+  targetY += (-mouseY * 18 - targetY) * 0.05;
+  camera.position.x = targetX;
+  camera.position.y = 45 + targetY;
+  camera.lookAt(0, 0, 0);
+
+  renderer.render(scene, camera);
+}
+animate();
+
+})();
+</script>
+</div>
+<!-- STITCH_THREEJS_END:ANIMATION_3 -->
+<!-- Top Overlay Vignette / Status -->
+<div class="pointer-events-none absolute top-4 left-5 flex items-center gap-2 bg-canvas/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-border/80">
+<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+<span class="font-mono text-[11px] text-on-surface tracking-wider">LIVE NODE TRACKING • 20 CONSTELLATIONS</span>
+</div>
+<!-- Bottom-Left Floating Legend Pills -->
+<div class="absolute bottom-5 left-5 flex flex-wrap items-center gap-2 z-10">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-canvas/85 backdrop-blur-sm border border-border text-[11px] font-sans text-on-surface">
+<span class="text-primary">✦</span> 信笺星宿 (12)
+        </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-canvas/85 backdrop-blur-sm border border-border text-[11px] font-sans text-on-surface">
+<span class="text-rose">🍸</span> 特调星宿 (8)
+        </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-canvas/85 backdrop-blur-sm border border-border text-[11px] font-sans text-muted">
+<span>◎</span> 轨迹共鸣
+        </span>
+</div>
+<!-- Bottom-Right Zoom & Filter Controls -->
+<div class="absolute bottom-5 right-5 flex items-center gap-2 z-10">
+<!-- Filter Tabs -->
+<div class="hidden sm:inline-flex items-center p-0.5 rounded-lg bg-canvas/85 backdrop-blur-sm border border-border">
+<button class="px-3 py-1 rounded text-[11px] font-sans bg-primary text-on-primary font-medium" type="button">全部</button>
+<button class="px-3 py-1 rounded text-[11px] font-sans text-muted hover:text-on-surface transition-colors" type="button">未拆信</button>
+<button class="px-3 py-1 rounded text-[11px] font-sans text-muted hover:text-on-surface transition-colors" type="button">烈酒系</button>
+</div>
+<!-- Tool Buttons -->
+<button class="w-8 h-8 rounded-lg bg-canvas/85 backdrop-blur-sm border border-border flex items-center justify-center text-muted hover:text-primary transition-colors" title="重置视角" type="button">
+<span class="material-symbols-outlined text-[17px]">restart_alt</span>
+</button>
+<button class="w-8 h-8 rounded-lg bg-canvas/85 backdrop-blur-sm border border-border flex items-center justify-center text-muted hover:text-primary transition-colors" title="全屏视界" type="button">
+<span class="material-symbols-outlined text-[17px]">fullscreen</span>
+</button>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- SECTION 02: LOVE LETTERS STATIONERY WALL                                 -->
+<!-- ========================================================================= -->
+<section class="w-full py-16 lg:py-24 border-t border-border/80 bg-surface/30" id="letters-wall">
+<div class="max-w-7xl mx-auto px-6 lg:px-12">
+<!-- Split Section Header -->
+<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+<div>
+<span class="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">02 • EPISTOLARY ARCHIVE</span>
+<h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl text-on-surface mt-1">恋爱卡片墙</h2>
+<p class="font-sans text-xs sm:text-sm text-on-surface-variant mt-2">
+            每一封寄存于此的信函，都是城市未熄的余烬。你可以翻阅、点亮或匿名回音。
+          </p>
+</div>
+<!-- Search Bar and Compose Button -->
+<div class="flex flex-wrap items-center gap-3">
+<div class="relative min-w-[240px] sm:min-w-[280px]">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-muted text-[18px]">search</span>
+<input class="w-full bg-surface-elevated border border-border rounded-md pl-9 pr-3 py-2 text-xs text-on-surface placeholder:text-muted focus:outline-none focus:border-primary/60 transition-colors" placeholder="搜索收信人、城市或心动词..." type="text"/>
+</div>
+<button class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-on-primary font-medium text-xs tracking-wider hover:bg-[#e4c28f] transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>写一封信</span>
+</button>
+</div>
+</div>
+<!-- Filter Chips & Sorting Ledger -->
+<div class="flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-b border-border/60">
+<div class="flex flex-wrap items-center gap-2">
+<button class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-primary text-on-primary">全部信笺</button>
+<button class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface-elevated border border-border text-on-surface-variant hover:border-primary/40 transition-colors">暗恋</button>
+<button class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface-elevated border border-border text-on-surface-variant hover:border-primary/40 transition-colors">久别重逢</button>
+<button class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface-elevated border border-border text-on-surface-variant hover:border-primary/40 transition-colors">深夜自白</button>
+<button class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface-elevated border border-border text-on-surface-variant hover:border-primary/40 transition-colors">遗憾</button>
+</div>
+<div class="flex items-center gap-3 text-xs text-muted">
+<span class="font-mono text-[11px] uppercase tracking-wider">SORT:</span>
+<button class="text-primary font-medium">最新寄出</button>
+<span>/</span>
+<button class="hover:text-on-surface transition-colors">最高心动</button>
+</div>
+</div>
+<!-- Asymmetric Editorial Masonry Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+<!-- Card 1: Lead Correspondence Spread (Spans 2 columns on lg) -->
+<article class="lg:col-span-2 relative bg-surface rounded-xl p-7 lg:p-9 border border-primary/30 shadow-lg flex flex-col justify-between">
+<!-- Tactile gold seal -->
+<div class="flex items-center justify-between mb-6 pb-4 border-b border-border/80">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-rose/15 border border-rose/40 flex items-center justify-center">
+<span class="font-serif text-rose font-bold text-xs">封</span>
+</div>
+<div>
+<span class="font-mono text-[10px] uppercase text-muted tracking-widest block">FEATURED CORRESPONDENCE • NO. 01</span>
+<h3 class="font-serif text-base sm:text-lg text-on-surface font-semibold">致 浅草寺烟火下的初见</h3>
+</div>
+</div>
+<span class="font-mono text-xs text-muted">2024.08.14 • 23:40</span>
+</div>
+<p class="font-serif italic text-base lg:text-lg text-on-surface-variant leading-relaxed mb-6">
+            “那天我们在雷门前的屋檐下避雨。你递给我半杯仍泛着热气的焙茶拿铁，说这雨大概在二十点四十分会停。
+            后来雨真的停了，夏日的烟火准时升空，但直到今天我依然确信，那晚最先照亮我的，不是升上夜空的火树银花，而是你转身看我时眼底的倒影。”
+          </p>
+<!-- Reply Quote Preview -->
+<div class="bg-surface-elevated/70 rounded-lg p-4 border-l-2 border-primary/40 text-xs text-on-surface-variant font-sans mb-6">
+<span class="font-mono text-[10px] text-primary tracking-widest block mb-1">ANONYMOUS REPLY • 01:12 AM</span>
+            “如果当时我也在雨中看你，你会不会猜到我把原本回程的单程票退了？”
+          </div>
+<div class="flex items-center justify-between pt-4 border-t border-border/60 text-xs">
+<div class="flex items-center gap-4 text-muted font-mono">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">visibility</span> 412
+              </span>
+<span class="flex items-center gap-1 text-primary">
+<span class="material-symbols-outlined text-[15px]">mail</span> 18 回复
+              </span>
+</div>
+<button class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose/10 text-rose border border-rose/30 hover:bg-rose hover:text-white transition-all" type="button">
+<span class="material-symbols-outlined text-[14px]">favorite</span>
+<span class="font-mono text-xs font-semibold">198</span>
+</button>
+</div>
+</article>
+<!-- Card 2: Single Column -->
+<article class="bg-surface rounded-xl p-6 border border-border/80 hover:border-primary/40 transition-colors flex flex-col justify-between shadow-md">
+<div>
+<div class="flex items-center justify-between mb-4">
+<span class="font-mono text-[10px] text-primary tracking-widest">NO. 02 • KYOTO</span>
+<span class="w-2 h-2 rounded-full bg-rose"></span>
+</div>
+<h3 class="font-serif text-base text-on-surface font-semibold mb-3">致 偏爱威士忌酸的女孩</h3>
+<p class="font-serif italic text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+              “吧台第二张高脚凳空了三个星期。我依然习惯在每晚十点多放一片安哥天娜苦精浸透的橙皮。如果你今晚推门，它依旧为你留着。”
+            </p>
+</div>
+<div class="flex items-center justify-between pt-4 mt-6 border-t border-border/60 text-xs">
+<span class="font-mono text-[11px] text-muted">01:45 AM</span>
+<div class="flex items-center gap-3">
+<span class="text-muted font-mono text-[11px]">👁 284</span>
+<button class="flex items-center gap-1 text-rose hover:opacity-80 transition-opacity" type="button">
+<span class="material-symbols-outlined text-[14px]">favorite</span>
+<span class="font-mono text-xs">142</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Card 3: Single Column -->
+<article class="bg-surface rounded-xl p-6 border border-border/80 hover:border-primary/40 transition-colors flex flex-col justify-between shadow-md">
+<div>
+<div class="flex items-center justify-between mb-4">
+<span class="font-mono text-[10px] text-primary tracking-widest">NO. 03 • SHINJUKU</span>
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+</div>
+<h3 class="font-serif text-base text-on-surface font-semibold mb-3">致 凌晨三点的程序员</h3>
+<p class="font-serif italic text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+              “看着你在对面的咖啡馆敲击着代码，屏幕微光映着你的下颌线。希望今晚你的程序没有致命报错，也希望有一天，你能抬头看一眼窗外的银杏。”
+            </p>
+</div>
+<div class="flex items-center justify-between pt-4 mt-6 border-t border-border/60 text-xs">
+<span class="font-mono text-[11px] text-muted">03:08 AM</span>
+<div class="flex items-center gap-3">
+<span class="text-muted font-mono text-[11px]">👁 319</span>
+<button class="flex items-center gap-1 text-rose hover:opacity-80 transition-opacity" type="button">
+<span class="material-symbols-outlined text-[14px]">favorite</span>
+<span class="font-mono text-xs">96</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Card 4: Single Column (spans to fill desktop aesthetic nicely) -->
+<article class="lg:col-span-2 bg-surface rounded-xl p-6 border border-border/80 hover:border-primary/40 transition-colors flex flex-col justify-between shadow-md">
+<div>
+<div class="flex items-center justify-between mb-4">
+<span class="font-mono text-[10px] text-primary tracking-widest">NO. 04 • TERMINAL EXPRESS</span>
+<span class="w-2 h-2 rounded-full bg-bronze"></span>
+</div>
+<h3 class="font-serif text-base text-on-surface font-semibold mb-2">致 错失的站台</h3>
+<p class="font-serif italic text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+              “列车关门的警报响了三声。我们隔着双层中空玻璃对视，谁都没有按下开门钮。有时候错过并不是遗憾，而是让记忆定格在最清澈的那一瞬。”
+            </p>
+</div>
+<div class="flex items-center justify-between pt-4 mt-6 border-t border-border/60 text-xs">
+<span class="font-mono text-[11px] text-muted">23:58 PM • 留于秋叶原</span>
+<div class="flex items-center gap-3">
+<span class="text-muted font-mono text-[11px]">👁 502</span>
+<button class="flex items-center gap-1 text-rose hover:opacity-80 transition-opacity" type="button">
+<span class="material-symbols-outlined text-[14px]">favorite</span>
+<span class="font-mono text-xs">263</span>
+</button>
+</div>
+</div>
+</article>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- SECTION 03: MIDNIGHT SPEAKEASY TASTING MENU                              -->
+<!-- ========================================================================= -->
+<section class="w-full py-16 lg:py-24 border-t border-border/80" id="cocktail-menu">
+<div class="max-w-7xl mx-auto px-6 lg:px-12">
+<!-- Split Section Header -->
+<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+<div>
+<span class="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">03 • SIGNATURE POURS</span>
+<h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl text-on-surface mt-1">微醺酒单</h2>
+<p class="font-sans text-xs sm:text-sm text-on-surface-variant mt-2">
+            每一款特调皆对应一封深宵信笺。以杜松子、烟熏麦芽与草本浸液，封存不可言说的悸动。
+          </p>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<div class="relative min-w-[200px]">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-muted text-[17px]">search</span>
+<input class="w-full bg-surface-elevated border border-border rounded-md pl-9 pr-3 py-2 text-xs text-on-surface placeholder:text-muted focus:outline-none focus:border-primary/60 transition-colors" placeholder="搜索风味、香气或基酒..." type="text"/>
+</div>
+<button class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-primary/50 text-primary font-medium text-xs tracking-wider hover:bg-primary hover:text-on-primary transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">psychology_alt</span>
+<span>今晚喝什么 (Mood Matcher)</span>
+</button>
+</div>
+</div>
+<!-- Base Spirit Filter Pills -->
+<div class="flex flex-wrap items-center gap-2 mb-10">
+<button class="px-4 py-1.5 rounded-full text-xs font-medium bg-primary text-on-primary">全部特调</button>
+<button class="px-4 py-1.5 rounded-full text-xs font-medium bg-surface-elevated border border-border text-on-surface-variant hover:border-primary/40 transition-colors">金酒 GIN</button>
+<button class="px-4 py-1.5 rounded-full text-xs font-medium bg-surface-elevated border border-border text-on-surface-variant hover:border-primary/40 transition-colors">威士忌 WHISKY</button>
+<button class="px-4 py-1.5 rounded-full text-xs font-medium bg-surface-elevated border border-border text-on-surface-variant hover:border-primary/40 transition-colors">朗姆 RUM</button>
+<button class="px-4 py-1.5 rounded-full text-xs font-medium bg-surface-elevated border border-border text-on-surface-variant hover:border-primary/40 transition-colors">无酒精 MOCKTAIL</button>
+</div>
+<!-- Two-Column Horizontal Tasting Menu Card Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<!-- Cocktail 1: 星河引力 -->
+<div class="bg-surface rounded-xl border border-border/90 hover:border-primary/40 transition-all p-6 flex flex-col sm:flex-row gap-6 shadow-md">
+<!-- Left 40% Artwork / Visual Spec -->
+<div class="sm:w-2/5 flex flex-col justify-between border-b sm:border-b-0 sm:border-r border-border/70 pb-4 sm:pb-0 sm:pr-4">
+<div class="flex items-center justify-between mb-4">
+<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">POUR NO. 01</span>
+<span class="font-mono text-xs font-bold text-on-surface">ABV 16%</span>
+</div>
+<!-- Stylized Minimal Coupe Graphic -->
+<div class="py-6 flex flex-col items-center justify-center">
+<div class="w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-950 via-primary/20 to-purple-900 border border-primary/30 flex items-center justify-center shadow-inner">
+<span class="material-symbols-outlined text-primary text-2xl">local_bar</span>
+</div>
+<span class="text-[10px] font-mono text-muted tracking-widest mt-2 uppercase">Galaxy Gravity</span>
+</div>
+<div class="mt-2 text-[11px] font-serif text-rose flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">bookmark_heart</span>
+<span>羁绊信笺 • 信件 #01 浅草寺</span>
+</div>
+</div>
+<!-- Right 60% Details & Proportions -->
+<div class="sm:w-3/5 flex flex-col justify-between">
+<div>
+<h3 class="font-serif text-lg text-on-surface font-semibold">星河引力 • Galaxy Gravity</h3>
+<p class="text-xs text-primary font-serif tracking-wide mt-1">清冽花香 • 微酸气泡 • 幽蓝渐变</p>
+<!-- Ingredients -->
+<p class="text-xs text-on-surface-variant font-sans mt-3 leading-relaxed">
+                特选伦敦干金酒、蝶豆花萃取精华、接骨木花利口酒，并以汤力水薄雾缓缓封顶。
+              </p>
+<!-- Proportion Ledger -->
+<div class="mt-4 space-y-1.5 font-mono text-[11px]">
+<div class="flex justify-between text-muted border-b border-border/40 pb-1">
+<span>London Dry Gin</span>
+<span class="text-on-surface">45 ml</span>
+</div>
+<div class="flex justify-between text-muted border-b border-border/40 pb-1">
+<span>Elderflower Liqueur</span>
+<span class="text-on-surface">20 ml</span>
+</div>
+<div class="flex justify-between text-muted pb-1">
+<span>Butterfly Pea Tonic</span>
+<span class="text-on-surface">Top with Mist</span>
+</div>
+</div>
+</div>
+<!-- Action Strip -->
+<div class="flex items-center justify-between pt-4 mt-4 border-t border-border/60">
+<button class="text-xs font-medium text-primary hover:text-[#e4c28f] tracking-wider transition-colors inline-flex items-center gap-1" type="button">
+<span>品尝特调</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+<button class="inline-flex items-center gap-1 text-rose text-xs font-mono" type="button">
+<span class="material-symbols-outlined text-[14px]">favorite</span>
+<span>324</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Cocktail 2: 迷迭香遗忘录 -->
+<div class="bg-surface rounded-xl border border-border/90 hover:border-primary/40 transition-all p-6 flex flex-col sm:flex-row gap-6 shadow-md">
+<!-- Left 40% Artwork / Visual Spec -->
+<div class="sm:w-2/5 flex flex-col justify-between border-b sm:border-b-0 sm:border-r border-border/70 pb-4 sm:pb-0 sm:pr-4">
+<div class="flex items-center justify-between mb-4">
+<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">POUR NO. 02</span>
+<span class="font-mono text-xs font-bold text-on-surface">ABV 22%</span>
+</div>
+<!-- Stylized Minimal Coupe Graphic -->
+<div class="py-6 flex flex-col items-center justify-center">
+<div class="w-14 h-14 rounded-full bg-gradient-to-tr from-amber-950 via-zinc-900 to-stone-900 border border-border flex items-center justify-center shadow-inner">
+<span class="material-symbols-outlined text-amber-500 text-2xl">wine_bar</span>
+</div>
+<span class="text-[10px] font-mono text-muted tracking-widest mt-2 uppercase">Rosemary Oblivion</span>
+</div>
+<div class="mt-2 text-[11px] font-serif text-rose flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">bookmark_heart</span>
+<span>羁绊信笺 • 信件 #05 遗忘之境</span>
+</div>
+</div>
+<!-- Right 60% Details & Proportions -->
+<div class="sm:w-3/5 flex flex-col justify-between">
+<div>
+<h3 class="font-serif text-lg text-on-surface font-semibold">迷迭香遗忘录 • Oblivion</h3>
+<p class="text-xs text-primary font-serif tracking-wide mt-1">泥煤烟熏 • 草本气息 • 苦甜回甘</p>
+<!-- Ingredients -->
+<p class="text-xs text-on-surface-variant font-sans mt-3 leading-relaxed">
+                艾雷岛单一麦芽泥煤威士忌、烈火炙烤迷迭香草束、红味美思与黑巧克力苦精滴剂。
+              </p>
+<!-- Proportion Ledger -->
+<div class="mt-4 space-y-1.5 font-mono text-[11px]">
+<div class="flex justify-between text-muted border-b border-border/40 pb-1">
+<span>Islay Peated Single Malt</span>
+<span class="text-on-surface">50 ml</span>
+</div>
+<div class="flex justify-between text-muted border-b border-border/40 pb-1">
+<span>Sweet Vermouth</span>
+<span class="text-on-surface">15 ml</span>
+</div>
+<div class="flex justify-between text-muted pb-1">
+<span>Chocolate Bitters</span>
+<span class="text-on-surface">3 Dashes</span>
+</div>
+</div>
+</div>
+<!-- Action Strip -->
+<div class="flex items-center justify-between pt-4 mt-4 border-t border-border/60">
+<button class="text-xs font-medium text-primary hover:text-[#e4c28f] tracking-wider transition-colors inline-flex items-center gap-1" type="button">
+<span>品尝特调</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+<button class="inline-flex items-center gap-1 text-rose text-xs font-mono" type="button">
+<span class="material-symbols-outlined text-[14px]">favorite</span>
+<span>289</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Cocktail 3: 京都落樱雾 -->
+<div class="bg-surface rounded-xl border border-border/90 hover:border-primary/40 transition-all p-6 flex flex-col sm:flex-row gap-6 shadow-md">
+<!-- Left 40% Artwork / Visual Spec -->
+<div class="sm:w-2/5 flex flex-col justify-between border-b sm:border-b-0 sm:border-r border-border/70 pb-4 sm:pb-0 sm:pr-4">
+<div class="flex items-center justify-between mb-4">
+<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">POUR NO. 03</span>
+<span class="font-mono text-xs font-bold text-on-surface">ABV 12%</span>
+</div>
+<!-- Stylized Minimal Coupe Graphic -->
+<div class="py-6 flex flex-col items-center justify-center">
+<div class="w-14 h-14 rounded-full bg-gradient-to-tr from-rose-950 via-surface to-pink-900 border border-rose/30 flex items-center justify-center shadow-inner">
+<span class="material-symbols-outlined text-rose text-2xl">sports_bar</span>
+</div>
+<span class="text-[10px] font-mono text-muted tracking-widest mt-2 uppercase">Kyoto Sakura Mist</span>
+</div>
+<div class="mt-2 text-[11px] font-serif text-rose flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">bookmark_heart</span>
+<span>羁绊信笺 • 信件 #03 威士忌少女</span>
+</div>
+</div>
+<!-- Right 60% Details & Proportions -->
+<div class="sm:w-3/5 flex flex-col justify-between">
+<div>
+<h3 class="font-serif text-lg text-on-surface font-semibold">京都落樱雾 • Sakura Mist</h3>
+<p class="text-xs text-primary font-serif tracking-wide mt-1">和风果酸 • 樱花暗香 • 柔滑米香</p>
+<!-- Ingredients -->
+<p class="text-xs text-on-surface-variant font-sans mt-3 leading-relaxed">
+                京都季之美金酒、手工八重樱浸渍利口酒、纯米起泡清酒浮层，缀以柚子皮薄片。
+              </p>
+<!-- Proportion Ledger -->
+<div class="mt-4 space-y-1.5 font-mono text-[11px]">
+<div class="flex justify-between text-muted border-b border-border/40 pb-1">
+<span>Ki No Bi Kyoto Gin</span>
+<span class="text-on-surface">40 ml</span>
+</div>
+<div class="flex justify-between text-muted border-b border-border/40 pb-1">
+<span>Sakura Liqueur &amp; Yuzu</span>
+<span class="text-on-surface">20 ml</span>
+</div>
+<div class="flex justify-between text-muted pb-1">
+<span>Sparkling Junmai Float</span>
+<span class="text-on-surface">30 ml</span>
+</div>
+</div>
+</div>
+<!-- Action Strip -->
+<div class="flex items-center justify-between pt-4 mt-4 border-t border-border/60">
+<button class="text-xs font-medium text-primary hover:text-[#e4c28f] tracking-wider transition-colors inline-flex items-center gap-1" type="button">
+<span>品尝特调</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+<button class="inline-flex items-center gap-1 text-rose text-xs font-mono" type="button">
+<span class="material-symbols-outlined text-[14px]">favorite</span>
+<span>415</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Cocktail 4: 无名氏深宵特饮 (Mocktail) -->
+<div class="bg-surface rounded-xl border border-border/90 hover:border-primary/40 transition-all p-6 flex flex-col sm:flex-row gap-6 shadow-md">
+<!-- Left 40% Artwork / Visual Spec -->
+<div class="sm:w-2/5 flex flex-col justify-between border-b sm:border-b-0 sm:border-r border-border/70 pb-4 sm:pb-0 sm:pr-4">
+<div class="flex items-center justify-between mb-4">
+<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">MOCKTAIL</span>
+<span class="font-mono text-xs font-bold text-emerald-400">0.0% VOL</span>
+</div>
+<!-- Stylized Minimal Coupe Graphic -->
+<div class="py-6 flex flex-col items-center justify-center">
+<div class="w-14 h-14 rounded-full bg-gradient-to-tr from-emerald-950 via-surface to-stone-900 border border-emerald-500/30 flex items-center justify-center shadow-inner">
+<span class="material-symbols-outlined text-emerald-400 text-2xl">eco</span>
+</div>
+<span class="text-[10px] font-mono text-muted tracking-widest mt-2 uppercase">The Anonymous</span>
+</div>
+<div class="mt-2 text-[11px] font-serif text-rose flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">bookmark_heart</span>
+<span>羁绊信笺 • 信件 #08 站台</span>
+</div>
+</div>
+<!-- Right 60% Details & Proportions -->
+<div class="sm:w-3/5 flex flex-col justify-between">
+<div>
+<h3 class="font-serif text-lg text-on-surface font-semibold">无名氏深宵特饮 • Anonymous</h3>
+<p class="text-xs text-primary font-serif tracking-wide mt-1">无醇清醒 • 乌龙木质 • 柑橘冷冽</p>
+<!-- Ingredients -->
+<p class="text-xs text-on-surface-variant font-sans mt-3 leading-relaxed">
+                蒸馏草本精萃 Seedlip 94、冷萃炭焙冻顶乌龙缩液、佛手柑果酸与喜马拉雅烟熏盐微泡。
+              </p>
+<!-- Proportion Ledger -->
+<div class="mt-4 space-y-1.5 font-mono text-[11px]">
+<div class="flex justify-between text-muted border-b border-border/40 pb-1">
+<span>Seedlip Spice 94</span>
+<span class="text-on-surface">50 ml</span>
+</div>
+<div class="flex justify-between text-muted border-b border-border/40 pb-1">
+<span>Roasted Oolong Reduction</span>
+<span class="text-on-surface">30 ml</span>
+</div>
+<div class="flex justify-between text-muted pb-1">
+<span>Smoked Salt Foam</span>
+<span class="text-on-surface">Velvet Layer</span>
+</div>
+</div>
+</div>
+<!-- Action Strip -->
+<div class="flex items-center justify-between pt-4 mt-4 border-t border-border/60">
+<button class="text-xs font-medium text-primary hover:text-[#e4c28f] tracking-wider transition-colors inline-flex items-center gap-1" type="button">
+<span>品尝特调</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+<button class="inline-flex items-center gap-1 text-rose text-xs font-mono" type="button">
+<span class="material-symbols-outlined text-[14px]">favorite</span>
+<span>176</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- SECTION 04: CELLAR SPIRITS ATLAS                                         -->
+<!-- ========================================================================= -->
+<section class="w-full py-16 lg:py-24 border-t border-border/80 bg-surface/20" id="cellar-compendium">
+<div class="max-w-7xl mx-auto px-6 lg:px-12">
+<!-- Split Section Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+<div>
+<span class="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">04 • SPIRITS ARCHIVE</span>
+<h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl text-on-surface mt-1">基酒图鉴</h2>
+</div>
+<p class="font-sans text-xs sm:text-sm text-on-surface-variant max-w-md">
+          精选来自英伦、苏格兰群岛与日本古都的珍稀基底，赋予每一杯特调深邃的灵魂骨架。
+        </p>
+</div>
+<!-- Architectural Spirits Ledger Table -->
+<div class="divide-y divide-border/60 border-t border-b border-border/60">
+<!-- Row 1: London Dry Gin -->
+<div class="py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-elevated/40 transition-colors px-2 rounded">
+<div class="flex items-center gap-4 min-w-[260px]">
+<span class="font-mono text-sm text-muted">01</span>
+<div class="w-3.5 h-3.5 rounded-full bg-cyan-400/80 shadow-[0_0_8px_rgba(34,211,238,0.5)]"></div>
+<div>
+<h4 class="font-serif text-base text-on-surface font-medium">伦敦干金酒</h4>
+<span class="font-mono text-[11px] text-muted">London Dry Gin • 47% vol</span>
+</div>
+</div>
+<!-- Horizontal ABV Intensity Bar -->
+<div class="flex-1 max-w-xs flex items-center gap-3">
+<span class="font-mono text-[10px] text-muted uppercase">Intensity</span>
+<div class="flex-1 h-1.5 rounded-full bg-surface-elevated overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 78%"></div>
+</div>
+<span class="font-mono text-[11px] text-primary font-semibold">47%</span>
+</div>
+<p class="font-sans text-xs text-on-surface-variant max-w-sm">杜松子主导，带爽脆胡椒与当归根辛香，口感凛冽通透。</p>
+<a class="text-xs font-mono text-primary hover:underline flex items-center gap-1 self-start md:self-auto" href="#cocktail-menu">
+<span>查看 3 款特调</span>
+<span>→</span>
+</a>
+</div>
+<!-- Row 2: Islay Single Malt -->
+<div class="py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-elevated/40 transition-colors px-2 rounded">
+<div class="flex items-center gap-4 min-w-[260px]">
+<span class="font-mono text-sm text-muted">02</span>
+<div class="w-3.5 h-3.5 rounded-full bg-amber-600/90 shadow-[0_0_8px_rgba(217,119,6,0.5)]"></div>
+<div>
+<h4 class="font-serif text-base text-on-surface font-medium">艾雷岛单一麦芽威士忌</h4>
+<span class="font-mono text-[11px] text-muted">Islay Single Malt • 54.2% vol</span>
+</div>
+</div>
+<!-- Horizontal ABV Intensity Bar -->
+<div class="flex-1 max-w-xs flex items-center gap-3">
+<span class="font-mono text-[10px] text-muted uppercase">Intensity</span>
+<div class="flex-1 h-1.5 rounded-full bg-surface-elevated overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 90%"></div>
+</div>
+<span class="font-mono text-[11px] text-primary font-semibold">54%</span>
+</div>
+<p class="font-sans text-xs text-on-surface-variant max-w-sm">重度泥煤烘焙、碘盐海风与深沉篝火烟熏，气场霸道悠长。</p>
+<a class="text-xs font-mono text-primary hover:underline flex items-center gap-1 self-start md:self-auto" href="#cocktail-menu">
+<span>查看 2 款特调</span>
+<span>→</span>
+</a>
+</div>
+<!-- Row 3: Tequila Reposado -->
+<div class="py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-elevated/40 transition-colors px-2 rounded">
+<div class="flex items-center gap-4 min-w-[260px]">
+<span class="font-mono text-sm text-muted">03</span>
+<div class="w-3.5 h-3.5 rounded-full bg-yellow-500/80 shadow-[0_0_8px_rgba(234,179,8,0.5)]"></div>
+<div>
+<h4 class="font-serif text-base text-on-surface font-medium">特其拉陈酿</h4>
+<span class="font-mono text-[11px] text-muted">Tequila Reposado • 40% vol</span>
+</div>
+</div>
+<!-- Horizontal ABV Intensity Bar -->
+<div class="flex-1 max-w-xs flex items-center gap-3">
+<span class="font-mono text-[10px] text-muted uppercase">Intensity</span>
+<div class="flex-1 h-1.5 rounded-full bg-surface-elevated overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 65%"></div>
+</div>
+<span class="font-mono text-[11px] text-primary font-semibold">40%</span>
+</div>
+<p class="font-sans text-xs text-on-surface-variant max-w-sm">高地蓝色龙舌兰经白橡木桶熟化，烘烤香草与龙舌兰原香兼具。</p>
+<a class="text-xs font-mono text-primary hover:underline flex items-center gap-1 self-start md:self-auto" href="#cocktail-menu">
+<span>查看 1 款特调</span>
+<span>→</span>
+</a>
+</div>
+<!-- Row 4: Jamaica Dark Rum -->
+<div class="py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-elevated/40 transition-colors px-2 rounded">
+<div class="flex items-center gap-4 min-w-[260px]">
+<span class="font-mono text-sm text-muted">04</span>
+<div class="w-3.5 h-3.5 rounded-full bg-amber-800/90 shadow-[0_0_8px_rgba(180,83,9,0.5)]"></div>
+<div>
+<h4 class="font-serif text-base text-on-surface font-medium">牙买加黑朗姆</h4>
+<span class="font-mono text-[11px] text-muted">Jamaica Dark Rum • 43% vol</span>
+</div>
+</div>
+<!-- Horizontal ABV Intensity Bar -->
+<div class="flex-1 max-w-xs flex items-center gap-3">
+<span class="font-mono text-[10px] text-muted uppercase">Intensity</span>
+<div class="flex-1 h-1.5 rounded-full bg-surface-elevated overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 72%"></div>
+</div>
+<span class="font-mono text-[11px] text-primary font-semibold">43%</span>
+</div>
+<p class="font-sans text-xs text-on-surface-variant max-w-sm">高酯类馥郁熟成水果、焦糖糖蜜与温热香料交织的狂野口感。</p>
+<a class="text-xs font-mono text-primary hover:underline flex items-center gap-1 self-start md:self-auto" href="#cocktail-menu">
+<span>查看 2 款特调</span>
+<span>→</span>
+</a>
+</div>
+<!-- Row 5: Cognac VSOP -->
+<div class="py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-elevated/40 transition-colors px-2 rounded">
+<div class="flex items-center gap-4 min-w-[260px]">
+<span class="font-mono text-sm text-muted">05</span>
+<div class="w-3.5 h-3.5 rounded-full bg-rose/80 shadow-[0_0_8px_rgba(201,93,116,0.5)]"></div>
+<div>
+<h4 class="font-serif text-base text-on-surface font-medium">干邑白兰地 VSOP</h4>
+<span class="font-mono text-[11px] text-muted">Cognac Fine Champagne • 40% vol</span>
+</div>
+</div>
+<!-- Horizontal ABV Intensity Bar -->
+<div class="flex-1 max-w-xs flex items-center gap-3">
+<span class="font-mono text-[10px] text-muted uppercase">Intensity</span>
+<div class="flex-1 h-1.5 rounded-full bg-surface-elevated overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 68%"></div>
+</div>
+<span class="font-mono text-[11px] text-primary font-semibold">40%</span>
+</div>
+<p class="font-sans text-xs text-on-surface-variant max-w-sm">干果、茉莉花与法国利穆赞橡木桶赐予的丝滑雪松单宁。</p>
+<a class="text-xs font-mono text-primary hover:underline flex items-center gap-1 self-start md:self-auto" href="#cocktail-menu">
+<span>查看 2 款特调</span>
+<span>→</span>
+</a>
+</div>
+<!-- Row 6: Junmai Sake -->
+<div class="py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-elevated/40 transition-colors px-2 rounded">
+<div class="flex items-center gap-4 min-w-[260px]">
+<span class="font-mono text-sm text-muted">06</span>
+<div class="w-3.5 h-3.5 rounded-full bg-stone-300 shadow-[0_0_8px_rgba(214,211,209,0.5)]"></div>
+<div>
+<h4 class="font-serif text-base text-on-surface font-medium">日本本酿造清酒</h4>
+<span class="font-mono text-[11px] text-muted">Junmai Sake • 15% vol</span>
+</div>
+</div>
+<!-- Horizontal ABV Intensity Bar -->
+<div class="flex-1 max-w-xs flex items-center gap-3">
+<span class="font-mono text-[10px] text-muted uppercase">Intensity</span>
+<div class="flex-1 h-1.5 rounded-full bg-surface-elevated overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 32%"></div>
+</div>
+<span class="font-mono text-[11px] text-primary font-semibold">15%</span>
+</div>
+<p class="font-sans text-xs text-on-surface-variant max-w-sm">精米步合60%，纯净米旨味与矿物清爽，优雅烘托调酒层次。</p>
+<a class="text-xs font-mono text-primary hover:underline flex items-center gap-1 self-start md:self-auto" href="#cocktail-menu">
+<span>查看 2 款特调</span>
+<span>→</span>
+</a>
+</div>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- MINIMAL SALON CLOSING BANNER                                              -->
+<!-- ========================================================================= -->
+<section class="w-full py-16 border-t border-border/80 bg-canvas">
+<div class="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-8">
+<div class="flex items-center gap-4">
+<img alt="LoveLounge Emblem" class="w-10 h-10 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwE9SHSuXdPJ62u522WilBlqV5cI6c0rb4COx56HzKBBRnVNU8tqRUyhDtdybmrUhYjkyB0g5PSRxOxE_Dr2aNRTNkqXwAbiZlldGX6LFRuInzWjreAs0_qqov84u-hUIvNBo3V_UunoG87eZFi2en3oJ9fPF2ZFPvzhbnZHJRx5MxHtbKcUUf-SUMZImDMSnrqA7WLo9bFnpg9enJgp3a9tj9oku11S5C_JHb6MtN-cFnIhCg2i3lKihKqgqe1J8"/>
+<div>
+<h4 class="font-serif text-base text-on-surface font-semibold">LoveLounge • 恋与酒歌</h4>
+<p class="font-serif italic text-xs text-muted">“在深宵的静默中，将心事交付星汉与冰块。”</p>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-6 font-mono text-xs text-muted">
+<a class="hover:text-primary transition-colors" href="#celestial-observatory">星河漫游</a>
+<a class="hover:text-primary transition-colors" href="#letters-wall">卡片墙</a>
+<a class="hover:text-primary transition-colors" href="#cocktail-menu">微醺酒单</a>
+<a class="hover:text-primary transition-colors" href="#cellar-compendium">基酒图鉴</a>
+<a class="hover:text-primary transition-colors" href="#">调酒师手记</a>
+</div>
+</div>
+</section>
+</div></main><footer class="w-full bg-canvas border-t border-border mt-24"><div class="max-w-7xl mx-auto px-6 lg:px-12 py-12 flex flex-col md:flex-row items-center justify-between gap-6"><div class="flex flex-col items-center md:items-start gap-1"><p class="text-xs tracking-wider font-serif text-on-surface">LoveLounge • 恋与酒歌</p><p class="text-[11px] font-mono text-muted tracking-tight">NOCTURNE EDITORIAL SALON • EDITION NO. 02</p></div><div class="flex items-center gap-8 text-xs text-muted tracking-widest"><a class="hover:text-primary transition-colors" href="#">酒保私语</a><a class="hover:text-primary transition-colors" href="#">沙龙礼则</a><a class="hover:text-primary transition-colors" href="#">午夜信箱</a></div><div class="text-[11px] font-mono text-muted">© 2024 LoveLounge. All nocturnal rights reserved.</div></div></footer></body></html>

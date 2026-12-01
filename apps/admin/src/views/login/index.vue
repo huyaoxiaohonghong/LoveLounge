@@ -214,42 +214,37 @@ async function handleLogin() {
   .orb {
     position: absolute;
     border-radius: 50%;
-    filter: blur(130px);
-    opacity: 0.2;
+    filter: blur(140px);
+    opacity: 0.12;
   }
 
   .orb-rose {
-    width: 620px;
-    height: 620px;
+    width: 580px;
+    height: 580px;
     top: -220px;
     right: -120px;
-    background: radial-gradient(circle, $primary-color 0%, transparent 70%);
+    background: radial-gradient(circle, $primary-color 0%, transparent 72%);
   }
 
   .orb-champagne {
-    width: 540px;
-    height: 540px;
+    width: 500px;
+    height: 500px;
     bottom: -200px;
     left: -140px;
-    background: radial-gradient(circle, $accent-color 0%, transparent 70%);
-    opacity: 0.14;
+    background: radial-gradient(circle, $secondary-color 0%, transparent 72%);
+    opacity: 0.08;
   }
 
   .orb-plum {
-    width: 420px;
-    height: 420px;
-    top: 38%;
-    left: 44%;
-    background: radial-gradient(circle, $secondary-color 0%, transparent 70%);
-    opacity: 0.12;
+    display: none;
   }
 
   .star-grid {
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgba($accent-color, 0.16) 1px, transparent 1px);
+    background-image: radial-gradient(rgba($primary-color, 0.14) 1px, transparent 1px);
     background-size: 48px 48px;
-    mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.7), transparent 76%);
+    mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65), transparent 76%);
   }
 }
 
@@ -260,12 +255,11 @@ async function handleLogin() {
   max-width: 940px;
   display: grid;
   grid-template-columns: 1.08fr 0.92fr;
-  border-radius: 24px;
+  border-radius: 16px;
   overflow: hidden;
-  background: rgba(18, 16, 28, 0.92);
-  border: 1px solid rgba($accent-color, 0.22);
-  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(24px);
+  background: $bg-dark-2;
+  border: 1px solid $border-color;
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.7);
 }
 
 .brand-panel {
@@ -273,8 +267,8 @@ async function handleLogin() {
   flex-direction: column;
   justify-content: space-between;
   padding: 42px 40px;
-  background: linear-gradient(155deg, rgba(32, 24, 44, 0.92), rgba(15, 13, 24, 0.96));
-  border-right: 1px solid rgba($accent-color, 0.14);
+  background: linear-gradient(160deg, $bg-dark-3 0%, $bg-dark-2 100%);
+  border-right: 1px solid $border-color;
 }
 
 .brand-badge {
@@ -344,10 +338,8 @@ async function handleLogin() {
   color: $text-primary;
 
   span {
-    background: linear-gradient(100deg, $primary-light 0%, $accent-color 80%);
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: $primary-color;
+    font-style: italic;
   }
 }
 

@@ -35,6 +35,12 @@
     </div>
 
     <div ref="containerRef" class="galaxy-stage">
+      <!-- Stitch Top-Left Live Telemetry Pill -->
+      <div v-if="!webglError && !loading" class="live-telemetry-pill">
+        <span class="telemetry-dot"></span>
+        <span>LIVE NODE TRACKING · {{ loveCards.length + cocktails.length }} CONSTELLATIONS</span>
+      </div>
+
       <!-- Subtle corner framing ticks -->
       <span class="corner tl" aria-hidden="true"></span>
       <span class="corner tr" aria-hidden="true"></span>
@@ -171,7 +177,7 @@ const planets = computed<GalaxyPlanet[]>(() => {
         type: 'card',
         title: card.recipientName ? `致 ${card.recipientName}` : '致远方的你',
         excerpt: card.content.length > 44 ? `${card.content.slice(0, 44)}…` : card.content,
-        color: card.backgroundColor || '#E86A92',
+        color: card.backgroundColor || '#C95D74',
         views: card.viewCount,
         likes: card.likeCount,
         card
@@ -187,7 +193,7 @@ const planets = computed<GalaxyPlanet[]>(() => {
         type: 'cocktail',
         title: cocktail.name,
         excerpt: desc.length > 44 ? `${desc.slice(0, 44)}…` : desc,
-        color: cocktail.baseColor && cocktail.baseColor !== '#FFFFFF' ? cocktail.baseColor : '#E6B87D',
+        color: cocktail.baseColor && cocktail.baseColor !== '#FFFFFF' ? cocktail.baseColor : '#D8B27C',
         views: cocktail.viewCount,
         likes: cocktail.likeCount,
         cocktail
@@ -272,7 +278,7 @@ function initScene() {
     const height = containerRef.value.clientHeight || 520
 
     scene = new THREE.Scene()
-    scene.fog = new THREE.FogExp2(0x09080f, 0.00125)
+    scene.fog = new THREE.FogExp2(0x090807, 0.00125)
 
     camera = new THREE.PerspectiveCamera(54, width / height, 0.1, 2000)
     camera.position.set(0, 82, 268)
@@ -284,7 +290,7 @@ function initScene() {
     })
     renderer.setSize(width, height)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.setClearColor(0x09080f, 1)
+    renderer.setClearColor(0x090807, 1)
     containerRef.value.appendChild(renderer.domElement)
 
     controls = new OrbitControls(camera, renderer.domElement)
@@ -299,23 +305,23 @@ function initScene() {
     raycaster = new THREE.Raycaster()
     mouse = new THREE.Vector2()
 
-    // Velvet Speakeasy Lighting
-    scene.add(new THREE.AmbientLight(0x9a92a8, 0.72))
+    // Nocturne Editorial Salon Lighting (Warm Champagne + Amber + Bordeaux)
+    scene.add(new THREE.AmbientLight(0xd8b27c, 0.62))
 
-    const roseLight = new THREE.PointLight(0xe86a92, 1.75, 620)
-    roseLight.position.set(0, 18, 0)
-    scene.add(roseLight)
-
-    const champagneLight = new THREE.PointLight(0xe6b87d, 1.35, 680)
-    champagneLight.position.set(170, 95, 140)
+    const champagneLight = new THREE.PointLight(0xd8b27c, 1.85, 680)
+    champagneLight.position.set(0, 22, 0)
     scene.add(champagneLight)
 
-    const plumLight = new THREE.PointLight(0xa78bfa, 1.0, 620)
-    plumLight.position.set(-165, -70, -120)
-    scene.add(plumLight)
+    const amberLight = new THREE.PointLight(0xe88a58, 1.3, 620)
+    amberLight.position.set(170, 95, 140)
+    scene.add(amberLight)
 
-    // Warm ivory & gold starfield
-    const starCount = 3000
+    const bordeauxLight = new THREE.PointLight(0xc95d74, 1.05, 620)
+    bordeauxLight.position.set(-165, -70, -120)
+    scene.add(bordeauxLight)
+
+    // Warm alabaster & champagne starfield
+    const starCount = 2800
     const starsGeo = new THREE.BufferGeometry()
     const positions = new Float32Array(starCount * 3)
     const colors = new Float32Array(starCount * 3)
@@ -330,8 +336,8 @@ function initScene() {
 
       const b = 0.52 + Math.random() * 0.48
       colors[i3] = b
-      colors[i3 + 1] = b * 0.92
-      colors[i3 + 2] = b * 0.84
+      colors[i3 + 1] = b * 0.9
+      colors[i3 + 2] = b * 0.78
     }
     starsGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
     starsGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
@@ -341,23 +347,23 @@ function initScene() {
         size: 1.45,
         vertexColors: true,
         transparent: true,
-        opacity: 0.76,
+        opacity: 0.78,
         sizeAttenuation: true
       })
     )
     scene.add(starField)
 
-    // Central luminous velvet core
+    // Central luminous champagne core
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(13, 32, 32),
-      new THREE.MeshBasicMaterial({ color: 0xe86a92, transparent: true, opacity: 0.26 })
+      new THREE.SphereGeometry(12, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0xd8b27c, transparent: true, opacity: 0.28 })
     )
     scene.add(core)
 
     const halo = new THREE.Mesh(
-      new THREE.SphereGeometry(29, 32, 32),
+      new THREE.SphereGeometry(28, 32, 32),
       new THREE.MeshBasicMaterial({
-        color: 0xe6b87d,
+        color: 0xc95d74,
         transparent: true,
         opacity: 0.08,
         side: THREE.BackSide
@@ -365,15 +371,15 @@ function initScene() {
     )
     scene.add(halo)
 
-    // Champagne & rose celestial astrolabe rings
+    // Champagne & bordeaux celestial astrolabe rings
     ringGroup = new THREE.Group()
     ;[104, 152, 186].forEach((r, idx) => {
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(r - 0.3, r + 0.3, 128),
         new THREE.MeshBasicMaterial({
-          color: idx === 1 ? 0xe86a92 : 0xe6b87d,
+          color: idx === 1 ? 0xc95d74 : 0xd8b27c,
           transparent: true,
-          opacity: idx === 2 ? 0.08 : 0.16,
+          opacity: idx === 2 ? 0.09 : 0.18,
           side: THREE.DoubleSide
         })
       )
@@ -563,13 +569,22 @@ onUnmounted(() => {
 </script>
 
 <style lang="scss" scoped>
-$serif: 'Noto Serif SC', 'Songti SC', Georgia, serif;
-$display-en: 'Cormorant Garamond', Georgia, serif;
+$serif: 'Playfair Display', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+$mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
+$gold: #d8b27c;
+$rose: #c95d74;
+$canvas: #0c0b0a;
+$surface: #141210;
+$elevated: #1c1916;
+$border: #27231e;
+$ivory: #f4ede3;
+$muted: #b3a89a;
+$dim: #7a7066;
 
 .public-galaxy {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .galaxy-toolbar {
@@ -581,44 +596,52 @@ $display-en: 'Cormorant Garamond', Georgia, serif;
 }
 
 .filter-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: $surface;
+  border: 1px solid $border;
 }
 
 .pill-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(230, 184, 125, 0.18);
-  background: rgba(255, 255, 255, 0.025);
-  color: rgba(245, 239, 230, 0.72);
-  font-size: 13px;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: $muted;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.24s ease;
+  transition: all 0.2s ease;
 
   span {
-    font-size: 11.5px;
+    font-family: $mono;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: rgba(230, 184, 125, 0.12);
-    color: #e6b87d;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(216, 178, 124, 0.1);
+    color: $gold;
   }
 
   &:hover {
-    border-color: rgba(230, 184, 125, 0.45);
-    color: #f5efe6;
+    color: $ivory;
   }
 
   &.active {
-    background: linear-gradient(135deg, rgba(232, 106, 146, 0.22), rgba(230, 184, 125, 0.18));
-    border-color: rgba(230, 184, 125, 0.58);
-    color: #fff;
-    box-shadow: 0 6px 22px rgba(232, 106, 146, 0.16);
+    background: $gold;
+    color: #120f0c;
+    font-weight: 600;
+
+    span {
+      background: rgba(18, 15, 12, 0.16);
+      color: #120f0c;
+    }
   }
 }
 
@@ -626,60 +649,84 @@ $display-en: 'Cormorant Garamond', Georgia, serif;
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12.5px;
-  color: rgba(166, 158, 181, 0.78);
+  font-size: 12px;
+  color: $dim;
 
   .coord-tag {
-    font-family: $display-en;
-    font-style: italic;
-    font-size: 13.5px;
-    letter-spacing: 0.8px;
-    color: rgba(230, 184, 125, 0.75);
+    font-family: $mono;
+    font-size: 11px;
+    letter-spacing: 0.6px;
+    color: rgba($gold, 0.82);
     padding-right: 12px;
-    border-right: 1px solid rgba(230, 184, 125, 0.2);
+    border-right: 1px solid $border;
   }
 }
 
 .galaxy-stage {
   position: relative;
-  height: 540px;
-  border-radius: 22px;
+  height: 520px;
+  border-radius: 12px;
   overflow: hidden;
-  border: 1px solid rgba(230, 184, 125, 0.2);
-  background: radial-gradient(ellipse at center, #141024 0%, #09080f 100%);
-  box-shadow:
-    0 28px 72px rgba(0, 0, 0, 0.62),
-    inset 0 1px 0 rgba(230, 184, 125, 0.14);
+  border: 1px solid rgba($gold, 0.22);
+  background: radial-gradient(ellipse at center, #161310 0%, #090807 100%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
 }
 
-// Fine observatory corner ticks
+.live-telemetry-pill {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  z-index: 12;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(12, 11, 10, 0.84);
+  backdrop-filter: blur(10px);
+  border: 1px solid $border;
+  font-family: $mono;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: $ivory;
+
+  .telemetry-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+  }
+}
+
 .corner {
   position: absolute;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   z-index: 11;
   pointer-events: none;
-  border-color: rgba(230, 184, 125, 0.45);
+  border-color: rgba($gold, 0.42);
   border-style: solid;
 
   &.tl {
-    top: 12px;
-    left: 12px;
+    top: 10px;
+    left: 10px;
     border-width: 1px 0 0 1px;
   }
   &.tr {
-    top: 12px;
-    right: 12px;
+    top: 10px;
+    right: 10px;
     border-width: 1px 1px 0 0;
   }
   &.bl {
-    bottom: 12px;
-    left: 12px;
+    bottom: 10px;
+    left: 10px;
     border-width: 0 0 1px 1px;
   }
   &.br {
-    bottom: 12px;
-    right: 12px;
+    bottom: 10px;
+    right: 10px;
     border-width: 0 1px 1px 0;
   }
 }
@@ -692,13 +739,13 @@ $display-en: 'Cormorant Garamond', Georgia, serif;
   align-items: center;
   justify-content: center;
   gap: 14px;
-  background: rgba(9, 8, 15, 0.86);
+  background: rgba(12, 11, 10, 0.88);
   z-index: 20;
 
   p {
     margin: 0;
-    color: rgba(245, 239, 230, 0.78);
-    font-size: 14px;
+    color: $muted;
+    font-size: 13.5px;
   }
 
   &.fallback {
@@ -706,21 +753,21 @@ $display-en: 'Cormorant Garamond', Georgia, serif;
       font-family: $serif;
       font-size: 19px;
       font-weight: 600;
-      color: #f5efe6;
+      color: $ivory;
     }
     .fallback-desc {
-      color: rgba(166, 158, 181, 0.76);
+      color: $dim;
     }
   }
 }
 
 .orbit-loader {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  border: 2px solid rgba(230, 184, 125, 0.18);
-  border-top-color: #e6b87d;
-  border-right-color: #e86a92;
+  border: 2px solid rgba($gold, 0.18);
+  border-top-color: $gold;
+  border-right-color: $rose;
   animation: spin 1s linear infinite;
 }
 
@@ -733,35 +780,36 @@ $display-en: 'Cormorant Garamond', Georgia, serif;
 .planet-tooltip {
   position: absolute;
   width: 272px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: rgba(16, 14, 26, 0.95);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(230, 184, 125, 0.3);
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+  padding: 15px 17px;
+  border-radius: 10px;
+  background: rgba(20, 18, 16, 0.96);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba($gold, 0.34);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.65);
   pointer-events: none;
   z-index: 15;
 
   .tooltip-badge {
+    font-family: $mono;
     font-size: 10px;
-    letter-spacing: 1.6px;
-    color: #e6b87d;
+    letter-spacing: 0.14em;
+    color: $gold;
     margin-bottom: 6px;
   }
 
   .tooltip-title {
     margin: 0 0 6px;
     font-family: $serif;
-    font-size: 16px;
+    font-size: 15.5px;
     font-weight: 600;
-    color: #f5efe6;
+    color: $ivory;
   }
 
   .tooltip-excerpt {
     margin: 0 0 12px;
     font-size: 12.5px;
     line-height: 1.65;
-    color: rgba(245, 239, 230, 0.74);
+    color: $muted;
   }
 
   .tooltip-meta {
@@ -769,10 +817,11 @@ $display-en: 'Cormorant Garamond', Georgia, serif;
     align-items: center;
     gap: 12px;
     padding-top: 10px;
-    border-top: 1px solid rgba(230, 184, 125, 0.12);
-    font-size: 12px;
+    border-top: 1px solid $border;
+    font-family: $mono;
+    font-size: 11.5px;
     font-variant-numeric: tabular-nums;
-    color: rgba(166, 158, 181, 0.8);
+    color: $dim;
 
     span {
       display: inline-flex;
@@ -781,13 +830,13 @@ $display-en: 'Cormorant Garamond', Georgia, serif;
     }
 
     .ico {
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
     }
 
     .tooltip-cta {
       margin-left: auto;
-      color: #e86a92;
+      color: $gold;
       font-weight: 500;
     }
   }
@@ -795,81 +844,79 @@ $display-en: 'Cormorant Garamond', Georgia, serif;
 
 .stage-controls {
   position: absolute;
-  top: 22px;
-  right: 22px;
+  bottom: 18px;
+  right: 18px;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-direction: row;
+  gap: 6px;
   z-index: 10;
 }
 
 .ctrl-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  border: 1px solid rgba(230, 184, 125, 0.22);
-  background: rgba(16, 14, 26, 0.76);
-  backdrop-filter: blur(12px);
-  color: #f5efe6;
-  font-size: 15px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid $border;
+  background: rgba(12, 11, 10, 0.85);
+  backdrop-filter: blur(10px);
+  color: $muted;
+  font-size: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover {
-    background: rgba(230, 184, 125, 0.15);
-    border-color: rgba(230, 184, 125, 0.55);
+    color: $gold;
+    border-color: rgba($gold, 0.5);
   }
 
   &.active {
-    background: rgba(232, 106, 146, 0.22);
-    border-color: rgba(232, 106, 146, 0.65);
-    color: #ffd5e3;
+    background: rgba($gold, 0.16);
+    border-color: rgba($gold, 0.58);
+    color: $gold;
   }
 }
 
 .stage-legend {
   position: absolute;
-  left: 22px;
-  bottom: 20px;
+  left: 18px;
+  bottom: 18px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgba(16, 14, 26, 0.78);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(230, 184, 125, 0.2);
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: rgba(12, 11, 10, 0.85);
+  backdrop-filter: blur(10px);
+  border: 1px solid $border;
   z-index: 10;
 
   .legend-item {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    font-size: 12px;
-    color: rgba(245, 239, 230, 0.78);
+    gap: 6px;
+    font-size: 11.5px;
+    color: $ivory;
   }
 
   .legend-sep {
     width: 1px;
     height: 12px;
-    background: rgba(230, 184, 125, 0.22);
+    background: $border;
   }
 
   .dot {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     display: inline-block;
 
     &.dot-card {
-      background: #e86a92;
-      box-shadow: 0 0 10px #e86a92;
+      background: $rose;
     }
 
     &.dot-cocktail {
-      background: #e6b87d;
-      box-shadow: 0 0 10px #e6b87d;
+      background: $gold;
     }
   }
 }
@@ -891,6 +938,11 @@ $display-en: 'Cormorant Garamond', Georgia, serif;
 
   .galaxy-hint .coord-tag {
     display: none;
+  }
+
+  .live-telemetry-pill {
+    font-size: 9.5px;
+    padding: 4px 10px;
   }
 }
 </style>

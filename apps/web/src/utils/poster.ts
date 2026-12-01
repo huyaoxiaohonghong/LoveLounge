@@ -68,25 +68,25 @@ function wrapTextLines(
 }
 
 function drawVelvetBackdrop(ctx: CanvasRenderingContext2D, accentColor: string) {
-  // Base obsidian gradient
+  // Base warm espresso obsidian gradient (Nocturne Editorial Salon v2)
   const bg = ctx.createLinearGradient(0, 0, POSTER_W, POSTER_H)
-  bg.addColorStop(0, '#120E20')
-  bg.addColorStop(0.5, '#09080F')
-  bg.addColorStop(1, '#100C1A')
+  bg.addColorStop(0, '#141210')
+  bg.addColorStop(0.5, '#0C0B0A')
+  bg.addColorStop(1, '#12100E')
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, POSTER_W, POSTER_H)
 
   // Accent radial glow top-right
   const glow1 = ctx.createRadialGradient(POSTER_W * 0.82, POSTER_H * 0.16, 20, POSTER_W * 0.82, POSTER_H * 0.16, 460)
-  glow1.addColorStop(0, hexToRgba(accentColor, 0.28))
-  glow1.addColorStop(1, 'rgba(9, 8, 15, 0)')
+  glow1.addColorStop(0, hexToRgba(accentColor, 0.22))
+  glow1.addColorStop(1, 'rgba(12, 11, 10, 0)')
   ctx.fillStyle = glow1
   ctx.fillRect(0, 0, POSTER_W, POSTER_H)
 
   // Champagne radial glow bottom-left
   const glow2 = ctx.createRadialGradient(POSTER_W * 0.18, POSTER_H * 0.84, 20, POSTER_W * 0.18, POSTER_H * 0.84, 420)
-  glow2.addColorStop(0, 'rgba(230, 184, 125, 0.16)')
-  glow2.addColorStop(1, 'rgba(9, 8, 15, 0)')
+  glow2.addColorStop(0, 'rgba(216, 178, 124, 0.14)')
+  glow2.addColorStop(1, 'rgba(12, 11, 10, 0)')
   ctx.fillStyle = glow2
   ctx.fillRect(0, 0, POSTER_W, POSTER_H)
 
@@ -95,26 +95,26 @@ function drawVelvetBackdrop(ctx: CanvasRenderingContext2D, accentColor: string) 
     const sx = ((i * 173 + 47) % (POSTER_W - 80)) + 40
     const sy = ((i * 257 + 89) % (POSTER_H - 80)) + 40
     const r = (i % 3) * 0.65 + 0.8
-    ctx.fillStyle = i % 4 === 0 ? 'rgba(230, 184, 125, 0.42)' : 'rgba(245, 239, 230, 0.22)'
+    ctx.fillStyle = i % 4 === 0 ? 'rgba(216, 178, 124, 0.42)' : 'rgba(244, 237, 227, 0.22)'
     ctx.beginPath()
     ctx.arc(sx, sy, r, 0, Math.PI * 2)
     ctx.fill()
   }
 
   // Outer & inner champagne stationery frame
-  ctx.strokeStyle = 'rgba(230, 184, 125, 0.36)'
+  ctx.strokeStyle = 'rgba(216, 178, 124, 0.36)'
   ctx.lineWidth = 2
-  drawRoundedRect(ctx, 42, 42, POSTER_W - 84, POSTER_H - 84, 34)
+  drawRoundedRect(ctx, 42, 42, POSTER_W - 84, POSTER_H - 84, 24)
   ctx.stroke()
 
-  ctx.strokeStyle = 'rgba(230, 184, 125, 0.15)'
+  ctx.strokeStyle = 'rgba(216, 178, 124, 0.16)'
   ctx.lineWidth = 1.2
-  drawRoundedRect(ctx, 58, 58, POSTER_W - 116, POSTER_H - 116, 24)
+  drawRoundedRect(ctx, 58, 58, POSTER_W - 116, POSTER_H - 116, 16)
   ctx.stroke()
 
   // Corner ticks
   const tick = 22
-  ctx.strokeStyle = 'rgba(230, 184, 125, 0.65)'
+  ctx.strokeStyle = 'rgba(216, 178, 124, 0.65)'
   ctx.lineWidth = 2
   const corners = [
     [74, 74, 1, 1],

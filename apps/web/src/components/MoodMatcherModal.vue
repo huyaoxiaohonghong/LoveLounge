@@ -231,18 +231,23 @@ async function runMatch() {
 </script>
 
 <style lang="scss" scoped>
-$serif: 'Noto Serif SC', 'Songti SC', Georgia, serif;
-$rose: #e86a92;
-$champagne: #e6b87d;
-$ivory: #f5efe6;
-$muted: #a69eb5;
+$serif: 'Playfair Display', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+$mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
+$rose: #c95d74;
+$champagne: #d8b27c;
+$ivory: #f4ede3;
+$muted: #b3a89a;
+$dim: #7a7066;
+$surface: #141210;
+$elevated: #1c1916;
+$border: #27231e;
 
 .matcher-backdrop {
   position: fixed;
   inset: 0;
   z-index: 265;
-  background: rgba(5, 4, 10, 0.82);
-  backdrop-filter: blur(16px);
+  background: rgba(8, 7, 6, 0.84);
+  backdrop-filter: blur(14px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -256,10 +261,10 @@ $muted: #a69eb5;
   max-height: 92vh;
   overflow-y: auto;
   padding: 32px;
-  border-radius: 26px;
-  background: linear-gradient(160deg, rgba(22, 18, 34, 0.98), rgba(11, 10, 19, 0.99));
+  border-radius: 14px;
+  background: $surface;
   border: 1px solid rgba($champagne, 0.28);
-  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.78);
 }
 
 .matcher-close {
@@ -268,28 +273,31 @@ $muted: #a69eb5;
   right: 16px;
   width: 34px;
   height: 34px;
-  border-radius: 50%;
-  border: 1px solid rgba($champagne, 0.24);
-  background: rgba(255, 255, 255, 0.04);
-  color: $ivory;
+  border-radius: 8px;
+  border: 1px solid $border;
+  background: $elevated;
+  color: $muted;
   font-size: 20px;
   cursor: pointer;
 
   &:hover {
-    border-color: rgba($champagne, 0.6);
-    background: rgba($champagne, 0.14);
+    border-color: rgba($champagne, 0.55);
+    color: $ivory;
   }
 }
 
 .matcher-head {
   margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid $border;
 
   .eyebrow {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 11px;
-    letter-spacing: 1.6px;
+    font-family: $mono;
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
     color: $champagne;
     margin-bottom: 8px;
 
@@ -298,14 +306,13 @@ $muted: #a69eb5;
       height: 6px;
       border-radius: 50%;
       background: $champagne;
-      box-shadow: 0 0 10px $champagne;
     }
   }
 
   h2 {
     margin: 0 0 6px;
     font-family: $serif;
-    font-size: 26px;
+    font-size: 25px;
     color: $ivory;
   }
 
@@ -325,9 +332,10 @@ $muted: #a69eb5;
 .selector-group {
   .group-label {
     display: block;
-    font-size: 12px;
-    letter-spacing: 1px;
-    color: rgba($champagne, 0.85);
+    font-family: $mono;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: $champagne;
     margin-bottom: 8px;
   }
 }
@@ -344,9 +352,9 @@ $muted: #a69eb5;
   align-items: flex-start;
   gap: 4px;
   padding: 12px 14px;
-  border-radius: 14px;
-  border: 1px solid rgba($champagne, 0.16);
-  background: rgba(255, 255, 255, 0.025);
+  border-radius: 10px;
+  border: 1px solid $border;
+  background: $elevated;
   color: $ivory;
   text-align: left;
   cursor: pointer;
@@ -359,17 +367,20 @@ $muted: #a69eb5;
 
   small {
     font-size: 11.5px;
-    color: $muted;
+    color: $dim;
   }
 
   &:hover {
-    border-color: rgba($champagne, 0.45);
+    border-color: rgba($champagne, 0.42);
   }
 
   &.active {
-    background: linear-gradient(135deg, rgba($rose, 0.2), rgba($champagne, 0.14));
-    border-color: rgba($champagne, 0.65);
-    box-shadow: 0 8px 22px rgba($rose, 0.16);
+    background: rgba($champagne, 0.14);
+    border-color: $champagne;
+
+    small {
+      color: $muted;
+    }
   }
 }
 
@@ -380,24 +391,25 @@ $muted: #a69eb5;
 }
 
 .strength-pill {
-  padding: 8px 16px;
+  padding: 7px 16px;
   border-radius: 999px;
-  border: 1px solid rgba($champagne, 0.18);
-  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid $border;
+  background: $elevated;
   color: $muted;
-  font-size: 13px;
+  font-size: 12.5px;
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover {
     color: $ivory;
-    border-color: rgba($champagne, 0.45);
+    border-color: rgba($champagne, 0.42);
   }
 
   &.active {
-    background: rgba($champagne, 0.16);
-    border-color: rgba($champagne, 0.65);
-    color: $ivory;
+    background: $champagne;
+    border-color: $champagne;
+    color: #120f0c;
+    font-weight: 600;
   }
 }
 
@@ -408,19 +420,19 @@ $muted: #a69eb5;
 }
 
 .btn-match {
-  padding: 12px 32px;
-  border-radius: 999px;
+  padding: 11px 30px;
+  border-radius: 8px;
   border: none;
-  background: linear-gradient(135deg, $rose, #c85c87 55%, $champagne);
-  color: #fff;
-  font-size: 14.5px;
+  background: $champagne;
+  color: #120f0c;
+  font-size: 13.5px;
   font-weight: 600;
+  letter-spacing: 0.04em;
   cursor: pointer;
-  box-shadow: 0 14px 32px rgba($rose, 0.32);
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  transition: background 0.2s ease, opacity 0.2s ease;
 
   &:hover:not(:disabled) {
-    transform: translateY(-1px);
+    background: #e4c28f;
   }
 
   &:disabled {
@@ -432,7 +444,7 @@ $muted: #a69eb5;
 .match-result {
   margin-top: 24px;
   padding-top: 22px;
-  border-top: 1px solid rgba($champagne, 0.16);
+  border-top: 1px solid $border;
 }
 
 .result-banner {
@@ -444,17 +456,19 @@ $muted: #a69eb5;
   margin-bottom: 12px;
 
   .score-pill {
-    padding: 4px 12px;
+    font-family: $mono;
+    padding: 3px 11px;
     border-radius: 999px;
-    background: rgba($rose, 0.22);
-    border: 1px solid rgba($rose, 0.55);
-    color: #ffd5e3;
-    font-size: 12.5px;
+    background: rgba($rose, 0.14);
+    border: 1px solid rgba($rose, 0.42);
+    color: #e395a6;
+    font-size: 11.5px;
     font-weight: 600;
   }
 
   .source-pill {
-    font-size: 12px;
+    font-family: $mono;
+    font-size: 11px;
     color: $champagne;
   }
 }
@@ -462,11 +476,12 @@ $muted: #a69eb5;
 .bartender-whisper {
   margin: 0 0 18px;
   padding: 14px 18px;
-  border-radius: 14px;
-  background: rgba($champagne, 0.07);
-  border-left: 3px solid $champagne;
+  border-radius: 8px;
+  background: $elevated;
+  border-left: 2px solid $champagne;
   font-family: $serif;
-  font-size: 15px;
+  font-style: italic;
+  font-size: 14.5px;
   line-height: 1.8;
   color: $ivory;
 }
@@ -481,17 +496,18 @@ $muted: #a69eb5;
   display: flex;
   gap: 16px;
   padding: 18px;
-  border-radius: 18px;
-  background: linear-gradient(155deg, rgba(28, 22, 42, 0.94), rgba(14, 12, 24, 0.98));
-  border: 1px solid rgba($champagne, 0.24);
+  border-radius: 12px;
+  background: #0c0b0a;
+  border: 1px solid $border;
 
   .drink-art {
     width: 96px;
     height: 112px;
     flex-shrink: 0;
-    border-radius: 14px;
+    border-radius: 8px;
     overflow: hidden;
-    background: radial-gradient(circle, color-mix(in srgb, var(--drink-accent) 28%, transparent), rgba(9, 8, 15, 0.9));
+    background: $surface;
+    border: 1px solid $border;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -515,13 +531,14 @@ $muted: #a69eb5;
     h3 {
       margin: 4px 0 4px;
       font-family: $serif;
-      font-size: 20px;
+      font-size: 19px;
       color: $ivory;
     }
 
     .base-line {
       margin: 0 0 8px;
-      font-size: 12px;
+      font-family: $mono;
+      font-size: 11.5px;
       color: $champagne;
     }
 
@@ -539,23 +556,23 @@ $muted: #a69eb5;
   flex-direction: column;
   justify-content: space-between;
   padding: 18px;
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at top right, color-mix(in srgb, var(--card-accent) 26%, transparent), transparent 65%),
-    linear-gradient(155deg, rgba(28, 22, 42, 0.94), rgba(14, 12, 24, 0.98));
+  border-radius: 12px;
+  background: #0c0b0a;
   border: 1px solid rgba($champagne, 0.24);
 
   h4 {
     margin: 4px 0 8px;
-    font-size: 12.5px;
-    letter-spacing: 1px;
+    font-family: $mono;
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
     color: $champagne;
   }
 
   .letter-quote {
     margin: 0 0 14px;
     font-family: $serif;
-    font-size: 14.5px;
+    font-style: italic;
+    font-size: 14px;
     line-height: 1.8;
     color: $ivory;
     display: -webkit-box;
@@ -570,14 +587,15 @@ $muted: #a69eb5;
     justify-content: space-between;
     gap: 10px;
     font-size: 12px;
-    color: $muted;
+    color: $dim;
   }
 }
 
 .mini-eyebrow {
+  font-family: $mono;
   font-size: 10px;
-  letter-spacing: 1.4px;
-  color: rgba($champagne, 0.8);
+  letter-spacing: 0.14em;
+  color: $champagne;
 }
 
 .result-actions {
@@ -588,26 +606,28 @@ $muted: #a69eb5;
 
 .res-btn {
   padding: 6px 13px;
-  border-radius: 999px;
-  border: 1px solid rgba($champagne, 0.26);
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  border: 1px solid $border;
+  background: $elevated;
   color: $ivory;
   font-size: 12px;
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover {
-    border-color: rgba($champagne, 0.6);
-    background: rgba($champagne, 0.14);
+    border-color: rgba($champagne, 0.52);
+    color: $champagne;
   }
 
   &.primary {
-    border-color: rgba($rose, 0.6);
-    background: rgba($rose, 0.22);
-    color: #fff;
+    border-color: $champagne;
+    background: $champagne;
+    color: #120f0c;
+    font-weight: 600;
 
     &:hover {
-      background: rgba($rose, 0.34);
+      background: #e4c28f;
+      color: #120f0c;
     }
   }
 }
@@ -615,7 +635,7 @@ $muted: #a69eb5;
 .error-text {
   margin: 12px 0 0;
   text-align: center;
-  color: #fda4af;
+  color: #e395a6;
   font-size: 13px;
 }
 

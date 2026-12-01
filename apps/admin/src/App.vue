@@ -19,47 +19,47 @@ const appStore = useAppStore()
 const antdTheme = computed(() => ({
   algorithm: appStore.compactMode ? [theme.darkAlgorithm, theme.compactAlgorithm] : theme.darkAlgorithm,
   token: {
-    colorPrimary: appStore.primaryColor || '#E86A92',
-    colorInfo: '#E6B87D',
+    colorPrimary: appStore.primaryColor || '#D8B27C',
+    colorInfo: '#6AA6C8',
     colorSuccess: '#34D399',
-    colorWarning: '#F5B971',
-    colorError: '#F87171',
-    colorBgBase: '#09080F',
-    colorBgLayout: '#09080F',
-    colorBgContainer: '#13111E',
-    colorBgElevated: '#1A1728',
-    colorBorder: 'rgba(230, 184, 125, 0.16)',
-    colorBorderSecondary: 'rgba(230, 184, 125, 0.1)',
-    colorText: '#F5EFE6',
-    colorTextSecondary: '#A69EB5',
-    colorTextTertiary: '#736B84',
+    colorWarning: '#E88A58',
+    colorError: '#CF6666',
+    colorBgBase: '#0C0B0A',
+    colorBgLayout: '#0C0B0A',
+    colorBgContainer: '#141210',
+    colorBgElevated: '#1C1916',
+    colorBorder: '#27231E',
+    colorBorderSecondary: '#211D19',
+    colorText: '#F4EDE3',
+    colorTextSecondary: '#B3A89A',
+    colorTextTertiary: '#7A7066',
     borderRadius: 10,
     fontFamily: `'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif`
   },
   components: {
     Card: {
-      colorBgContainer: '#13111E',
-      colorBorderSecondary: 'rgba(230, 184, 125, 0.14)'
+      colorBgContainer: '#141210',
+      colorBorderSecondary: '#27231E'
     },
     Table: {
       colorBgContainer: 'transparent',
-      headerBg: 'rgba(230, 184, 125, 0.05)',
-      headerColor: '#E6B87D',
-      rowHoverBg: 'rgba(232, 106, 146, 0.06)',
-      borderColor: 'rgba(230, 184, 125, 0.1)'
+      headerBg: '#1C1916',
+      headerColor: '#D8B27C',
+      rowHoverBg: 'rgba(216, 178, 124, 0.06)',
+      borderColor: '#27231E'
     },
     Modal: {
-      contentBg: '#161322',
-      headerBg: '#161322'
+      contentBg: '#141210',
+      headerBg: '#141210'
     },
     Menu: {
       darkItemBg: 'transparent',
       darkSubMenuItemBg: 'transparent',
-      darkItemSelectedBg: 'rgba(232, 106, 146, 0.14)',
-      darkItemSelectedColor: '#F5EFE6',
-      darkItemColor: '#A69EB5',
-      darkItemHoverColor: '#F5EFE6',
-      darkItemHoverBg: 'rgba(230, 184, 125, 0.07)'
+      darkItemSelectedBg: '#1C1916',
+      darkItemSelectedColor: '#D8B27C',
+      darkItemColor: '#B3A89A',
+      darkItemHoverColor: '#F4EDE3',
+      darkItemHoverBg: 'rgba(28, 25, 22, 0.65)'
     }
   }
 }))
