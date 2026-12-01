@@ -1,20 +1,23 @@
 <template>
   <a-config-provider :locale="zhCN" :theme="antdTheme">
-    <router-view />
+    <TurnstileGate @verified="gatePassed = true" />
+    <router-view v-if="gatePassed" />
   </a-config-provider>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import zhCN from 'ant-design-vue/es/locale/zh_CN'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import { theme } from 'ant-design-vue'
 import { useAppStore } from '@/stores/app'
+import TurnstileGate from '@/components/TurnstileGate.vue'
 
 dayjs.locale('zh-cn')
 
 const appStore = useAppStore()
+const gatePassed = ref(false)
 
 const antdTheme = computed(() => ({
   algorithm: appStore.compactMode ? [theme.darkAlgorithm, theme.compactAlgorithm] : theme.darkAlgorithm,

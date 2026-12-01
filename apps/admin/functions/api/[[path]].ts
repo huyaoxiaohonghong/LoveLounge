@@ -30,6 +30,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
 
   const headers = new Headers(incoming.headers)
   headers.delete('host')
+  headers.set('X-Forwarded-Host', incomingUrl.hostname)
   const clientIp = incoming.headers.get('CF-Connecting-IP')
   if (clientIp && !headers.has('X-Forwarded-For')) {
     headers.set('X-Forwarded-For', clientIp)

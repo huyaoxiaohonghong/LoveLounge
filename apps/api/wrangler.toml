@@ -16,10 +16,14 @@ head_sampling_rate = 0.1
 
 [vars]
 APP_ENV = "production"
-CORS_ORIGIN = "https://lovelounge-web.pages.dev,https://lovelounge-admin.pages.dev,http://localhost:5173,http://localhost:5174,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:5174"
+CORS_ORIGIN = "https://chengduxiaotiantian.cyou,https://www.chengduxiaotiantian.cyou,https://admin.chengduxiaotiantian.cyou,https://lovelounge-web.pages.dev,https://lovelounge-admin.pages.dev,http://localhost:5173,http://localhost:5174,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:5174"
 R2_PUBLIC_URL = ""
-FRONTEND_URL = "https://lovelounge-admin.pages.dev"
+FRONTEND_URL = "https://admin.chengduxiaotiantian.cyou"
 GOOGLE_REDIRECT_URI = "https://lovelounge-api.huyaoxiaohonghong.workers.dev/api/gemini/oauth/callback"
+TURNSTILE_SITEKEY = "0x4AAAAAAGbOsiCGhAzgRoKC"
+TURNSTILE_HOSTNAMES = "chengduxiaotiantian.cyou,www.chengduxiaotiantian.cyou,admin.chengduxiaotiantian.cyou,lovelounge-web.pages.dev,lovelounge-admin.pages.dev"
+TURNSTILE_WEB_HOSTNAMES = "chengduxiaotiantian.cyou,www.chengduxiaotiantian.cyou,lovelounge-web.pages.dev"
+TURNSTILE_ADMIN_HOSTNAMES = "admin.chengduxiaotiantian.cyou,lovelounge-admin.pages.dev"
 
 # D1 Database
 [[d1_databases]]

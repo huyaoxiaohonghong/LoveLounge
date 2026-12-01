@@ -116,6 +116,20 @@
             </a>
           </div>
 
+          <a-form-item v-if="requireTurnstile" label="人机安全验证" class="turnstile-item">
+            <div class="login-turnstile-box">
+              <TurnstileWidget
+                ref="turnstileRef"
+                :sitekey="turnstileState.sitekey"
+                action="admin_login"
+                theme="dark"
+                @verify="handleTurnstileVerify"
+                @expire="handleTurnstileExpire"
+                @error="handleTurnstileError"
+              />
+            </div>
+          </a-form-item>
+
           <a-form-item>
             <a-button
               type="primary"
@@ -123,6 +137,7 @@
               size="large"
               block
               :loading="loading"
+              :disabled="requireTurnstile && !turnstileToken"
               class="login-btn"
             >
               <template #icon>
@@ -146,20 +161,27 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { computed, ref, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { UserOutlined, LockOutlined, LoginOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
+import TurnstileWidget from '@/components/TurnstileWidget.vue'
+import { turnstileState } from '@/utils/turnstile'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
-const portalUrl = import.meta.env.VITE_PORTAL_URL || 'https://lovelounge-web.pages.dev'
+const portalUrl = import.meta.env.VITE_PORTAL_URL || 'https://chengduxiaotiantian.cyou'
 
 const formRef = ref()
 const loading = ref(false)
 const rememberMe = ref(true)
+const turnstileToken = ref('')
+const turnstileRef = ref<InstanceType<typeof TurnstileWidget> | null>(null)
+const requireTurnstile = computed(
+  () => turnstileState.enabled && Boolean(turnstileState.sitekey)
+)
 
 const formState = reactive({
   username: '',
@@ -171,10 +193,30 @@ const rules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
+function handleTurnstileVerify(token: string) {
+  turnstileToken.value = token
+}
+
+function handleTurnstileExpire() {
+  turnstileToken.value = ''
+}
+
+function handleTurnstileError() {
+  turnstileToken.value = ''
+}
+
 async function handleLogin() {
+  if (requireTurnstile.value && !turnstileToken.value) {
+    message.warning('请先完成人机安全验证')
+    return
+  }
   try {
     loading.value = true
-    await userStore.login(formState.username, formState.password)
+    await userStore.login(
+      formState.username,
+      formState.password,
+      requireTurnstile.value ? turnstileToken.value : undefined
+    )
     message.success('登录成功，欢迎回到策展台')
     const redirect =
       typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/')
@@ -185,6 +227,10 @@ async function handleLogin() {
     console.error('Login failed:', error)
   } finally {
     loading.value = false
+    turnstileToken.value = ''
+    if (requireTurnstile.value) {
+      turnstileRef.value?.reset()
+    }
   }
 }
 </script>
@@ -463,6 +509,17 @@ async function handleLogin() {
       font-size: 12.5px;
       color: $accent-color;
     }
+  }
+
+  .turnstile-item {
+    margin-bottom: 18px;
+  }
+
+  .login-turnstile-box {
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 1px solid $border-color;
+    background: #0f0d0c;
   }
 
   .login-btn {

@@ -9,7 +9,9 @@ const SENSITIVE_KEYS = new Set([
   'api_key',
   'accessToken',
   'refreshToken',
-  'codeVerifier'
+  'codeVerifier',
+  'cf-turnstile-response',
+  'turnstileToken'
 ])
 
 function sanitizeValue(input: unknown): unknown {

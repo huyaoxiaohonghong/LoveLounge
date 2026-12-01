@@ -9,12 +9,17 @@ export interface Bindings {
   R2_PUBLIC_URL?: string
   FRONTEND_URL?: string
   GOOGLE_REDIRECT_URI?: string
+  TURNSTILE_SITEKEY?: string
+  TURNSTILE_HOSTNAMES?: string
+  TURNSTILE_WEB_HOSTNAMES?: string
+  TURNSTILE_ADMIN_HOSTNAMES?: string
 
   // Secrets (wrangler secret put / .dev.vars)
   JWT_SECRET?: string
   ENCRYPTION_KEY?: string
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
+  TURNSTILE_SECRET?: string
 }
 
 export interface AuthContextUser {

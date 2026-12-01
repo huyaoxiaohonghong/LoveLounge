@@ -24,6 +24,7 @@ export function resolveAssetUrl(url?: string): string {
 const service: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: 60000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json'
   }

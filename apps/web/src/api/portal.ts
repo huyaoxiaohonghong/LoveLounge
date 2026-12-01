@@ -4,7 +4,8 @@ import type {
   MoodMatchResponse,
   PortalOverview,
   PublicLoveCardSubmitRequest,
-  PublicLoveCardSubmitResponse
+  PublicLoveCardSubmitResponse,
+  TurnstileStatusResponse
 } from '@lovelounge/shared'
 
 export type {
@@ -58,6 +59,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
       const res = await fetch(`${API_BASE_URL}${path}`, {
+        credentials: 'include',
         ...init,
         method,
         headers
@@ -92,6 +94,22 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function getPortalOverview() {
   return requestJson<PortalOverview>('/public/portal')
+}
+
+export function getTurnstileStatus(scope: 'web' | 'admin' = 'web') {
+  return requestJson<TurnstileStatusResponse>(`/public/turnstile/status?scope=${scope}`, {
+    cache: 'no-store'
+  })
+}
+
+export function verifyTurnstileEntry(token: string, scope: 'web' | 'admin' = 'web') {
+  return requestJson<{ verified: boolean; expiresAt: string }>('/public/turnstile/verify', {
+    method: 'POST',
+    body: JSON.stringify({
+      scope,
+      'cf-turnstile-response': token
+    })
+  })
 }
 
 export function submitPublicLoveCard(data: PublicLoveCardSubmitRequest) {

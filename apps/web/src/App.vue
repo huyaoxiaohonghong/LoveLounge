@@ -1,5 +1,7 @@
 <template>
-  <div class="portal-page">
+  <TurnstileGate @verified="handleGateVerified" />
+
+  <div v-if="gatePassed" class="portal-page">
     <!-- Reading Progress Hairline -->
     <div class="scroll-progress" :style="{ transform: `scaleX(${scrollProgress})` }" aria-hidden="true"></div>
 
@@ -856,6 +858,8 @@
     <SubmitLetterModal
       :open="composerOpen"
       :auto-approve="siteInfo.publicCardAutoApprove"
+      :turnstile-enabled="turnstileEnabled"
+      :turnstile-sitekey="turnstileSitekey"
       @close="composerOpen = false"
       @submitted="handleLetterSubmitted"
     />
@@ -877,6 +881,7 @@ import PublicGalaxyCanvas from '@/components/PublicGalaxyCanvas.vue'
 import CocktailGlassArt from '@/components/CocktailGlassArt.vue'
 import SubmitLetterModal from '@/components/SubmitLetterModal.vue'
 import MoodMatcherModal from '@/components/MoodMatcherModal.vue'
+import TurnstileGate from '@/components/TurnstileGate.vue'
 import { downloadCocktailPoster, downloadLoveCardPoster } from '@/utils/poster'
 import {
   getPortalOverview,
@@ -900,6 +905,9 @@ const navItems = [
   { id: 'spirits', label: '基酒图鉴' }
 ] as const
 
+const gatePassed = ref(false)
+const turnstileEnabled = ref(false)
+const turnstileSitekey = ref((import.meta.env.VITE_TURNSTILE_SITEKEY || '').trim())
 const loading = ref(true)
 const loadError = ref('')
 const isScrolled = ref(false)
@@ -1328,8 +1336,18 @@ function handleKeydown(event: KeyboardEvent) {
   }
 }
 
+function handleGateVerified(payload: { enabled: boolean; sitekey: string }) {
+  turnstileEnabled.value = payload.enabled
+  if (payload.sitekey) {
+    turnstileSitekey.value = payload.sitekey
+  }
+  if (!gatePassed.value) {
+    gatePassed.value = true
+    fetchPortal()
+  }
+}
+
 onMounted(() => {
-  fetchPortal()
   window.addEventListener('scroll', handleScroll, { passive: true })
   window.addEventListener('keydown', handleKeydown)
 })

@@ -15,12 +15,14 @@ import {
 } from '../lib/cache'
 import { authMiddleware } from '../middleware/auth'
 import { uploadFileToR2AndSave } from '../services/r2'
+import { verifyTurnstileToken } from '../lib/turnstile'
 
 const auth = new Hono<AppEnv>()
 
 const loginSchema = z.object({
   username: z.string().min(1, '请输入用户名'),
-  password: z.string().min(1, '请输入密码')
+  password: z.string().min(1, '请输入密码'),
+  'cf-turnstile-response': z.string().optional().default('')
 })
 
 const profileSchema = z.object({
@@ -105,6 +107,16 @@ auth.post('/login', async (c) => {
   const failState = (await kvGetJson<{ count: number }>(c.env.CACHE, failKey)) ?? { count: 0 }
   if (failState.count >= LOGIN_MAX_FAILURES) {
     return fail(c, '登录尝试次数过多，请 10 分钟后再试', 429, 429)
+  }
+
+  const turnstileCheck = await verifyTurnstileToken(
+    c.env,
+    parsed.data['cf-turnstile-response'],
+    'admin_login',
+    clientIp
+  )
+  if (!turnstileCheck.ok) {
+    return fail(c, '人机安全验证未通过或已过期，请重新完成验证', 403, 403)
   }
 
   const recordFailure = async () => {

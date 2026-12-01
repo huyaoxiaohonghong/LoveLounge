@@ -17,8 +17,12 @@ export const useUserStore = defineStore('user', () => {
     const permissions = computed(() => userInfo.value?.permissions || [])
 
     // 登录
-    async function doLogin(username: string, password: string) {
-        const res = await login({ username, password })
+    async function doLogin(username: string, password: string, turnstileToken?: string) {
+        const res = await login({
+            username,
+            password,
+            ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {})
+        })
         token.value = res.data.token
         localStorage.setItem('token', res.data.token)
     }

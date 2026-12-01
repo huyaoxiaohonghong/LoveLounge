@@ -120,11 +120,34 @@
               </label>
             </div>
 
+            <div v-if="turnstileEnabled && turnstileSitekey" class="field turnstile-field">
+              <span>人机安全验证 *</span>
+              <div class="turnstile-box">
+                <TurnstileWidget
+                  ref="turnstileRef"
+                  :sitekey="turnstileSitekey"
+                  action="submit_letter"
+                  theme="dark"
+                  @verify="handleTurnstileVerify"
+                  @expire="handleTurnstileExpire"
+                  @error="handleTurnstileError"
+                />
+              </div>
+            </div>
+
             <p v-if="errorText" class="error-msg">{{ errorText }}</p>
 
             <div class="composer-actions">
               <button type="button" class="btn-cancel" @click="$emit('close')">先想想</button>
-              <button type="submit" class="btn-submit" :disabled="submitting || form.content.trim().length < 4">
+              <button
+                type="submit"
+                class="btn-submit"
+                :disabled="
+                  submitting ||
+                  form.content.trim().length < 4 ||
+                  (turnstileEnabled && Boolean(turnstileSitekey) && !turnstileToken)
+                "
+              >
                 <span>{{ submitting ? '正在封缄投递...' : '封缄寄往星河 ♥' }}</span>
               </button>
             </div>
@@ -158,12 +181,21 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { submitPublicLoveCard, type PublicLoveCardSubmitResponse } from '@/api/portal'
+import TurnstileWidget from '@/components/TurnstileWidget.vue'
 import type { LoveCardStyle } from '@lovelounge/shared'
 
-const props = defineProps<{
-  open: boolean
-  autoApprove: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    autoApprove: boolean
+    turnstileEnabled?: boolean
+    turnstileSitekey?: string
+  }>(),
+  {
+    turnstileEnabled: false,
+    turnstileSitekey: ''
+  }
+)
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -198,6 +230,23 @@ const form = reactive({
 
 const submitting = ref(false)
 const errorText = ref('')
+const turnstileToken = ref('')
+const turnstileRef = ref<InstanceType<typeof TurnstileWidget> | null>(null)
+
+function handleTurnstileVerify(token: string) {
+  turnstileToken.value = token
+  if (errorText.value.includes('安全验证')) {
+    errorText.value = ''
+  }
+}
+
+function handleTurnstileExpire() {
+  turnstileToken.value = ''
+}
+
+function handleTurnstileError() {
+  turnstileToken.value = ''
+}
 
 const activeStyleLabel = computed(
   () => styleOptions.find((s) => s.value === form.cardStyle)?.label || '浪漫'
@@ -212,6 +261,7 @@ watch(
   (visible) => {
     if (visible) {
       errorText.value = ''
+      turnstileToken.value = ''
     }
   }
 )
@@ -220,6 +270,12 @@ async function handleSubmit() {
   const trimmed = form.content.trim()
   if (trimmed.length < 4) {
     errorText.value = '请至少写下 4 个字的心动寄语'
+    return
+  }
+
+  const requireTurnstile = props.turnstileEnabled && Boolean(props.turnstileSitekey)
+  if (requireTurnstile && !turnstileToken.value) {
+    errorText.value = '请先完成人机安全验证'
     return
   }
 
@@ -233,7 +289,8 @@ async function handleSubmit() {
       backgroundColor: form.backgroundColor,
       isAnonymous: form.isAnonymous,
       guestName: form.isAnonymous === 1 ? '' : form.guestName.trim(),
-      website: form.website
+      website: form.website,
+      ...(requireTurnstile ? { 'cf-turnstile-response': turnstileToken.value } : {})
     })
     form.recipientName = ''
     form.content = ''
@@ -245,6 +302,10 @@ async function handleSubmit() {
     errorText.value = err instanceof Error ? err.message : '投递失败，请稍后重试'
   } finally {
     submitting.value = false
+    turnstileToken.value = ''
+    if (requireTurnstile) {
+      turnstileRef.value?.reset()
+    }
   }
 }
 </script>
@@ -504,6 +565,13 @@ $border: #27231e;
     width: 15px;
     height: 15px;
   }
+}
+
+.turnstile-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid $border;
+  background: #0c0b0a;
 }
 
 .error-msg {

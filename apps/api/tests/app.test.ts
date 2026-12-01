@@ -702,4 +702,210 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     expect(overview.data.baseDistribution.length).toBe(6)
     expect(overview.data.baseDistribution.reduce((s: number, b: any) => s + b.count, 0)).toBeGreaterThanOrEqual(8)
   })
+
+  it('enforces canonical Cloudflare Turnstile siteverify on entry gate, love-card submit, and admin login with replay rejection', async () => {
+    const turnstileEnv: Bindings = {
+      ...env,
+      APP_ENV: 'production',
+      TURNSTILE_SITEKEY: '0x4AAAAAAGbOsiCGhAzgRoKC',
+      TURNSTILE_SECRET: 'test-turnstile-secret-value',
+      TURNSTILE_HOSTNAMES:
+        'chengduxiaotiantian.cyou,admin.chengduxiaotiantian.cyou,lovelounge-web.pages.dev,lovelounge-admin.pages.dev',
+      TURNSTILE_WEB_HOSTNAMES: 'chengduxiaotiantian.cyou,lovelounge-web.pages.dev',
+      TURNSTILE_ADMIN_HOSTNAMES: 'admin.chengduxiaotiantian.cyou,lovelounge-admin.pages.dev'
+    }
+
+    const usedTokens = new Set<string>()
+    const origFetch = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+      if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+        const params = new URLSearchParams(String(init?.body ?? ''))
+        const token = params.get('response') || ''
+        if (token === 'network-fail-token') {
+          throw new Error('simulated siteverify outage')
+        }
+        if (usedTokens.has(token)) {
+          return new Response(
+            JSON.stringify({ success: false, 'error-codes': ['timeout-or-duplicate'] }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        }
+        const map: Record<string, { action: string; hostname: string }> = {
+          'valid-web-entry': { action: 'web_entry', hostname: 'chengduxiaotiantian.cyou' },
+          'valid-admin-entry': { action: 'admin_entry', hostname: 'admin.chengduxiaotiantian.cyou' },
+          'valid-submit-letter': { action: 'submit_letter', hostname: 'chengduxiaotiantian.cyou' },
+          'valid-admin-login': { action: 'admin_login', hostname: 'admin.chengduxiaotiantian.cyou' },
+          'wrong-action-token': { action: 'web_entry', hostname: 'admin.chengduxiaotiantian.cyou' },
+          'localhost-in-prod-token': { action: 'web_entry', hostname: 'localhost' },
+          'cross-domain-token': { action: 'admin_entry', hostname: 'chengduxiaotiantian.cyou' }
+        }
+        const matched = map[token]
+        if (!matched) {
+          return new Response(
+            JSON.stringify({ success: false, 'error-codes': ['invalid-input-response'] }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        }
+        usedTokens.add(token)
+        return new Response(
+          JSON.stringify({ success: true, action: matched.action, hostname: matched.hostname }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      }
+      return origFetch(input, init)
+    }) as typeof fetch
+
+    try {
+      // 1. Unverified visitor gets enabled=true, verified=false
+      const statusBefore = await app.fetch(
+        new Request('https://chengduxiaotiantian.cyou/api/public/turnstile/status?scope=web'),
+        turnstileEnv
+      )
+      expect(statusBefore.status).toBe(200)
+      const beforeJson = (await statusBefore.json()) as any
+      expect(beforeJson.data.enabled).toBe(true)
+      expect(beforeJson.data.verified).toBe(false)
+      expect(beforeJson.data.sitekey).toBe('0x4AAAAAAGbOsiCGhAzgRoKC')
+
+      // 2. Rejects localhost hostname in production, wrong action, cross-domain scope, and network failure (fail-closed)
+      for (const badToken of ['localhost-in-prod-token', 'network-fail-token', 'invalid-dummy']) {
+        const res = await app.fetch(
+          new Request('https://chengduxiaotiantian.cyou/api/public/turnstile/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ scope: 'web', 'cf-turnstile-response': badToken })
+          }),
+          turnstileEnv
+        )
+        expect(res.status).toBe(403)
+      }
+
+      const crossDomainAdmin = await app.fetch(
+        new Request('https://admin.chengduxiaotiantian.cyou/api/public/turnstile/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scope: 'admin', 'cf-turnstile-response': 'cross-domain-token' })
+        }),
+        turnstileEnv
+      )
+      expect(crossDomainAdmin.status).toBe(403)
+
+      // 3. Valid web_entry token succeeds once, issues HttpOnly Secure cookie, and replay is rejected
+      const okVerify = await app.fetch(
+        new Request('https://chengduxiaotiantian.cyou/api/public/turnstile/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scope: 'web', 'cf-turnstile-response': 'valid-web-entry' })
+        }),
+        turnstileEnv
+      )
+      expect(okVerify.status).toBe(200)
+      const setCookie = okVerify.headers.get('set-cookie') || ''
+      expect(setCookie).toContain('ll_human_pass=')
+      expect(setCookie).toContain('HttpOnly')
+      expect(setCookie).toContain('Secure')
+
+      const replayVerify = await app.fetch(
+        new Request('https://chengduxiaotiantian.cyou/api/public/turnstile/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scope: 'web', 'cf-turnstile-response': 'valid-web-entry' })
+        }),
+        turnstileEnv
+      )
+      expect(replayVerify.status).toBe(403)
+
+      // 4. Signed cookie authorizes subsequent status check for same scope & host, not wrong scope
+      const cookiePair = setCookie.split(';')[0]
+      const statusAfter = await app.fetch(
+        new Request('https://chengduxiaotiantian.cyou/api/public/turnstile/status?scope=web', {
+          headers: { Cookie: cookiePair }
+        }),
+        turnstileEnv
+      )
+      expect(((await statusAfter.json()) as any).data.verified).toBe(true)
+
+      const wrongScopeStatus = await app.fetch(
+        new Request('https://chengduxiaotiantian.cyou/api/public/turnstile/status?scope=admin', {
+          headers: { Cookie: cookiePair }
+        }),
+        turnstileEnv
+      )
+      expect(((await wrongScopeStatus.json()) as any).data.verified).toBe(false)
+
+      // 5. Gated public love card submit requires valid submit_letter token
+      const badSubmit = await app.fetch(
+        new Request('https://chengduxiaotiantian.cyou/api/public/love-cards', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.55' },
+          body: JSON.stringify({
+            recipientName: '月光',
+            content: '没有通过 Turnstile 的投递会被拦截。'
+          })
+        }),
+        turnstileEnv
+      )
+      expect(badSubmit.status).toBe(403)
+
+      const okSubmit = await app.fetch(
+        new Request('https://chengduxiaotiantian.cyou/api/public/love-cards', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.55' },
+          body: JSON.stringify({
+            recipientName: '月光',
+            content: '通过 Turnstile 校验的星空信笺能够安全点亮。',
+            'cf-turnstile-response': 'valid-submit-letter'
+          })
+        }),
+        turnstileEnv
+      )
+      expect(okSubmit.status).toBe(200)
+
+      // 6. Gated admin login requires valid admin_login token and rejects replay
+      const badLogin = await app.fetch(
+        new Request('https://admin.chengduxiaotiantian.cyou/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.56' },
+          body: JSON.stringify({
+            username: 'admin',
+            password: 'admin123',
+            'cf-turnstile-response': 'wrong-action-token'
+          })
+        }),
+        turnstileEnv
+      )
+      expect(badLogin.status).toBe(403)
+
+      const okLogin = await app.fetch(
+        new Request('https://admin.chengduxiaotiantian.cyou/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.56' },
+          body: JSON.stringify({
+            username: 'admin',
+            password: 'admin123',
+            'cf-turnstile-response': 'valid-admin-login'
+          })
+        }),
+        turnstileEnv
+      )
+      expect(okLogin.status).toBe(200)
+
+      const replayLogin = await app.fetch(
+        new Request('https://admin.chengduxiaotiantian.cyou/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.56' },
+          body: JSON.stringify({
+            username: 'admin',
+            password: 'admin123',
+            'cf-turnstile-response': 'valid-admin-login'
+          })
+        }),
+        turnstileEnv
+      )
+      expect(replayLogin.status).toBe(403)
+    } finally {
+      globalThis.fetch = origFetch
+    }
+  })
 })

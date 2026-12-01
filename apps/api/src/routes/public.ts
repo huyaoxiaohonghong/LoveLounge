@@ -28,6 +28,16 @@ import {
   parsePositiveId
 } from '../lib/db'
 import { fail, ok } from '../lib/response'
+import {
+  buildHumanPassSetCookie,
+  HUMAN_PASS_COOKIE_NAME,
+  isTurnstileEnforced,
+  readCookie,
+  signHumanPass,
+  verifyHumanPass,
+  verifyTurnstileToken,
+  type TurnstileScope
+} from '../lib/turnstile'
 import { runTextCompletion } from '../services/ai'
 
 const publicRoutes = new Hono<AppEnv>()
@@ -61,7 +71,13 @@ const publicCardSubmitSchema = z.object({
     .transform((v) => (ALLOWED_CARD_COLORS.has(v.toUpperCase()) ? v.toUpperCase() : '#E86A92')),
   isAnonymous: z.number().int().min(0).max(1).optional().default(0),
   guestName: z.string().trim().max(30, '署名最多 30 字').optional().default(''),
-  website: z.string().optional().default('') // Honeypot anti-bot field
+  website: z.string().optional().default(''), // Honeypot anti-bot field
+  'cf-turnstile-response': z.string().optional().default('')
+})
+
+const turnstileVerifySchema = z.object({
+  scope: z.enum(['web', 'admin']),
+  'cf-turnstile-response': z.string().min(1, '请先完成人机安全验证').max(2048)
 })
 
 const moodMatchSchema = z.object({
@@ -437,8 +453,19 @@ publicRoutes.post('/love-cards', async (c) => {
     return fail(c, '请求校验失败', 400)
   }
 
-  // KV IP rate-limit: max 3 submissions per 10 minutes
+  // Canonical Cloudflare Turnstile verification for public letter submissions
   const ip = getClientIp(c)
+  const turnstileCheck = await verifyTurnstileToken(
+    c.env,
+    d['cf-turnstile-response'],
+    'submit_letter',
+    ip
+  )
+  if (!turnstileCheck.ok) {
+    return fail(c, '人机安全验证未通过或已过期，请重新验证后再投递', 403, 403)
+  }
+
+  // KV IP rate-limit: max 3 submissions per 10 minutes
   const limitKey = CACHE_KEYS.publicCardSubmitLimit(ip)
   const rateState = (await kvGetJson<{ count: number }>(c.env.CACHE, limitKey)) ?? { count: 0 }
   if (rateState.count >= 3) {
@@ -625,6 +652,72 @@ publicRoutes.post('/cocktails/:id/view', async (c) => {
 
   await c.env.CACHE.put(dedupeKey, '1', { expirationTtl: 30 })
   return ok(c, { counted: true })
+})
+
+// GET /api/public/turnstile/status?scope=web|admin
+publicRoutes.get('/turnstile/status', async (c) => {
+  const scopeRaw = c.req.query('scope')
+  const scope: TurnstileScope = scopeRaw === 'admin' ? 'admin' : 'web'
+  const enabled = isTurnstileEnforced(c.env)
+  const sitekey = c.env.TURNSTILE_SITEKEY?.trim() || ''
+
+  c.header('Cache-Control', 'no-store')
+
+  if (!enabled) {
+    return ok(c, {
+      enabled: false,
+      verified: true,
+      sitekey,
+      expiresAt: null
+    })
+  }
+
+  const reqHost = (c.req.header('X-Forwarded-Host') || new URL(c.req.url).hostname)
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    .split(':')[0]
+  const cookieValue = readCookie(c.req.header('Cookie'), HUMAN_PASS_COOKIE_NAME)
+  const verifiedPayload = cookieValue
+    ? await verifyHumanPass(cookieValue, scope, c.env, reqHost)
+    : null
+
+  return ok(c, {
+    enabled: true,
+    verified: Boolean(verifiedPayload),
+    sitekey,
+    expiresAt: verifiedPayload ? new Date(verifiedPayload.exp * 1000).toISOString() : null
+  })
+})
+
+// POST /api/public/turnstile/verify (Site-entry human verification gate -> issues signed HttpOnly cookie)
+publicRoutes.post('/turnstile/verify', async (c) => {
+  const body = await c.req.json().catch(() => null)
+  const parsed = turnstileVerifySchema.safeParse(body)
+  if (!parsed.success) {
+    return fail(c, parsed.error.errors[0]?.message || '请先完成人机安全验证', 400)
+  }
+
+  const { scope } = parsed.data
+  const expectedAction = scope === 'admin' ? 'admin_entry' : 'web_entry'
+  const ip = getClientIp(c)
+
+  const check = await verifyTurnstileToken(
+    c.env,
+    parsed.data['cf-turnstile-response'],
+    expectedAction,
+    ip
+  )
+  if (!check.ok) {
+    return fail(c, '人机安全验证未通过，请重试', 403, 403)
+  }
+
+  const host = check.hostname || new URL(c.req.url).hostname
+  const { cookieValue, expiresAt } = await signHumanPass(scope, host, c.env)
+  c.header('Set-Cookie', buildHumanPassSetCookie(c, cookieValue))
+  c.header('Cache-Control', 'no-store')
+
+  return ok(c, { verified: true, expiresAt }, '人机安全验证已通过')
 })
 
 export default publicRoutes

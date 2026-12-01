@@ -23,6 +23,14 @@ export interface PageResult<T = unknown> {
 export interface LoginRequest {
   username: string
   password: string
+  'cf-turnstile-response'?: string
+}
+
+export interface TurnstileStatusResponse {
+  enabled: boolean
+  verified: boolean
+  sitekey: string
+  expiresAt?: string | null
 }
 
 export interface LoginResponse {
@@ -379,6 +387,7 @@ export interface PublicLoveCardSubmitRequest {
   isAnonymous?: number
   guestName?: string
   website?: string // honeypot anti-bot field
+  'cf-turnstile-response'?: string
 }
 
 export interface PublicLoveCardSubmitResponse {

@@ -37,6 +37,7 @@ app.use(
     allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization'],
     exposeHeaders: ['Content-Length', 'ETag'],
+    credentials: true,
     maxAge: 86400
   })
 )
