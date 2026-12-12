@@ -163,6 +163,9 @@ export interface CocktailCreation {
   description: string
   baseId: number
   baseName?: string
+  baseNameEn?: string
+  baseColor?: string
+  alcoholContent?: number
   ingredients: IngredientItem[]
   imageUrl: string
   imagePrompt: string
@@ -461,3 +464,5 @@ export interface PortalOverview {
   bases: CocktailBase[]
   ingredients: CocktailIngredient[]
 }
+
+export * from './galaxyEngine'

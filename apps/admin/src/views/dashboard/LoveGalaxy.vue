@@ -213,18 +213,85 @@
             </h2>
           </div>
           <span class="header-sep"></span>
-          <span class="topo-badge">实时三维拓扑 · {{ totalItems }} 运行节点</span>
+          <span class="topo-badge">{{ currentModeMeta.badge }} · {{ totalItems }} 运行节点</span>
         </div>
 
-        <div class="type-switcher">
-          <button class="switch-btn" :class="{ active: activeType === 'all' }" @click="activeType = 'all'">
-            全部星辰 ({{ loveCards.length + cocktails.length }})
+        <div class="header-right-controls">
+          <div class="mode-switcher" role="tablist" aria-label="拓扑算法">
+            <button
+              v-for="mode in LAYOUT_MODES"
+              :key="mode.key"
+              type="button"
+              role="tab"
+              :aria-selected="activeMode === mode.key"
+              class="switch-btn"
+              :class="{ active: activeMode === mode.key }"
+              @click="switchMode(mode.key)"
+            >
+              {{ mode.label }}
+            </button>
+          </div>
+
+          <div class="type-switcher">
+            <button class="switch-btn" :class="{ active: activeType === 'all' }" @click="activeType = 'all'">
+              全部 ({{ loveCards.length + cocktails.length }})
+            </button>
+            <button class="switch-btn" :class="{ active: activeType === 'card' }" @click="activeType = 'card'">
+              卡片 ({{ loveCards.length }})
+            </button>
+            <button class="switch-btn" :class="{ active: activeType === 'cocktail' }" @click="activeType = 'cocktail'">
+              特调 ({{ cocktails.length }})
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Secondary Observatory Filter & Tour Bar -->
+      <div class="galaxy-subbar">
+        <div class="subbar-left">
+          <label class="admin-search-box">
+            <SearchOutlined class="search-ico" />
+            <input
+              v-model="searchQuery"
+              type="text"
+              placeholder="搜节点标题、基酒、卡片风格…"
+              aria-label="搜索星河节点"
+            />
+          </label>
+          <div class="bond-filters">
+            <button
+              v-for="edge in EDGE_FILTERS"
+              :key="edge.key"
+              type="button"
+              class="bond-btn"
+              :class="[`bond-${edge.key}`, { active: enabledEdges.has(edge.key) }]"
+              @click="toggleEdgeType(edge.key)"
+            >
+              <span class="bond-dot" />
+              {{ edge.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="subbar-right">
+          <button
+            type="button"
+            class="action-pill"
+            :disabled="galaxyNodes.length === 0"
+            @click="warpSerendipity"
+          >
+            ✦ 随机漫游
           </button>
-          <button class="switch-btn" :class="{ active: activeType === 'card' }" @click="activeType = 'card'">
-            恋爱卡片 ({{ loveCards.length }})
-          </button>
-          <button class="switch-btn" :class="{ active: activeType === 'cocktail' }" @click="activeType = 'cocktail'">
-            特调鸡尾酒 ({{ cocktails.length }})
+          <button
+            type="button"
+            class="action-pill"
+            :class="{ active: autoTour }"
+            :disabled="galaxyNodes.length === 0"
+            @click="toggleAutoTour"
+          >
+            <PauseCircleOutlined v-if="autoTour" />
+            <PlayCircleOutlined v-else />
+            {{ autoTour ? '暂停巡礼' : '星河巡礼' }}
           </button>
         </div>
       </div>
@@ -233,14 +300,30 @@
       <div ref="containerRef" class="galaxy-container">
         <!-- Stitch Top-Left Coordinates HUD -->
         <div v-if="!webglError && !loading" class="canvas-hud">
-          <div>TOPOLOGY: <span>ORBITAL 3D</span></div>
-          <div>FOCUS COORD: <em>RA 18h 36m / DEC +38°47′</em></div>
+          <div>TOPOLOGY: <span>{{ currentModeMeta.badge }}</span></div>
+          <div>FOCUS COORD: <em>RA {{ coords.ra }} / DEC {{ coords.dec }}</em></div>
           <div>ENGAGEMENT: <strong class="emerald">{{ totalLikes.toLocaleString() }} RESONANCE</strong></div>
+        </div>
+
+        <!-- Screen-Space Projected Star Labels -->
+        <div v-if="!webglError && !loading" class="projected-labels-layer">
+          <button
+            v-for="lbl in projectedLabels"
+            :key="lbl.key"
+            type="button"
+            class="projected-star-label"
+            :class="[`kind-${lbl.kind}`, { selected: dockedNode?.key === lbl.key }]"
+            :style="{ transform: `translate3d(${lbl.x}px, ${lbl.y}px, 0) translate(-50%, -140%)` }"
+            @click.stop="focusStar(lbl.key)"
+          >
+            <span class="label-dot" />
+            <span class="label-text">{{ lbl.title }}</span>
+          </button>
         </div>
 
         <div v-if="!webglError && !loading" class="canvas-hint-hud">
           <span class="hint-dot"></span>
-          <span>拖拽旋转视角 · 滚轮缩放景深 · 点击节点预览</span>
+          <span>拖拽旋转视角 · 滚轮缩放景深 · 点击星辰锁定关联脉络</span>
         </div>
 
         <!-- Loading State -->
@@ -255,18 +338,59 @@
           <p>可通过左侧菜单直接管理全部恋爱卡片与特调酒单。</p>
         </div>
 
-        <!-- Hover Tooltip -->
+        <!-- Lightweight Hover Chip -->
         <transition name="fade">
-          <div v-if="hoveredItem" class="item-tooltip" :style="tooltipStyle">
-            <div class="tooltip-type">
-              {{ hoveredItem.type === 'card' ? 'LOVE LETTER · 恋爱卡片' : 'SIGNATURE POUR · 特调' }}
-            </div>
-            <h4 class="tooltip-title">{{ hoveredItem.title }}</h4>
-            <div class="tooltip-meta">
-              <span><EyeOutlined /> {{ hoveredItem.views }}</span>
-              <span><HeartOutlined /> {{ hoveredItem.likes }}</span>
-            </div>
+          <div v-if="hoveredNode && hoveredNode.key !== dockedNode?.key" class="hover-chip">
+            <span class="chip-dot" :class="`dot-${hoveredNode.kind}`" />
+            <span class="chip-kind">{{ hoveredNode.kind === 'card' ? 'LOVE CARD' : 'POUR' }}</span>
+            <span class="chip-title">{{ hoveredNode.title }}</span>
           </div>
+        </transition>
+
+        <!-- Docked Observatory Inspector -->
+        <transition name="dock">
+          <aside v-if="dockedNode" class="inspector-dock">
+            <button type="button" class="dock-close" aria-label="收起" @click="clearSelection">×</button>
+
+            <div v-if="dockedCocktail?.imageUrl" class="dock-poster-wrap">
+              <img
+                :src="resolveAssetUrl(dockedCocktail.imageUrl)"
+                :alt="dockedCocktail.name"
+                class="dock-poster"
+              />
+            </div>
+
+            <div class="dock-kicker">
+              <span class="dock-tag" :class="`tag-${dockedNode.kind}`">
+                {{ dockedNode.kind === 'card' ? '恋爱卡片' : '签名特调' }}
+              </span>
+              <span v-if="dockedCocktail?.baseName" class="dock-spirit">{{ dockedCocktail.baseName }}</span>
+              <span v-else-if="dockedCard?.cardStyle" class="dock-spirit">{{ dockedCard.cardStyle }}</span>
+            </div>
+
+            <h3 class="dock-title">{{ dockedNode.title }}</h3>
+            <p class="dock-excerpt">{{ dockedNode.subtitle || '深夜星河中的静态余韵。' }}</p>
+
+            <div class="dock-metrics">
+              <span><EyeOutlined /> {{ dockedNode.views }}</span>
+              <span><HeartOutlined /> {{ dockedNode.likes }}</span>
+            </div>
+
+            <div class="dock-actions">
+              <button
+                v-if="pairedTarget"
+                type="button"
+                class="paired-warp-btn"
+                @click="focusStar(pairedTarget.key)"
+              >
+                <SwapOutlined />
+                {{ pairedTarget.label }}
+              </button>
+              <button type="button" class="open-detail-btn" @click="openDockedModal">
+                查看完整档案与点赞
+              </button>
+            </div>
+          </aside>
         </transition>
 
         <!-- Controls Panel -->
@@ -333,14 +457,27 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import * as THREE from 'three'
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { EyeOutlined, HeartOutlined } from '@ant-design/icons-vue'
+import {
+  EyeOutlined,
+  HeartOutlined,
+  PauseCircleOutlined,
+  PlayCircleOutlined,
+  SearchOutlined,
+  SwapOutlined
+} from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
+import type {
+  CelestialCoords,
+  GalaxyEdgeType,
+  GalaxyLayoutMode,
+  GalaxyNodeInput,
+  ProjectedLabelBox
+} from '@lovelounge/shared'
 import { getLoveCardGalaxyData, likeLoveCard, type LoveCard } from '@/api/loveCard'
 import { getCocktailGalaxyData, likeCocktailCreation, type CocktailCreation } from '@/api/cocktail'
 import { getDashboardOverview } from '@/api/system'
 import { resolveAssetUrl } from '@/utils/request'
+import { GalaxySceneController } from '@/utils/galaxyScene'
 import type { AdminDashboardOverview } from '@/types'
 
 interface GalaxyItem {
@@ -356,80 +493,138 @@ interface GalaxyItem {
   senderName?: string
 }
 
+const LAYOUT_MODES: Array<{ key: GalaxyLayoutMode; label: string; badge: string }> = [
+  { key: 'spiral', label: '旋臂星系', badge: 'LOG SPIRAL' },
+  { key: 'constellation', label: '语义星座', badge: '3D GRAPH' },
+  { key: 'orbital', label: '烈酒行星仪', badge: 'ORRERY' },
+  { key: 'helix', label: '时光双螺旋', badge: 'DNA HELIX' }
+]
+
+const EDGE_FILTERS: Array<{ key: GalaxyEdgeType; label: string }> = [
+  { key: 'pairing', label: '配对' },
+  { key: 'spirit', label: '基酒' },
+  { key: 'style', label: '风格' }
+]
+
 const router = useRouter()
 
 const overview = ref<AdminDashboardOverview | null>(null)
 const loveCards = ref<LoveCard[]>([])
 const cocktails = ref<CocktailCreation[]>([])
 const activeType = ref<'all' | 'card' | 'cocktail'>('all')
+const activeMode = ref<GalaxyLayoutMode>('spiral')
+const searchQuery = ref('')
+const enabledEdges = ref<Set<GalaxyEdgeType>>(new Set(['pairing', 'spirit', 'style']))
 const loading = ref(true)
 const webglError = ref(false)
 const autoRotate = ref(true)
-const hoveredItem = ref<GalaxyItem | null>(null)
+const autoTour = ref(false)
+const hoveredNode = ref<GalaxyNodeInput | null>(null)
+const dockedNode = ref<GalaxyNodeInput | null>(null)
 const selectedItem = ref<GalaxyItem | null>(null)
 const detailVisible = ref(false)
-const tooltipStyle = ref<Record<string, string>>({})
+const coords = ref<CelestialCoords>({ ra: '18h 36m', dec: '+38°47′' })
+const projectedLabels = ref<ProjectedLabelBox[]>([])
 
 const containerRef = ref<HTMLElement>()
-let scene: THREE.Scene | null = null
-let camera: THREE.PerspectiveCamera | null = null
-let renderer: THREE.WebGLRenderer | null = null
-let controls: OrbitControls | null = null
-let raycaster: THREE.Raycaster | null = null
-let mouse: THREE.Vector2 | null = null
-let animationId = 0
-let planetMeshes: THREE.Mesh[] = []
-let starField: THREE.Points | null = null
-let pointerDownPos = { x: 0, y: 0 }
+let controller: GalaxySceneController | null = null
+let tourTimer: number | null = null
+let tourIndex = 0
 
-const galaxyItems = computed<GalaxyItem[]>(() => {
-  const items: GalaxyItem[] = []
+const cardById = computed(() => new Map(loveCards.value.map((c) => [c.id, c])))
+const cocktailById = computed(() => new Map(cocktails.value.map((c) => [c.id, c])))
+
+// Map LoveCard id -> first paired cocktail id via cocktail.loveCardId
+const cardToCocktailId = computed(() => {
+  const m = new Map<number, number>()
+  for (const drink of cocktails.value) {
+    if (drink.loveCardId && !m.has(drink.loveCardId)) {
+      m.set(drink.loveCardId, drink.id)
+    }
+  }
+  return m
+})
+
+const galaxyNodes = computed<GalaxyNodeInput[]>(() => {
+  const nodes: GalaxyNodeInput[] = []
 
   if (activeType.value === 'all' || activeType.value === 'card') {
     loveCards.value.forEach((card) => {
-      items.push({
+      const pairedDrinkId = cardToCocktailId.value.get(card.id)
+      nodes.push({
+        key: `card-${card.id}`,
+        kind: 'card',
         id: card.id,
-        type: 'card',
         title: card.recipientName ? `致 ${card.recipientName}` : '致远方的你',
-        content: card.content,
-        color: card.backgroundColor || '#E86A92',
-        views: card.viewCount,
-        likes: card.likeCount,
-        recipientName: card.recipientName,
-        senderName: card.isAnonymous === 1 ? '匿名旅人' : card.senderNickname || '浪漫旅人'
+        subtitle: card.content || '',
+        likes: card.likeCount || 0,
+        views: card.viewCount || 0,
+        createTime: card.createTime,
+        pairedKey:
+          activeType.value === 'all' && pairedDrinkId ? `cocktail-${pairedDrinkId}` : undefined,
+        styleTag: card.cardStyle || 'romantic',
+        colorHex: card.backgroundColor || '#c95d74'
       })
     })
   }
 
   if (activeType.value === 'all' || activeType.value === 'cocktail') {
     cocktails.value.forEach((cocktail) => {
-      items.push({
+      nodes.push({
+        key: `cocktail-${cocktail.id}`,
+        kind: 'cocktail',
         id: cocktail.id,
-        type: 'cocktail',
         title: cocktail.name,
-        content: cocktail.description || '一杯在深夜星河下缓缓绽放的微醺特调。',
-        color: '#E6B87D',
-        views: cocktail.viewCount,
-        likes: cocktail.likeCount,
-        imageUrl: cocktail.imageUrl
+        subtitle: cocktail.description || '一杯在深夜星河下缓缓绽放的微醺特调。',
+        likes: cocktail.likeCount || 0,
+        views: cocktail.viewCount || 0,
+        createTime: cocktail.createTime,
+        pairedKey:
+          activeType.value === 'all' && cocktail.loveCardId
+            ? `card-${cocktail.loveCardId}`
+            : undefined,
+        groupKey: cocktail.baseNameEn || cocktail.baseName || 'signature',
+        colorHex: cocktail.baseColor || '#d8b27c',
+        alcoholContent: cocktail.alcoholContent
       })
     })
   }
 
-  return items
+  return nodes
 })
 
-// Stable structural signature so liking a planet doesn't rebuild/teleport the entire galaxy
-const planetSignature = computed(() =>
-  galaxyItems.value.map((i) => `${i.type}-${i.id}`).join('|')
+// Stable structural signature so liking a star doesn't rebuild the scene
+const planetSignature = computed(() => galaxyNodes.value.map((n) => n.key).join('|'))
+
+const currentModeMeta = computed(
+  () => LAYOUT_MODES.find((m) => m.key === activeMode.value) ?? LAYOUT_MODES[0]
 )
 
-const totalItems = computed(() => galaxyItems.value.length)
+const totalItems = computed(() => galaxyNodes.value.length)
 const totalLikes = computed(
   () =>
     loveCards.value.reduce((sum, c) => sum + c.likeCount, 0) +
     cocktails.value.reduce((sum, c) => sum + c.likeCount, 0)
 )
+
+const dockedCard = computed<LoveCard | null>(() => {
+  if (!dockedNode.value || dockedNode.value.kind !== 'card') return null
+  return cardById.value.get(dockedNode.value.id) ?? null
+})
+
+const dockedCocktail = computed<CocktailCreation | null>(() => {
+  if (!dockedNode.value || dockedNode.value.kind !== 'cocktail') return null
+  return cocktailById.value.get(dockedNode.value.id) ?? null
+})
+
+const pairedTarget = computed<{ key: string; label: string } | null>(() => {
+  const pKey = dockedNode.value?.pairedKey
+  if (!pKey) return null
+  if (pKey.startsWith('cocktail-')) {
+    return { key: pKey, label: '跃迁至同频特调' }
+  }
+  return { key: pKey, label: '跃迁至关联爱情卡' }
+})
 
 const trendBars = computed(() => {
   const list = overview.value?.trend || []
@@ -505,280 +700,157 @@ const fetchData = async () => {
   }
 }
 
-const disposePlanets = () => {
-  if (!scene) return
-  planetMeshes.forEach((mesh) => {
-    scene!.remove(mesh)
-    mesh.geometry.dispose()
-    if (Array.isArray(mesh.material)) {
-      mesh.material.forEach((m) => m.dispose())
-    } else {
-      mesh.material.dispose()
-    }
-  })
-  planetMeshes = []
+const switchMode = (mode: GalaxyLayoutMode) => {
+  activeMode.value = mode
+  controller?.setMode(mode)
 }
 
-const createPlanets = () => {
-  if (!scene) return
-  disposePlanets()
-
-  const list = galaxyItems.value
-  if (!list.length) return
-
-  const maxLikes = Math.max(...list.map((i) => i.likes || 1), 1)
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5))
-
-  list.forEach((item, index) => {
-    const sizeRatio = (item.likes || 1) / maxLikes
-    const size = 5.5 + sizeRatio * 8.5
-
-    const geometry =
-      item.type === 'card'
-        ? new THREE.SphereGeometry(size, 32, 32)
-        : new THREE.IcosahedronGeometry(size * 1.05, 1)
-
-    const color = new THREE.Color(item.color)
-    const material = new THREE.MeshStandardMaterial({
-      color,
-      emissive: color,
-      emissiveIntensity: 0.34 + sizeRatio * 0.3,
-      metalness: item.type === 'cocktail' ? 0.48 : 0.2,
-      roughness: item.type === 'cocktail' ? 0.34 : 0.54
-    })
-
-    const mesh = new THREE.Mesh(geometry, material)
-
-    // Deterministic golden-spiral spherical coordinates (no random jumping)
-    const yNorm = list.length === 1 ? 0 : 1 - (index / (list.length - 1)) * 2
-    const ringRadius = Math.sqrt(Math.max(0, 1 - yNorm * yNorm))
-    const theta = goldenAngle * index
-    const orbitRadius = 92 + (index % 4) * 26
-
-    mesh.position.set(
-      Math.cos(theta) * ringRadius * orbitRadius,
-      yNorm * orbitRadius * 0.62,
-      Math.sin(theta) * ringRadius * orbitRadius
-    )
-
-    mesh.userData = {
-      item,
-      baseY: mesh.position.y,
-      phase: index * 0.85,
-      originalScale: mesh.scale.clone()
-    }
-
-    scene!.add(mesh)
-    planetMeshes.push(mesh)
+const toggleEdgeType = (type: GalaxyEdgeType) => {
+  const next = new Set(enabledEdges.value)
+  if (next.has(type)) {
+    next.delete(type)
+  } else {
+    next.add(type)
+  }
+  enabledEdges.value = next
+  controller?.setFilter({
+    query: searchQuery.value,
+    visibleEdgeTypes: next
   })
+}
+
+const stopTour = () => {
+  if (tourTimer !== null) {
+    window.clearInterval(tourTimer)
+    tourTimer = null
+  }
+  autoTour.value = false
+}
+
+const stepTour = () => {
+  const list = galaxyNodes.value
+  if (list.length === 0) return
+  const target = list[tourIndex % list.length]
+  tourIndex = (tourIndex + 1) % list.length
+  controller?.focusNode(target.key)
+}
+
+const toggleAutoTour = () => {
+  if (autoTour.value) {
+    stopTour()
+    return
+  }
+  if (galaxyNodes.value.length === 0) return
+  autoTour.value = true
+  stepTour()
+  tourTimer = window.setInterval(stepTour, 5200)
+}
+
+const warpSerendipity = () => {
+  stopTour()
+  const list = galaxyNodes.value
+  if (list.length === 0) return
+  const candidates = list.filter((n) => n.key !== dockedNode.value?.key)
+  const pool = candidates.length > 0 ? candidates : list
+  const pick = pool[Math.floor(Math.random() * pool.length)]
+  controller?.focusNode(pick.key)
+}
+
+const focusStar = (key: string) => {
+  stopTour()
+  controller?.focusNode(key)
+}
+
+const clearSelection = () => {
+  stopTour()
+  controller?.focusNode(null)
+}
+
+const openDockedModal = () => {
+  if (!dockedNode.value) return
+  if (dockedNode.value.kind === 'card' && dockedCard.value) {
+    const c = dockedCard.value
+    selectedItem.value = {
+      id: c.id,
+      type: 'card',
+      title: c.recipientName ? `致 ${c.recipientName}` : '致远方的你',
+      content: c.content,
+      color: c.backgroundColor || '#c95d74',
+      views: c.viewCount,
+      likes: c.likeCount,
+      recipientName: c.recipientName,
+      senderName: c.isAnonymous === 1 ? '匿名旅人' : c.senderNickname || '浪漫旅人'
+    }
+    detailVisible.value = true
+  } else if (dockedNode.value.kind === 'cocktail' && dockedCocktail.value) {
+    const d = dockedCocktail.value
+    selectedItem.value = {
+      id: d.id,
+      type: 'cocktail',
+      title: d.name,
+      content: d.description || '一杯在深夜星河下缓缓绽放的微醺特调。',
+      color: d.baseColor || '#d8b27c',
+      views: d.viewCount,
+      likes: d.likeCount,
+      imageUrl: d.imageUrl
+    }
+    detailVisible.value = true
+  }
 }
 
 const initScene = () => {
   if (!containerRef.value) return
   try {
-    const width = containerRef.value.clientWidth || 800
-    const height = containerRef.value.clientHeight || 560
-
-    scene = new THREE.Scene()
-    scene.fog = new THREE.FogExp2(0x0c0b0a, 0.0013)
-
-    camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 2000)
-    camera.position.set(0, 88, 276)
-
-    renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: 'high-performance'
+    controller = new GalaxySceneController(containerRef.value, {
+      enableZoom: true,
+      initialMode: activeMode.value,
+      onHoverChange: (node) => {
+        hoveredNode.value = node
+      },
+      onSelectChange: (node) => {
+        dockedNode.value = node
+      },
+      onCoordsChange: (nextCoords) => {
+        coords.value = nextCoords
+      },
+      onLabelsUpdate: (labels) => {
+        projectedLabels.value = labels
+      },
+      onManualInteract: () => {
+        if (autoTour.value) stopTour()
+      }
     })
-    renderer.setSize(width, height)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.setClearColor(0x0c0b0a, 1)
-    containerRef.value.appendChild(renderer.domElement)
-
-    controls = new OrbitControls(camera, renderer.domElement)
-    controls.enableDamping = true
-    controls.dampingFactor = 0.05
-    controls.minDistance = 80
-    controls.maxDistance = 460
-    controls.autoRotate = autoRotate.value
-    controls.autoRotateSpeed = 0.45
-
-    raycaster = new THREE.Raycaster()
-    mouse = new THREE.Vector2()
-
-    scene.add(new THREE.AmbientLight(0xd8b27c, 0.6))
-    const goldLight = new THREE.PointLight(0xd8b27c, 1.65, 620)
-    goldLight.position.set(0, 18, 0)
-    scene.add(goldLight)
-    const bordeauxLight = new THREE.PointLight(0xc95d74, 1.25, 580)
-    bordeauxLight.position.set(160, 90, 130)
-    scene.add(bordeauxLight)
-
-    // Starfield
-    const starCount = 3200
-    const starsGeo = new THREE.BufferGeometry()
-    const positions = new Float32Array(starCount * 3)
-    const colors = new Float32Array(starCount * 3)
-    for (let i = 0; i < starCount; i++) {
-      const i3 = i * 3
-      const radius = 560 + Math.random() * 480
-      const theta = Math.random() * Math.PI * 2
-      const phi = Math.acos(2 * Math.random() - 1)
-      positions[i3] = radius * Math.sin(phi) * Math.cos(theta)
-      positions[i3 + 1] = radius * Math.sin(phi) * Math.sin(theta)
-      positions[i3 + 2] = radius * Math.cos(phi)
-
-      const b = 0.52 + Math.random() * 0.48
-      colors[i3] = b
-      colors[i3 + 1] = b * 0.92
-      colors[i3 + 2] = b * 0.85
-    }
-    starsGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-    starsGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-    starField = new THREE.Points(
-      starsGeo,
-      new THREE.PointsMaterial({
-        size: 1.45,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.78,
-        sizeAttenuation: true
-      })
-    )
-    scene.add(starField)
-
-    // Central glow
-    scene.add(
-      new THREE.Mesh(
-        new THREE.SphereGeometry(14, 32, 32),
-        new THREE.MeshBasicMaterial({ color: 0xe86a92, transparent: true, opacity: 0.28 })
-      )
-    )
-    scene.add(
-      new THREE.Mesh(
-        new THREE.SphereGeometry(30, 32, 32),
-        new THREE.MeshBasicMaterial({
-          color: 0xe6b87d,
-          transparent: true,
-          opacity: 0.08,
-          side: THREE.BackSide
-        })
-      )
-    )
-
-    renderer.domElement.addEventListener('pointerdown', onPointerDown)
-    renderer.domElement.addEventListener('mousemove', onMouseMove)
-    renderer.domElement.addEventListener('click', onClick)
-    window.addEventListener('resize', onResize)
-    document.addEventListener('visibilitychange', onVisibilityChange)
-
-    createPlanets()
-    animate()
+    controller.setData(galaxyNodes.value)
   } catch (err) {
     console.warn('Admin WebGL init failed:', err)
     webglError.value = true
   }
 }
 
-const animate = () => {
-  if (document.hidden || !scene || !camera || !renderer || !controls) {
-    animationId = 0
-    return
-  }
-  animationId = requestAnimationFrame(animate)
-  controls.update()
-  const t = Date.now() * 0.001
-
-  if (starField) {
-    starField.rotation.y += 0.00014
-  }
-
-  planetMeshes.forEach((mesh) => {
-    mesh.rotation.y += 0.0032
-    mesh.position.y = mesh.userData.baseY + Math.sin(t + mesh.userData.phase) * 2.6
-  })
-
-  renderer.render(scene, camera)
-}
-
-const onVisibilityChange = () => {
-  if (!document.hidden && !animationId && renderer && !webglError.value) {
-    animate()
-  } else if (document.hidden && animationId) {
-    cancelAnimationFrame(animationId)
-    animationId = 0
-  }
-}
-
-const onPointerDown = (event: PointerEvent) => {
-  pointerDownPos = { x: event.clientX, y: event.clientY }
-}
-
-const pickPlanet = (clientX: number, clientY: number) => {
-  if (!containerRef.value || !raycaster || !mouse || !camera) return null
-  const rect = containerRef.value.getBoundingClientRect()
-  if (rect.width <= 0 || rect.height <= 0) return null
-  mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1
-  mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1
-  raycaster.setFromCamera(mouse, camera)
-  const hits = raycaster.intersectObjects(planetMeshes)
-  if (!hits.length) return null
-  return { mesh: hits[0].object as THREE.Mesh, rect }
-}
-
-const onMouseMove = (event: MouseEvent) => {
-  if (!renderer) return
-  const picked = pickPlanet(event.clientX, event.clientY)
-  planetMeshes.forEach((mesh) => mesh.scale.copy(mesh.userData.originalScale))
-
-  if (picked) {
-    picked.mesh.scale.multiplyScalar(1.26)
-    hoveredItem.value = picked.mesh.userData.item
-    const left = Math.min(Math.max(event.clientX - picked.rect.left + 14, 12), picked.rect.width - 280)
-    const top = Math.min(Math.max(event.clientY - picked.rect.top + 14, 12), picked.rect.height - 120)
-    tooltipStyle.value = { left: `${left}px`, top: `${top}px` }
-    renderer.domElement.style.cursor = 'pointer'
-  } else {
-    hoveredItem.value = null
-    renderer.domElement.style.cursor = 'grab'
-  }
-}
-
-const onClick = (event: MouseEvent) => {
-  if (Math.abs(event.clientX - pointerDownPos.x) > 8 || Math.abs(event.clientY - pointerDownPos.y) > 8) {
-    return
-  }
-  const picked = pickPlanet(event.clientX, event.clientY)
-  const target = (picked?.mesh.userData.item as GalaxyItem | undefined) || hoveredItem.value
-  if (target) {
-    selectedItem.value = { ...target }
-    detailVisible.value = true
-  }
-}
-
-const onResize = () => {
-  if (!containerRef.value || !camera || !renderer) return
-  const width = containerRef.value.clientWidth
-  const height = containerRef.value.clientHeight
-  camera.aspect = width / height
-  camera.updateProjectionMatrix()
-  renderer.setSize(width, height)
-}
-
 const toggleAutoRotate = () => {
   autoRotate.value = !autoRotate.value
-  if (controls) controls.autoRotate = autoRotate.value
+  controller?.setAutoRotate(autoRotate.value)
 }
 
 const resetCamera = () => {
-  if (!camera || !controls) return
-  camera.position.set(0, 88, 276)
-  controls.target.set(0, 0, 0)
-  controls.update()
+  stopTour()
+  searchQuery.value = ''
+  controller?.setFilter({
+    query: '',
+    visibleEdgeTypes: enabledEdges.value
+  })
+  controller?.resetCamera()
 }
 
+watch(searchQuery, (q) => {
+  controller?.setFilter({
+    query: q,
+    visibleEdgeTypes: enabledEdges.value
+  })
+})
+
 watch(planetSignature, () => {
-  if (scene) createPlanets()
+  controller?.setData(galaxyNodes.value)
 })
 
 onMounted(async () => {
@@ -787,15 +859,9 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
-  if (animationId) cancelAnimationFrame(animationId)
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-  renderer?.domElement.removeEventListener('pointerdown', onPointerDown)
-  renderer?.domElement.removeEventListener('mousemove', onMouseMove)
-  renderer?.domElement.removeEventListener('click', onClick)
-  window.removeEventListener('resize', onResize)
-  disposePlanets()
-  renderer?.dispose()
-  controls?.dispose()
+  stopTour()
+  controller?.dispose()
+  controller = null
 })
 </script>
 
@@ -1309,6 +1375,14 @@ onUnmounted(() => {
     color: $primary-color;
   }
 
+  .header-right-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .mode-switcher,
   .type-switcher {
     display: inline-flex;
     align-items: center;
@@ -1318,7 +1392,7 @@ onUnmounted(() => {
     border: 1px solid $border-color;
 
     .switch-btn {
-      padding: 5px 12px;
+      padding: 5px 11px;
       border: none;
       border-radius: 6px;
       background: transparent;
@@ -1341,11 +1415,188 @@ onUnmounted(() => {
   }
 }
 
+.galaxy-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 22px;
+  background: rgba(16, 14, 12, 0.9);
+  border-bottom: 1px solid $border-color;
+
+  .subbar-left,
+  .subbar-right {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .admin-search-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: $bg-pure-black;
+    border: 1px solid $border-color;
+
+    .search-ico {
+      color: $text-muted;
+      font-size: 12px;
+    }
+
+    input {
+      width: 170px;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: $text-primary;
+      font-size: 12px;
+
+      &::placeholder {
+        color: $text-muted;
+      }
+    }
+  }
+
+  .bond-filters {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .bond-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid $border-color;
+    background: $bg-pure-black;
+    color: $text-muted;
+    font-size: 11.5px;
+    cursor: pointer;
+
+    .bond-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    &.bond-pairing.active {
+      color: $primary-color;
+      border-color: rgba($primary-color, 0.45);
+      background: rgba($primary-color, 0.12);
+    }
+
+    &.bond-spirit.active {
+      color: #6aa6c8;
+      border-color: rgba(106, 166, 200, 0.45);
+      background: rgba(106, 166, 200, 0.12);
+    }
+
+    &.bond-style.active {
+      color: $secondary-color;
+      border-color: rgba($secondary-color, 0.45);
+      background: rgba($secondary-color, 0.12);
+    }
+  }
+
+  .action-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid rgba($primary-color, 0.36);
+    background: rgba($primary-color, 0.1);
+    color: $primary-color;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: rgba($primary-color, 0.2);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    &.active {
+      background: rgba($secondary-color, 0.18);
+      border-color: rgba($secondary-color, 0.52);
+      color: $text-primary;
+    }
+  }
+}
+
 .galaxy-container {
   position: relative;
-  height: 500px;
+  height: 540px;
   background: radial-gradient(ellipse at center, #171411 0%, #0c0b0a 100%);
   overflow: hidden;
+}
+
+.projected-labels-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  overflow: hidden;
+}
+
+.projected-star-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 152px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid $border-color;
+  background: rgba(12, 11, 10, 0.76);
+  backdrop-filter: blur(8px);
+  color: $text-primary;
+  font-size: 11px;
+  cursor: pointer;
+
+  .label-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  &.kind-card .label-dot {
+    background: $secondary-color;
+  }
+
+  &.kind-cocktail .label-dot {
+    background: $primary-color;
+  }
+
+  .label-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &:hover,
+  &.selected {
+    border-color: $primary-color;
+    background: rgba(28, 25, 22, 0.94);
+    z-index: 15;
+  }
 }
 
 .canvas-hud {
@@ -1436,40 +1687,154 @@ onUnmounted(() => {
   }
 }
 
-.item-tooltip {
+.hover-chip {
   position: absolute;
-  max-width: 264px;
-  padding: 13px 15px;
-  background: rgba(20, 18, 16, 0.96);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba($primary-color, 0.36);
-  border-radius: 8px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
-  z-index: 50;
+  top: 72px;
+  left: 18px;
+  z-index: 16;
   pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: rgba(20, 18, 16, 0.94);
+  border: 1px solid rgba($primary-color, 0.36);
+  font-size: 12px;
+  color: $text-primary;
 
-  .tooltip-type {
-    font-family: $font-mono;
-    font-size: 9.5px;
-    letter-spacing: 0.14em;
-    color: $primary-color;
-    margin-bottom: 5px;
+  .chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+
+    &.dot-card {
+      background: $secondary-color;
+    }
+
+    &.dot-cocktail {
+      background: $primary-color;
+    }
   }
 
-  .tooltip-title {
-    margin: 0 0 8px;
+  .chip-kind {
+    font-family: $font-mono;
+    font-size: 10px;
+    color: $text-muted;
+  }
+}
+
+.inspector-dock {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 24;
+  width: 282px;
+  max-height: calc(100% - 76px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(20, 18, 16, 0.95);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba($primary-color, 0.36);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
+
+  .dock-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid $border-color;
+    background: $bg-pure-black;
+    color: $text-secondary;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+      color: $text-primary;
+      border-color: $primary-color;
+    }
+  }
+
+  .dock-poster-wrap {
+    width: 108px;
+    aspect-ratio: 3 / 4;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid rgba($primary-color, 0.28);
+    margin-bottom: 12px;
+    background: $bg-pure-black;
+
+    .dock-poster {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  }
+
+  .dock-kicker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    padding-right: 26px;
+  }
+
+  .dock-tag {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+
+    &.tag-card {
+      background: rgba($secondary-color, 0.16);
+      color: $secondary-color;
+    }
+
+    &.tag-cocktail {
+      background: rgba($primary-color, 0.16);
+      color: $primary-color;
+    }
+  }
+
+  .dock-spirit {
+    font-family: $font-mono;
+    font-size: 10.5px;
+    color: $text-muted;
+  }
+
+  .dock-title {
+    margin: 0 0 6px;
     font-family: $font-serif;
-    font-size: 14.5px;
+    font-size: 18px;
     font-weight: 600;
     color: $text-primary;
   }
 
-  .tooltip-meta {
+  .dock-excerpt {
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: $text-secondary;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .dock-metrics {
     display: flex;
     gap: 14px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid $border-color;
     font-family: $font-mono;
     font-size: 11.5px;
-    color: $text-secondary;
+    color: $text-muted;
 
     span {
       display: inline-flex;
@@ -1477,14 +1842,49 @@ onUnmounted(() => {
       gap: 4px;
     }
   }
+
+  .dock-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .paired-warp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 7px;
+    border: 1px solid rgba($primary-color, 0.35);
+    background: rgba($primary-color, 0.08);
+    color: $primary-color;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba($primary-color, 0.18);
+    }
+  }
+
+  .open-detail-btn {
+    padding: 8px 14px;
+    border-radius: 7px;
+    border: none;
+    background: linear-gradient(135deg, $primary-color, #b88c52);
+    color: $bg-pure-black;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
 }
 
 .controls-panel {
   position: absolute;
   right: 16px;
-  top: 16px;
+  bottom: 16px;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 8px;
   z-index: 20;
 }
@@ -1549,10 +1949,13 @@ onUnmounted(() => {
 
   .cocktail-image {
     width: 100%;
-    max-height: 280px;
+    max-width: 300px;
+    aspect-ratio: 3 / 4;
+    max-height: 400px;
     object-fit: cover;
     border-radius: 10px;
-    margin-bottom: 16px;
+    margin: 0 auto 16px;
+    display: block;
   }
 
   .cocktail-art-fallback {

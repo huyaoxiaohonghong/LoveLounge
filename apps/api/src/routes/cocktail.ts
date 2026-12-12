@@ -270,10 +270,16 @@ cocktail.get('/galaxy', async (c) => {
     getBasesCached(c.env)
   ])
 
-  const baseNameMap = new Map(bases.map((b) => [b.id, b.name]))
+  const baseMap = new Map(bases.map((b) => [b.id, b]))
   const list = res.results.map((row) => {
     const item = mapCocktailCreation(row)
-    item.baseName = baseNameMap.get(item.baseId)
+    const base = baseMap.get(item.baseId)
+    if (base) {
+      item.baseName = base.name
+      item.baseNameEn = base.nameEn
+      item.baseColor = base.color
+      item.alcoholContent = base.alcoholContent
+    }
     return item
   })
 
