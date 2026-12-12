@@ -198,7 +198,7 @@
               @click="openCocktailDetail(featuredCocktail)"
             >
               <div class="drink-preview-body">
-                <div class="drink-mini-art">
+                <div class="drink-mini-art" :class="{ 'has-poster': Boolean(featuredCocktail.imageUrl) }">
                   <img
                     v-if="featuredCocktail.imageUrl"
                     :src="resolveAssetUrl(featuredCocktail.imageUrl)"
@@ -757,11 +757,19 @@
           <button type="button" class="modal-close" aria-label="关闭" @click="closeModals">×</button>
 
           <div class="cocktail-modal-hero" :style="{ '--drink-accent': activeCocktail.baseColor || '#E6B87D' }">
-            <img
+            <button
               v-if="activeCocktail.imageUrl"
-              :src="resolveAssetUrl(activeCocktail.imageUrl)"
-              :alt="activeCocktail.name"
-            />
+              type="button"
+              class="cocktail-poster-trigger"
+              title="点击放大查看完整海报卡片"
+              @click="openPosterPreview(activeCocktail)"
+            >
+              <img
+                :src="resolveAssetUrl(activeCocktail.imageUrl)"
+                :alt="activeCocktail.name"
+              />
+              <span class="poster-zoom-badge">放大海报</span>
+            </button>
             <div v-else class="cocktail-modal-art">
               <div class="art-glass-svg">
                 <CocktailGlassArt
@@ -821,6 +829,14 @@
             <span class="modal-views">{{ activeCocktail.viewCount }} 次品鉴</span>
             <div class="modal-btns">
               <button
+                v-if="activeCocktail.imageUrl"
+                type="button"
+                class="modal-btn"
+                @click="openPosterPreview(activeCocktail)"
+              >
+                放大原图海报
+              </button>
+              <button
                 type="button"
                 class="modal-btn poster"
                 :disabled="exportingPoster"
@@ -863,6 +879,46 @@
       @close="composerOpen = false"
       @submitted="handleLetterSubmitted"
     />
+
+    <!-- Fullscreen 3:4 Cocktail Poster Lightbox -->
+    <transition name="modal-fade">
+      <div
+        v-if="posterPreview"
+        class="poster-lightbox-backdrop"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="`${posterPreview.title} 海报预览`"
+        @click.self="posterPreview = null"
+      >
+        <div class="poster-lightbox-shell">
+          <button
+            type="button"
+            class="poster-lightbox-close"
+            aria-label="关闭海报预览"
+            @click="posterPreview = null"
+          >
+            ×
+          </button>
+          <img
+            :src="posterPreview.url"
+            :alt="posterPreview.title"
+            class="poster-lightbox-img"
+          />
+          <div class="poster-lightbox-bar">
+            <span>{{ posterPreview.title }} · BANANA 3 COLLECTOR EDITION</span>
+            <a
+              :href="posterPreview.url"
+              :download="posterPreview.filename"
+              target="_blank"
+              rel="noopener"
+              class="poster-download-link"
+            >
+              保存 3:4 原图海报 ↓
+            </a>
+          </div>
+        </div>
+      </div>
+    </transition>
 
     <!-- Interactive Midnight Sommelier Mood Matcher -->
     <MoodMatcherModal
@@ -997,6 +1053,7 @@ const likedCocktailIds = ref<Set<number>>(loadIdSet(LIKED_COCKTAILS_KEY))
 
 const activeCard = ref<PublicLoveCard | null>(null)
 const activeCocktail = ref<PublicCocktailCreation | null>(null)
+const posterPreview = ref<{ url: string; title: string; filename: string } | null>(null)
 
 const featuredCard = computed(() => loveCards.value[0] || null)
 const featuredCocktail = computed(() => cocktails.value[0] || null)
@@ -1164,6 +1221,7 @@ function openCardDetail(card: PublicLoveCard) {
 
 function openCocktailDetail(drink: PublicCocktailCreation) {
   activeCard.value = null
+  posterPreview.value = null
   activeCocktail.value = drink
   syncShareQuery('cocktail', drink.id)
   drink.viewCount += 1
@@ -1171,7 +1229,18 @@ function openCocktailDetail(drink: PublicCocktailCreation) {
   recordPublicCocktailView(drink.id)
 }
 
+function openPosterPreview(drink: PublicCocktailCreation) {
+  const url = resolveAssetUrl(drink.imageUrl)
+  if (!url) return
+  posterPreview.value = {
+    url,
+    title: drink.name,
+    filename: `lovelounge-cocktail-${drink.id}-poster.jpg`
+  }
+}
+
 function closeModals() {
+  posterPreview.value = null
   activeCard.value = null
   activeCocktail.value = null
   composerOpen.value = false
@@ -1332,6 +1401,10 @@ function handleScroll() {
 
 function handleKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
+    if (posterPreview.value) {
+      posterPreview.value = null
+      return
+    }
     closeModals()
   }
 }
@@ -2011,6 +2084,35 @@ $bronze: #8f8272;
   overflow: hidden;
   padding: 6px;
 
+  &.has-poster {
+    position: relative;
+    width: 78px;
+    aspect-ratio: 3 / 4;
+    min-height: 0;
+    padding: 0;
+    border-color: rgba($gold, 0.34);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 7px;
+    }
+
+    .mini-abv {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(12, 11, 10, 0.86);
+      color: $gold;
+      border: 1px solid rgba($gold, 0.3);
+      font-size: 9.5px;
+      line-height: 1.3;
+    }
+  }
+
   img {
     width: 100%;
     height: 60px;
@@ -2586,17 +2688,23 @@ $bronze: #8f8272;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 6px 0 14px;
-  min-height: 144px;
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  max-width: 210px;
+  margin: 4px auto 14px;
   border-radius: 10px;
+  background: #0c0b0a;
+  border: 1px solid rgba($gold, 0.32);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
   overflow: hidden;
 
   img {
     width: 100%;
-    height: 158px;
+    height: 100%;
     object-fit: cover;
-    border-radius: 8px;
-    border: 1px solid $border;
+    border-radius: 0;
+    border: none;
+    display: block;
     transition: transform 0.35s ease;
   }
 
@@ -3143,7 +3251,57 @@ $bronze: #8f8272;
   margin-bottom: 18px;
   padding-right: 28px;
 
-  img,
+  .cocktail-poster-trigger {
+    position: relative;
+    padding: 0;
+    border: 1px solid rgba($gold, 0.38);
+    border-radius: 10px;
+    background: #0c0b0a;
+    width: 176px;
+    aspect-ratio: 3 / 4;
+    flex-shrink: 0;
+    overflow: hidden;
+    cursor: zoom-in;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.62);
+    transition: border-color 0.22s ease, transform 0.22s ease;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .poster-zoom-badge {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(12, 11, 10, 0.84);
+      border: 1px solid rgba($gold, 0.34);
+      color: $gold;
+      font-family: $mono;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    &:hover {
+      border-color: $gold;
+      transform: translateY(-2px);
+
+      .poster-zoom-badge {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  }
+
   .cocktail-modal-art {
     width: 112px;
     height: 112px;
@@ -3501,6 +3659,95 @@ $bronze: #8f8272;
     flex-direction: column;
     text-align: center;
     padding-right: 0;
+  }
+}
+
+.poster-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 280;
+  background: rgba(6, 5, 5, 0.92);
+  backdrop-filter: blur(16px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.poster-lightbox-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: min(92vw, 620px);
+}
+
+.poster-lightbox-close {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba($gold, 0.45);
+  background: $surface;
+  color: $ivory;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 2;
+
+  &:hover {
+    border-color: $gold;
+    color: $gold;
+  }
+}
+
+.poster-lightbox-img {
+  max-height: 82vh;
+  max-width: min(90vw, 580px);
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid rgba($gold, 0.42);
+  box-shadow: 0 36px 96px rgba(0, 0, 0, 0.85);
+  background: #0c0b0a;
+}
+
+.poster-lightbox-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: $surface;
+  border: 1px solid $border;
+
+  span {
+    font-family: $mono;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: $muted;
+  }
+
+  .poster-download-link {
+    font-family: $mono;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: $gold;
+    text-decoration: none;
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba($gold, 0.36);
+    background: rgba($gold, 0.1);
+
+    &:hover {
+      background: $gold;
+      color: $on-primary;
+    }
   }
 }
 </style>

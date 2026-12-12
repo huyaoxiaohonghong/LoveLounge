@@ -501,13 +501,13 @@ $border: #27231e;
   border: 1px solid $border;
 
   .drink-art {
-    width: 96px;
-    height: 112px;
+    width: 108px;
+    aspect-ratio: 3 / 4;
     flex-shrink: 0;
     border-radius: 8px;
     overflow: hidden;
     background: $surface;
-    border: 1px solid $border;
+    border: 1px solid rgba($champagne, 0.3);
     display: flex;
     align-items: center;
     justify-content: center;

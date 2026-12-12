@@ -488,105 +488,229 @@ export async function downloadCocktailPoster(
   ctx.textAlign = 'center'
   ctx.fillText(`${siteName.toUpperCase()} · SPEAKEASY TASTING MENU`, POSTER_W / 2, 128)
 
-  // Artwork Frame
-  const artX = 108
-  const artY = 160
-  const artW = POSTER_W - 216
-  const artH = 340
-  ctx.fillStyle = 'rgba(18, 15, 30, 0.92)'
-  ctx.strokeStyle = 'rgba(230, 184, 125, 0.25)'
-  ctx.lineWidth = 1.5
-  drawRoundedRect(ctx, artX, artY, artW, artH, 24)
-  ctx.fill()
-  ctx.stroke()
+  // Artwork Frame: inspect image orientation first so portrait 3:4 bespoke posters never crop
+  const loadedImg = resolvedImageUrl ? await loadImageSafe(resolvedImageUrl) : null
+  const isPortraitPoster = Boolean(loadedImg && loadedImg.height > loadedImg.width)
 
-  let drawnPhoto = false
-  if (resolvedImageUrl) {
-    const img = await loadImageSafe(resolvedImageUrl)
-    if (img) {
+  if (isPortraitPoster && loadedImg) {
+    // Two-column collector tasting header: Left 3:4 museum poster frame + Right editorial copy
+    const frameX = 108
+    const frameY = 162
+    const frameW = 345
+    const frameH = 460 // exact 3:4
+
+    ctx.save()
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'
+    ctx.shadowBlur = 28
+    ctx.shadowOffsetY = 14
+    ctx.fillStyle = '#0C0B0A'
+    drawRoundedRect(ctx, frameX, frameY, frameW, frameH, 18)
+    ctx.fill()
+    ctx.restore()
+
+    ctx.save()
+    drawRoundedRect(ctx, frameX + 2, frameY + 2, frameW - 4, frameH - 4, 16)
+    ctx.clip()
+    const scale = Math.max((frameW - 4) / loadedImg.width, (frameH - 4) / loadedImg.height)
+    const dw = loadedImg.width * scale
+    const dh = loadedImg.height * scale
+    ctx.drawImage(
+      loadedImg,
+      frameX + 2 + (frameW - 4 - dw) / 2,
+      frameY + 2 + (frameH - 4 - dh) / 2,
+      dw,
+      dh
+    )
+    ctx.restore()
+
+    ctx.strokeStyle = 'rgba(216, 178, 124, 0.52)'
+    ctx.lineWidth = 2
+    drawRoundedRect(ctx, frameX, frameY, frameW, frameH, 18)
+    ctx.stroke()
+
+    // Right Editorial Info Column
+    const copyX = 486
+    const copyMaxW = POSTER_W - 108 - copyX // 366px
+    ctx.textAlign = 'left'
+
+    ctx.fillStyle = '#D8B27C'
+    ctx.font = `600 16px ${SANS_FONT}`
+    ctx.fillText(
+      `${drink.baseNameEn.toUpperCase() || 'SPIRIT'} · ${drink.alcoholContent}% ABV`,
+      copyX,
+      206
+    )
+
+    ctx.fillStyle = '#F4EDE3'
+    ctx.font = `700 40px ${SERIF_FONT}`
+    const titleLines = wrapTextLines(ctx, drink.name, copyMaxW, 2)
+    titleLines.forEach((line, idx) => {
+      ctx.fillText(line, copyX, 266 + idx * 52)
+    })
+
+    const afterTitleY = 266 + Math.max(1, titleLines.length - 1) * 52
+    ctx.fillStyle = '#B3A89A'
+    ctx.font = `500 18px ${SANS_FONT}`
+    ctx.fillText(`${drink.baseName} · 调酒师 ${drink.creatorName}`, copyX, afterTitleY + 42)
+
+    ctx.strokeStyle = 'rgba(216, 178, 124, 0.25)'
+    ctx.lineWidth = 1.2
+    ctx.beginPath()
+    ctx.moveTo(copyX, afterTitleY + 66)
+    ctx.lineTo(POSTER_W - 108, afterTitleY + 66)
+    ctx.stroke()
+
+    ctx.fillStyle = 'rgba(244, 237, 227, 0.86)'
+    ctx.font = `400 21px ${SERIF_FONT}`
+    const descLines = wrapTextLines(
+      ctx,
+      drink.description || '一杯在深夜星河下缓缓绽放的微醺特调。',
+      copyMaxW,
+      6
+    )
+    descLines.forEach((line, idx) => {
+      ctx.fillText(line, copyX, afterTitleY + 112 + idx * 36)
+    })
+
+    // Recipe Sheet Box cleanly below collector frame
+    const boxY = 668
+    const boxH = 260
+    ctx.fillStyle = 'rgba(20, 18, 16, 0.88)'
+    ctx.strokeStyle = 'rgba(216, 178, 124, 0.24)'
+    ctx.lineWidth = 1.4
+    drawRoundedRect(ctx, 108, boxY, POSTER_W - 216, boxH, 20)
+    ctx.fill()
+    ctx.stroke()
+
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#D8B27C'
+    ctx.font = `600 18px ${SANS_FONT}`
+    ctx.fillText('特调配方手记 · RECIPE PROPORTIONS', 142, boxY + 44)
+
+    const recipeItems = [
+      { name: `基酒 · ${drink.baseName}`, amount: `${drink.alcoholContent}% ABV` },
+      ...drink.ingredients.slice(0, 5).map((ing) => ({
+        name: ing.name || '特调配料',
+        amount: `${ing.amount} ${ing.unit}`
+      }))
+    ]
+
+    recipeItems.forEach((row, idx) => {
+      const ry = boxY + 88 + idx * 31
+      ctx.fillStyle = '#F4EDE3'
+      ctx.font = `400 19px ${SANS_FONT}`
+      ctx.textAlign = 'left'
+      ctx.fillText(row.name, 142, ry)
+      ctx.fillStyle = '#D8B27C'
+      ctx.textAlign = 'right'
+      ctx.fillText(row.amount, POSTER_W - 142, ry)
+    })
+
+    if (drink.pairedCard) {
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#E395A6'
+      ctx.font = `400 20px ${SERIF_FONT}`
+      const excerpt = `♥ 相伴信笺：“${drink.pairedCard.excerpt.slice(0, 34)}${drink.pairedCard.excerpt.length > 34 ? '…' : ''}”`
+      ctx.fillText(excerpt, POSTER_W / 2, 985)
+    }
+  } else {
+    // Original centered layout for fallback vector glassware or landscape uploads
+    const artX = 108
+    const artY = 160
+    const artW = POSTER_W - 216
+    const artH = 340
+    ctx.fillStyle = 'rgba(18, 15, 30, 0.92)'
+    ctx.strokeStyle = 'rgba(230, 184, 125, 0.25)'
+    ctx.lineWidth = 1.5
+    drawRoundedRect(ctx, artX, artY, artW, artH, 24)
+    ctx.fill()
+    ctx.stroke()
+
+    let drawnPhoto = false
+    if (loadedImg) {
       ctx.save()
       drawRoundedRect(ctx, artX + 2, artY + 2, artW - 4, artH - 4, 22)
       ctx.clip()
-      const scale = Math.max(artW / img.width, artH / img.height)
-      const dw = img.width * scale
-      const dh = img.height * scale
-      ctx.drawImage(img, artX + (artW - dw) / 2, artY + (artH - dh) / 2, dw, dh)
+      const scale = Math.max(artW / loadedImg.width, artH / loadedImg.height)
+      const dw = loadedImg.width * scale
+      const dh = loadedImg.height * scale
+      ctx.drawImage(loadedImg, artX + (artW - dw) / 2, artY + (artH - dh) / 2, dw, dh)
       ctx.restore()
       drawnPhoto = true
     }
-  }
-  if (!drawnPhoto) {
-    drawGlasswareIllustration(ctx, POSTER_W / 2, artY + artH / 2 + 6, drink.baseNameEn, accent)
-  }
+    if (!drawnPhoto) {
+      drawGlasswareIllustration(ctx, POSTER_W / 2, artY + artH / 2 + 6, drink.baseNameEn, accent)
+    }
 
-  // Title & Spirit Pill
-  ctx.fillStyle = '#F5EFE6'
-  ctx.font = `700 42px ${SERIF_FONT}`
-  ctx.textAlign = 'center'
-  ctx.fillText(drink.name, POSTER_W / 2, 568)
-
-  ctx.fillStyle = '#E6B87D'
-  ctx.font = `500 20px ${SANS_FONT}`
-  ctx.fillText(
-    `${drink.baseName} · ${drink.baseNameEn} · ${drink.alcoholContent}% ABV`,
-    POSTER_W / 2,
-    608
-  )
-
-  // Description
-  ctx.fillStyle = 'rgba(245, 239, 230, 0.82)'
-  ctx.font = `400 22px ${SERIF_FONT}`
-  const descLines = wrapTextLines(
-    ctx,
-    drink.description || '一杯在深夜星河下缓缓绽放的微醺特调。',
-    POSTER_W - 260,
-    3
-  )
-  descLines.forEach((line, idx) => {
-    ctx.fillText(line, POSTER_W / 2, 658 + idx * 36)
-  })
-
-  // Recipe Sheet Box
-  const boxY = 776
-  const boxH = 224
-  ctx.fillStyle = 'rgba(20, 17, 32, 0.82)'
-  ctx.strokeStyle = 'rgba(230, 184, 125, 0.22)'
-  ctx.lineWidth = 1.4
-  drawRoundedRect(ctx, 108, boxY, POSTER_W - 216, boxH, 22)
-  ctx.fill()
-  ctx.stroke()
-
-  ctx.textAlign = 'left'
-  ctx.fillStyle = '#E6B87D'
-  ctx.font = `600 18px ${SANS_FONT}`
-  ctx.fillText('特调配方手记 · RECIPE PROPORTIONS', 142, boxY + 42)
-
-  const recipeItems = [
-    { name: `基酒 · ${drink.baseName}`, amount: `${drink.alcoholContent}% ABV` },
-    ...drink.ingredients.slice(0, 4).map((ing) => ({
-      name: ing.name || '特调配料',
-      amount: `${ing.amount} ${ing.unit}`
-    }))
-  ]
-
-  recipeItems.forEach((row, idx) => {
-    const ry = boxY + 84 + idx * 30
+    // Title & Spirit Pill
     ctx.fillStyle = '#F5EFE6'
-    ctx.font = `400 19px ${SANS_FONT}`
-    ctx.textAlign = 'left'
-    ctx.fillText(row.name, 142, ry)
-    ctx.fillStyle = '#E6B87D'
-    ctx.textAlign = 'right'
-    ctx.fillText(row.amount, POSTER_W - 142, ry)
-  })
-
-  // Paired Card Quote if linked
-  if (drink.pairedCard) {
+    ctx.font = `700 42px ${SERIF_FONT}`
     ctx.textAlign = 'center'
-    ctx.fillStyle = '#F59BB8'
-    ctx.font = `400 19px ${SERIF_FONT}`
-    const excerpt = `♥ 相伴信笺：“${drink.pairedCard.excerpt.slice(0, 34)}${drink.pairedCard.excerpt.length > 34 ? '…' : ''}”`
-    ctx.fillText(excerpt, POSTER_W / 2, 1048)
+    ctx.fillText(drink.name, POSTER_W / 2, 568)
+
+    ctx.fillStyle = '#E6B87D'
+    ctx.font = `500 20px ${SANS_FONT}`
+    ctx.fillText(
+      `${drink.baseName} · ${drink.baseNameEn} · ${drink.alcoholContent}% ABV`,
+      POSTER_W / 2,
+      608
+    )
+
+    // Description
+    ctx.fillStyle = 'rgba(245, 239, 230, 0.82)'
+    ctx.font = `400 22px ${SERIF_FONT}`
+    const descLines = wrapTextLines(
+      ctx,
+      drink.description || '一杯在深夜星河下缓缓绽放的微醺特调。',
+      POSTER_W - 260,
+      3
+    )
+    descLines.forEach((line, idx) => {
+      ctx.fillText(line, POSTER_W / 2, 658 + idx * 36)
+    })
+
+    // Recipe Sheet Box
+    const boxY = 776
+    const boxH = 224
+    ctx.fillStyle = 'rgba(20, 17, 32, 0.82)'
+    ctx.strokeStyle = 'rgba(230, 184, 125, 0.22)'
+    ctx.lineWidth = 1.4
+    drawRoundedRect(ctx, 108, boxY, POSTER_W - 216, boxH, 22)
+    ctx.fill()
+    ctx.stroke()
+
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#E6B87D'
+    ctx.font = `600 18px ${SANS_FONT}`
+    ctx.fillText('特调配方手记 · RECIPE PROPORTIONS', 142, boxY + 42)
+
+    const recipeItems = [
+      { name: `基酒 · ${drink.baseName}`, amount: `${drink.alcoholContent}% ABV` },
+      ...drink.ingredients.slice(0, 4).map((ing) => ({
+        name: ing.name || '特调配料',
+        amount: `${ing.amount} ${ing.unit}`
+      }))
+    ]
+
+    recipeItems.forEach((row, idx) => {
+      const ry = boxY + 84 + idx * 30
+      ctx.fillStyle = '#F5EFE6'
+      ctx.font = `400 19px ${SANS_FONT}`
+      ctx.textAlign = 'left'
+      ctx.fillText(row.name, 142, ry)
+      ctx.fillStyle = '#E6B87D'
+      ctx.textAlign = 'right'
+      ctx.fillText(row.amount, POSTER_W - 142, ry)
+    })
+
+    // Paired Card Quote if linked
+    if (drink.pairedCard) {
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#F59BB8'
+      ctx.font = `400 19px ${SERIF_FONT}`
+      const excerpt = `♥ 相伴信笺：“${drink.pairedCard.excerpt.slice(0, 34)}${drink.pairedCard.excerpt.length > 34 ? '…' : ''}”`
+      ctx.fillText(excerpt, POSTER_W / 2, 1048)
+    }
   }
 
   // Footer

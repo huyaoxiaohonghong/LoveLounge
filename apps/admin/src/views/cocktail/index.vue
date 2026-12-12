@@ -628,7 +628,7 @@ onMounted(() => {
 
 .cocktail-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 20px;
   margin-bottom: 24px;
 }
@@ -657,7 +657,7 @@ onMounted(() => {
 
   .cocktail-image {
     position: relative;
-    aspect-ratio: 1;
+    aspect-ratio: 3 / 4;
 
     img {
       width: 100%;
@@ -828,8 +828,8 @@ onMounted(() => {
     align-items: flex-end;
 
     .preview-area {
-      width: 200px;
-      height: 200px;
+      width: 165px;
+      height: 220px;
       border-radius: 12px;
       overflow: hidden;
       background: rgba(255, 255, 255, 0.05);
@@ -867,11 +867,15 @@ onMounted(() => {
   text-align: center;
 
   .detail-image {
-    width: 100%;
-    max-height: 300px;
+    width: auto;
+    max-width: 100%;
+    max-height: 440px;
+    aspect-ratio: 3 / 4;
     object-fit: cover;
     border-radius: 12px;
-    margin-bottom: 16px;
+    border: 1px solid rgba(216, 178, 124, 0.32);
+    margin: 0 auto 16px;
+    display: block;
   }
 
   .detail-name {
