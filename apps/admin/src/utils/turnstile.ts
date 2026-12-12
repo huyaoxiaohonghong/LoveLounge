@@ -37,6 +37,7 @@ export interface TurnstileStatusPayload {
 
 export const turnstileState = reactive({
   enabled: false,
+  verified: false,
   sitekey: (import.meta.env.VITE_TURNSTILE_SITEKEY || '').trim()
 })
 

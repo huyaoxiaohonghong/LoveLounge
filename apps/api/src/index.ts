@@ -17,7 +17,7 @@ import publicRoutes from './routes/public'
 
 const app = new Hono<AppEnv>()
 
-const PAGES_PREVIEW_ORIGIN = /^https:\/\/[a-z0-9.-]+\.lovelounge-(web|admin)\.pages\.dev$/i
+const PAGES_PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+\.lovelounge-(web|admin)\.pages\.dev$/i
 const LOCAL_DEV_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i
 
 // Global CORS (Supports Cloudflare Pages + Workers cross-origin or same-origin deployment)
@@ -26,10 +26,17 @@ app.use(
   cors({
     origin: (origin, c) => {
       const configured = c.env.CORS_ORIGIN?.trim()
-      if (!configured || configured === '*') return origin || '*'
+      const isProd = c.env.APP_ENV === 'production'
+      if (!configured || configured === '*') {
+        return isProd ? '' : origin || '*'
+      }
       if (!origin) return ''
       const allowed = configured.split(',').map((s: string) => s.trim())
-      if (allowed.includes(origin) || PAGES_PREVIEW_ORIGIN.test(origin) || LOCAL_DEV_ORIGIN.test(origin)) {
+      if (
+        allowed.includes(origin) ||
+        PAGES_PREVIEW_ORIGIN.test(origin) ||
+        (!isProd && LOCAL_DEV_ORIGIN.test(origin))
+      ) {
         return origin
       }
       return ''
@@ -88,6 +95,11 @@ app.get('/api/r2/*', async (c) => {
   headers.set('etag', object.httpEtag)
   headers.set('x-content-type-options', 'nosniff')
   headers.set('content-security-policy', "default-src 'none'; sandbox")
+  const ct = (headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
+  const safeInlineImages = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp'])
+  if (!safeInlineImages.has(ct) && !headers.has('content-disposition')) {
+    headers.set('content-disposition', 'attachment')
+  }
   if (!headers.has('cache-control')) {
     headers.set('cache-control', 'public, max-age=31536000, immutable')
   }
@@ -126,7 +138,9 @@ app.onError((err, c) => {
       error: err.message || String(err)
     })
   )
-  return fail(c, err.message || '服务器内部错误', 500, 500)
+  const message =
+    c.env.APP_ENV === 'production' ? '服务器内部错误' : err.message || '服务器内部错误'
+  return fail(c, message, 500, 500)
 })
 
 export default app

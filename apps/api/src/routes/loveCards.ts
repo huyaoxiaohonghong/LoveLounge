@@ -41,6 +41,7 @@ loveCards.get('/galaxy', async (c) => {
     const mapped = mapLoveCard(row)
     if (mapped.isAnonymous === 1) {
       mapped.senderNickname = '匿名旅人'
+      mapped.userId = 0
     }
     return mapped
   })
@@ -133,6 +134,10 @@ loveCards.get('/:id', requirePermission('love:card:query'), async (c) => {
   await c.env.DB.prepare('UPDATE love_card SET view_count = view_count + 1 WHERE id = ?').bind(id).run()
   const card = mapLoveCard(row)
   card.viewCount += 1
+  if (card.isAnonymous === 1 && !isAdmin(user) && Number(row.user_id) !== user.userId) {
+    card.senderNickname = '匿名旅人'
+    card.userId = 0
+  }
   return ok(c, card)
 })
 

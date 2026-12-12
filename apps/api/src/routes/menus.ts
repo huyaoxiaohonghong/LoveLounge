@@ -1,12 +1,25 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import type { AppEnv } from '../types/env'
-import { buildMenuTree, mapMenu } from '../lib/db'
+import { buildMenuTree, mapMenu, parsePositiveId } from '../lib/db'
+import { revokeAllUserSessions } from '../lib/cache'
 import { fail, ok } from '../lib/response'
 import { authMiddleware, requirePermission } from '../middleware/auth'
 
 const menus = new Hono<AppEnv>()
 menus.use('*', authMiddleware)
+
+async function revokeSessionsForMenu(env: AppEnv['Bindings'], menuId: number): Promise<void> {
+  const rows = await env.DB.prepare(
+    `SELECT DISTINCT ur.user_id
+     FROM sys_user_role ur
+     INNER JOIN sys_role_menu rm ON rm.role_id = ur.role_id
+     WHERE rm.menu_id = ?`
+  )
+    .bind(menuId)
+    .all<{ user_id: number }>()
+  await Promise.all(rows.results.map((r) => revokeAllUserSessions(env.CACHE, Number(r.user_id))))
+}
 
 const menuSchema = z.object({
   parentId: z.number().int().default(0),
@@ -81,13 +94,15 @@ menus.post('/', requirePermission('system:menu:edit'), async (c) => {
 
 // PUT /api/menus/:id
 menus.put('/:id', requirePermission('system:menu:edit'), async (c) => {
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的菜单 ID', 400)
+
   const body = await c.req.json().catch(() => null)
   const parsed = menuSchema.partial().safeParse(body)
   if (!parsed.success) return fail(c, parsed.error.errors[0]?.message || '参数错误', 400)
 
   const d = parsed.data
-  await c.env.DB.prepare(
+  const res = await c.env.DB.prepare(
     `UPDATE sys_menu
      SET parent_id = COALESCE(?, parent_id),
          name = COALESCE(?, name),
@@ -113,30 +128,45 @@ menus.put('/:id', requirePermission('system:menu:edit'), async (c) => {
       id
     )
     .run()
+  if ((res.meta.changes ?? 0) === 0) return fail(c, '菜单不存在', 404)
+
+  if (d.permission !== undefined) {
+    await revokeSessionsForMenu(c.env, id)
+  }
 
   return ok(c, null, '更新菜单成功')
 })
 
 // PUT /api/menus/:id/visible
 menus.put('/:id/visible', requirePermission('system:menu:edit'), async (c) => {
-  const id = Number(c.req.param('id'))
-  const body = (await c.req.json().catch(() => ({}))) as { visible?: number }
-  await c.env.DB.prepare('UPDATE sys_menu SET visible = ? WHERE id = ?')
-    .bind(body.visible ? 1 : 0, id)
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的菜单 ID', 400)
+
+  const body = (await c.req.json().catch(() => null)) as { visible?: unknown } | null
+  if (!body || (body.visible !== 0 && body.visible !== 1)) {
+    return fail(c, 'visible 参数必须为 0 或 1', 400)
+  }
+  const res = await c.env.DB.prepare('UPDATE sys_menu SET visible = ? WHERE id = ?')
+    .bind(body.visible, id)
     .run()
+  if ((res.meta.changes ?? 0) === 0) return fail(c, '菜单不存在', 404)
   return ok(c, null, '可见性已更新')
 })
 
 // DELETE /api/menus/:id
 menus.delete('/:id', requirePermission('system:menu:edit'), async (c) => {
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的菜单 ID', 400)
+
   const child = await c.env.DB.prepare('SELECT id FROM sys_menu WHERE parent_id = ? LIMIT 1').bind(id).first()
   if (child) return fail(c, '请先删除子菜单', 400)
 
-  await c.env.DB.batch([
+  await revokeSessionsForMenu(c.env, id)
+  const batchRes = await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM sys_role_menu WHERE menu_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM sys_menu WHERE id = ?').bind(id)
   ])
+  if ((batchRes[1]?.meta.changes ?? 0) === 0) return fail(c, '菜单不存在', 404)
   return ok(c, null, '删除菜单成功')
 })
 

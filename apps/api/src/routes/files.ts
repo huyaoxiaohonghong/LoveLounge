@@ -5,8 +5,13 @@ import { formatFileSize } from '../lib/crypto'
 import { mapCmsFile, parsePagination, parsePositiveId } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
 import { CACHE_KEYS, kvDelete, kvGetJson } from '../lib/cache'
-import { authMiddleware, requirePermission } from '../middleware/auth'
-import { deleteFromR2, saveGeneratedImageToR2, uploadFileToR2AndSave } from '../services/r2'
+import { authMiddleware, isAdmin, requirePermission } from '../middleware/auth'
+import {
+  deleteFromR2,
+  saveGeneratedImageToR2,
+  uploadFileToR2AndSave,
+  validateUploadPayload
+} from '../services/r2'
 import { callImageGenerationApi } from '../services/ai'
 
 const files = new Hono<AppEnv>()
@@ -43,6 +48,9 @@ function isUploadedFile(value: unknown): value is UploadedFileLike {
 
 // GET /api/files/stats
 files.get('/stats', requirePermission('content:file:list'), async (c) => {
+  const user = c.get('user')!
+  const ownerWhere = isAdmin(user) ? '' : 'AND user_id = ?'
+  const ownerParams = isAdmin(user) ? [] : [user.userId]
   const row = await c.env.DB.prepare(
     `SELECT
        COUNT(*) as total_files,
@@ -51,8 +59,10 @@ files.get('/stats', requirePermission('content:file:list'), async (c) => {
        SUM(CASE WHEN type LIKE 'image/%' THEN 1 ELSE 0 END) as image_files,
        SUM(CASE WHEN type LIKE 'video/%' THEN 1 ELSE 0 END) as video_files
      FROM cms_file
-     WHERE deleted = 0`
-  ).first<{
+     WHERE deleted = 0 ${ownerWhere}`
+  )
+    .bind(...ownerParams)
+    .first<{
     total_files: number
     total_size: number
     r2_files: number
@@ -80,11 +90,17 @@ files.get('/stats', requirePermission('content:file:list'), async (c) => {
 
 // GET /api/files
 files.get('/', requirePermission('content:file:list'), async (c) => {
+  const user = c.get('user')!
   const query = c.req.query()
   const { current, size, offset } = parsePagination(query)
 
   const where: string[] = ['deleted = 0']
   const params: unknown[] = []
+
+  if (!isAdmin(user)) {
+    where.push('user_id = ?')
+    params.push(user.userId)
+  }
 
   if (query.type) {
     where.push('type LIKE ?')
@@ -115,12 +131,16 @@ files.get('/', requirePermission('content:file:list'), async (c) => {
 
 // GET /api/files/:id
 files.get('/:id', requirePermission('content:file:list'), async (c) => {
+  const user = c.get('user')!
   const id = parsePositiveId(c.req.param('id'))
   if (!id) return fail(c, '无效的文件 ID', 400)
   const row = await c.env.DB.prepare('SELECT * FROM cms_file WHERE id = ? AND deleted = 0')
     .bind(id)
     .first<Record<string, unknown>>()
   if (!row) return fail(c, '文件不存在', 404)
+  if (!isAdmin(user) && Number(row.user_id) !== user.userId) {
+    return fail(c, '无权访问该文件', 403, 403)
+  }
   return ok(c, mapCmsFile(row))
 })
 
@@ -137,12 +157,17 @@ files.post('/upload', requirePermission('content:file:add'), async (c) => {
     return fail(c, `文件大小不能超过 ${maxMb}MB`, 400)
   }
 
-  const mimeType = raw.type || 'application/octet-stream'
+  const bytes = new Uint8Array(await raw.arrayBuffer())
+  const checked = validateUploadPayload(bytes, raw.type || '')
+  if (!checked.ok) {
+    return fail(c, checked.message, 400)
+  }
+
   const result = await uploadFileToR2AndSave(c.env, {
-    data: await raw.arrayBuffer(),
-    originalName: raw.name || 'unnamed',
-    contentType: mimeType,
-    folder: mimeType.startsWith('image/') ? 'images' : 'files',
+    data: bytes,
+    originalName: raw.name || `unnamed.${checked.ext}`,
+    contentType: checked.mime,
+    folder: checked.mime.startsWith('image/') ? 'images' : 'files',
     userId: user.userId
   })
 
@@ -160,19 +185,36 @@ files.post('/upload/batch', requirePermission('content:file:add'), async (c) => 
   if (validFiles.length === 0) {
     return fail(c, '请选择要上传的文件', 400)
   }
+  if (validFiles.length > 10) {
+    return fail(c, '单次批量上传最多支持 10 个文件', 400)
+  }
 
   const { maxMb, maxBytes } = await getMaxFileSizeConfig(c.env)
-  const results: FileUploadResult[] = []
+  const prepared: Array<{ bytes: Uint8Array; mime: string; ext: string; originalName: string }> = []
   for (const file of validFiles) {
     if (file.size > maxBytes) {
       return fail(c, `文件 ${file.name || 'unnamed'} 超过 ${maxMb}MB 限制`, 400)
     }
-    const mimeType = file.type || 'application/octet-stream'
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    const checked = validateUploadPayload(bytes, file.type || '')
+    if (!checked.ok) {
+      return fail(c, `${file.name || 'unnamed'}: ${checked.message}`, 400)
+    }
+    prepared.push({
+      bytes,
+      mime: checked.mime,
+      ext: checked.ext,
+      originalName: file.name || `unnamed.${checked.ext}`
+    })
+  }
+
+  const results: FileUploadResult[] = []
+  for (const item of prepared) {
     const uploaded = await uploadFileToR2AndSave(c.env, {
-      data: await file.arrayBuffer(),
-      originalName: file.name || 'unnamed',
-      contentType: mimeType,
-      folder: mimeType.startsWith('image/') ? 'images' : 'files',
+      data: item.bytes,
+      originalName: item.originalName,
+      contentType: item.mime,
+      folder: item.mime.startsWith('image/') ? 'images' : 'files',
       userId: user.userId
     })
     results.push(uploaded)
@@ -203,24 +245,31 @@ files.post('/generate-image', requirePermission('content:file:add'), async (c) =
 
 // POST /api/files/batch-delete & DELETE /api/files/batch
 async function handleBatchDelete(c: Context<AppEnv>) {
+  const user = c.get('user')!
   const body = (await c.req.json().catch(() => null)) as number[] | { ids?: number[] } | null
   const ids = Array.isArray(body) ? body.map(Number) : Array.isArray(body?.ids) ? body.ids.map(Number) : []
-  const validIds = ids.filter((id) => Number.isInteger(id) && id > 0)
+  const validIds = Array.from(new Set(ids.filter((id) => Number.isInteger(id) && id > 0)))
   if (validIds.length === 0) return fail(c, '请选择要删除的文件', 400)
+  if (validIds.length > 50) return fail(c, '单次最多批量删除 50 个文件', 400)
 
   const placeholders = validIds.map(() => '?').join(',')
   const rows = await c.env.DB.prepare(
-    `SELECT id, path FROM cms_file WHERE id IN (${placeholders}) AND deleted = 0`
+    `SELECT id, path, user_id FROM cms_file WHERE id IN (${placeholders}) AND deleted = 0`
   )
     .bind(...validIds)
-    .all<{ id: number; path: string }>()
+    .all<{ id: number; path: string; user_id: number | null }>()
 
-  await Promise.all(rows.results.map((r) => deleteFromR2(c.env, r.path)))
+  if (rows.results.length === 0) return fail(c, '未找到可删除的文件', 404)
+  if (!isAdmin(user) && rows.results.some((r) => Number(r.user_id) !== user.userId)) {
+    return fail(c, '无权删除他人文件', 403, 403)
+  }
+
   await c.env.DB.prepare(
     `UPDATE cms_file SET deleted = 1, update_time = datetime('now') WHERE id IN (${placeholders})`
   )
     .bind(...validIds)
     .run()
+  await Promise.all(rows.results.map((r) => deleteFromR2(c.env, r.path)))
 
   await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
   return ok(c, null, '批量删除成功')
@@ -231,17 +280,21 @@ files.delete('/batch', requirePermission('content:file:delete'), handleBatchDele
 
 // DELETE /api/files/:id
 files.delete('/:id', requirePermission('content:file:delete'), async (c) => {
+  const user = c.get('user')!
   const id = parsePositiveId(c.req.param('id'))
   if (!id) return fail(c, '无效的文件 ID', 400)
-  const row = await c.env.DB.prepare('SELECT id, path FROM cms_file WHERE id = ? AND deleted = 0')
+  const row = await c.env.DB.prepare('SELECT id, path, user_id FROM cms_file WHERE id = ? AND deleted = 0')
     .bind(id)
-    .first<{ id: number; path: string }>()
+    .first<{ id: number; path: string; user_id: number | null }>()
   if (!row) return fail(c, '文件不存在', 404)
+  if (!isAdmin(user) && Number(row.user_id) !== user.userId) {
+    return fail(c, '无权删除此文件', 403, 403)
+  }
 
-  await deleteFromR2(c.env, row.path)
   await c.env.DB.prepare(`UPDATE cms_file SET deleted = 1, update_time = datetime('now') WHERE id = ?`)
     .bind(id)
     .run()
+  await deleteFromR2(c.env, row.path)
 
   await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
   return ok(c, null, '删除成功')

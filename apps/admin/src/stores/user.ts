@@ -5,7 +5,9 @@ import { login, getUserInfo, logout } from '@/api/auth'
 
 export const useUserStore = defineStore('user', () => {
     // 状态
-    const token = ref<string | null>(localStorage.getItem('token'))
+    const token = ref<string | null>(
+        localStorage.getItem('token') || sessionStorage.getItem('token')
+    )
     const userInfo = ref<LoginUserVO | null>(null)
 
     // 计算属性
@@ -17,14 +19,26 @@ export const useUserStore = defineStore('user', () => {
     const permissions = computed(() => userInfo.value?.permissions || [])
 
     // 登录
-    async function doLogin(username: string, password: string, turnstileToken?: string) {
+    async function doLogin(
+        username: string,
+        password: string,
+        turnstileToken?: string,
+        rememberMe = true
+    ) {
         const res = await login({
             username,
             password,
+            rememberMe,
             ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {})
         })
         token.value = res.data.token
-        localStorage.setItem('token', res.data.token)
+        if (rememberMe) {
+            localStorage.setItem('token', res.data.token)
+            sessionStorage.removeItem('token')
+        } else {
+            sessionStorage.setItem('token', res.data.token)
+            localStorage.removeItem('token')
+        }
     }
 
     // 获取用户信息
@@ -48,6 +62,7 @@ export const useUserStore = defineStore('user', () => {
         token.value = null
         userInfo.value = null
         localStorage.removeItem('token')
+        sessionStorage.removeItem('token')
     }
 
     // 检查权限（支持模块通配符与超级管理员）

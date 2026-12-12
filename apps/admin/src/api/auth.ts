@@ -1,7 +1,7 @@
 import { get, post, put } from '@/utils/request'
 import type { LoginRequest, LoginResponse, LoginUserVO, SysLog } from '@/types'
 
-export function login(data: LoginRequest) {
+export function login(data: LoginRequest & { rememberMe?: boolean }) {
   return post<LoginResponse>('/auth/login', data)
 }
 

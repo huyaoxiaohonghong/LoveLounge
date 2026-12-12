@@ -50,6 +50,10 @@ service.interceptors.request.use(
 service.interceptors.response.use(
   (response: AxiosResponse<ApiResponse>) => {
     const res = response.data
+    if (!res || typeof res !== 'object' || typeof res.code !== 'number') {
+      message.error('服务器响应格式异常')
+      return Promise.reject(new Error('服务器响应格式异常'))
+    }
     if (res.code !== 200) {
       message.error(res.message || '请求失败')
       if (res.code === 401 || res.code === 40101 || res.code === 40102) {

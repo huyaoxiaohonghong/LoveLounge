@@ -3,15 +3,20 @@ import type { AppEnv } from '../types/env'
 
 const SENSITIVE_KEYS = new Set([
   'password',
-  'oldPassword',
-  'newPassword',
-  'apiKey',
+  'oldpassword',
+  'newpassword',
+  'apikey',
   'api_key',
-  'accessToken',
-  'refreshToken',
-  'codeVerifier',
+  'accesstoken',
+  'refreshtoken',
+  'codeverifier',
+  'code',
+  'token',
+  'secret',
+  'authorization',
+  'cookie',
   'cf-turnstile-response',
-  'turnstileToken'
+  'turnstiletoken'
 ])
 
 function sanitizeValue(input: unknown): unknown {
@@ -21,7 +26,7 @@ function sanitizeValue(input: unknown): unknown {
   if (input && typeof input === 'object') {
     const out: Record<string, unknown> = {}
     for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
-      out[k] = SENSITIVE_KEYS.has(k) ? '***' : sanitizeValue(v)
+      out[k] = SENSITIVE_KEYS.has(k.toLowerCase()) ? '***' : sanitizeValue(v)
     }
     return out
   }

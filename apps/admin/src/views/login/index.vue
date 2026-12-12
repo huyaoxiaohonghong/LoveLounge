@@ -148,8 +148,8 @@
           </a-form-item>
         </a-form>
 
-        <div class="login-footer">
-          <p>初始管理员账号：<code>admin</code> / <code>admin123</code></p>
+        <div v-if="isDev" class="login-footer">
+          <p>开发环境初始账号：<code>admin</code> / <code>admin123</code></p>
         </div>
       </section>
     </div>
@@ -173,6 +173,7 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const portalUrl = import.meta.env.VITE_PORTAL_URL || 'https://chengduxiaotiantian.cyou'
+const isDev = import.meta.env.DEV
 
 const formRef = ref()
 const loading = ref(false)
@@ -180,7 +181,7 @@ const rememberMe = ref(true)
 const turnstileToken = ref('')
 const turnstileRef = ref<InstanceType<typeof TurnstileWidget> | null>(null)
 const requireTurnstile = computed(
-  () => turnstileState.enabled && Boolean(turnstileState.sitekey)
+  () => turnstileState.enabled && !turnstileState.verified && Boolean(turnstileState.sitekey)
 )
 
 const formState = reactive({
@@ -215,12 +216,14 @@ async function handleLogin() {
     await userStore.login(
       formState.username,
       formState.password,
-      requireTurnstile.value ? turnstileToken.value : undefined
+      requireTurnstile.value ? turnstileToken.value : undefined,
+      rememberMe.value
     )
     message.success('登录成功，欢迎回到策展台')
+    const rawRedirect = route.query.redirect
     const redirect =
-      typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/')
-        ? route.query.redirect
+      typeof rawRedirect === 'string' && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+        ? rawRedirect
         : '/dashboard'
     router.push(redirect)
   } catch (error: any) {

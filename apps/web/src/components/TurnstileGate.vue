@@ -42,6 +42,13 @@
             <span>正在验证并签发安全通行证...</span>
           </div>
 
+          <div v-if="!effectiveSitekey && !errorMsg" class="gate-error">
+            <span>安全验证配置暂不可用，请点击重试连接服务。</span>
+            <button type="button" class="gate-retry-btn" :disabled="checkingStatus" @click="retryGate">
+              重新检查
+            </button>
+          </div>
+
           <div v-if="errorMsg" class="gate-error">
             <span>{{ errorMsg }}</span>
             <button type="button" class="gate-retry-btn" :disabled="verifying" @click="retryGate">
@@ -72,6 +79,7 @@ const ENV_SITEKEY = (import.meta.env.VITE_TURNSTILE_SITEKEY || '').trim()
 
 const passed = ref(false)
 const checkingStatus = ref(true)
+const statusFailed = ref(false)
 const verifying = ref(false)
 const errorMsg = ref('')
 const serverSitekey = ref('')
@@ -81,6 +89,7 @@ const effectiveSitekey = computed(() => serverSitekey.value || ENV_SITEKEY)
 
 async function checkStatus() {
   checkingStatus.value = true
+  statusFailed.value = false
   errorMsg.value = ''
   try {
     const status = await getTurnstileStatus('web')
@@ -94,6 +103,7 @@ async function checkStatus() {
     }
   } catch (err) {
     // Fail closed if status check fails; let user still verify or retry
+    statusFailed.value = true
     errorMsg.value =
       err instanceof Error ? err.message : '安全状态检查波动，请完成下方人机验证或点击重试'
   } finally {
@@ -130,7 +140,7 @@ function handleWidgetError() {
 
 function retryGate() {
   errorMsg.value = ''
-  if (!effectiveSitekey.value) {
+  if (statusFailed.value || !effectiveSitekey.value) {
     checkStatus()
   } else {
     widgetRef.value?.reset()

@@ -140,7 +140,12 @@ geminiOAuth.get('/callback', async (c) => {
     )
     await c.env.CACHE.delete(CACHE_KEYS.oauthPkce(verified.nonce))
 
-    await exchangeCodeAndPersist(c.env, verified.userId, code, pkce?.codeVerifier ?? null)
+    if (!pkce || pkce.userId !== verified.userId) {
+      const msg = encodeURIComponent('OAuth PKCE 会话已失效或已被使用，请重新发起授权')
+      return c.redirect(`${frontendUrl}/system/ai-config?oauth=error&message=${msg}`)
+    }
+
+    await exchangeCodeAndPersist(c.env, verified.userId, code, pkce.codeVerifier)
     return c.redirect(`${frontendUrl}/system/ai-config?oauth=success`)
   } catch (err) {
     const msg = encodeURIComponent(err instanceof Error ? err.message : 'OAuth 授权失败')

@@ -96,6 +96,9 @@ cocktail.get('/bases', async (c) => {
 
 // POST /api/cocktail/bases
 cocktail.post('/bases', requirePermission('cocktail:creation:edit'), async (c) => {
+  if (!isAdmin(c.get('user'))) {
+    return fail(c, '仅管理员可管理基酒与配料目录', 403, 403)
+  }
   const body = await c.req.json().catch(() => null)
   const parsed = baseSchema.safeParse(body)
   if (!parsed.success) return fail(c, parsed.error.errors[0]?.message || '参数错误', 400)
@@ -113,6 +116,9 @@ cocktail.post('/bases', requirePermission('cocktail:creation:edit'), async (c) =
 
 // PUT /api/cocktail/bases/:id
 cocktail.put('/bases/:id', requirePermission('cocktail:creation:edit'), async (c) => {
+  if (!isAdmin(c.get('user'))) {
+    return fail(c, '仅管理员可管理基酒与配料目录', 403, 403)
+  }
   const id = parsePositiveId(c.req.param('id'))
   if (!id) return fail(c, '无效的基酒 ID', 400)
 
@@ -155,6 +161,9 @@ cocktail.put('/bases/:id', requirePermission('cocktail:creation:edit'), async (c
 
 // DELETE /api/cocktail/bases/:id
 cocktail.delete('/bases/:id', requirePermission('cocktail:creation:delete'), async (c) => {
+  if (!isAdmin(c.get('user'))) {
+    return fail(c, '仅管理员可管理基酒与配料目录', 403, 403)
+  }
   const id = parsePositiveId(c.req.param('id'))
   if (!id) return fail(c, '无效的基酒 ID', 400)
 
@@ -186,6 +195,9 @@ cocktail.get('/ingredients', async (c) => {
 
 // POST /api/cocktail/ingredients
 cocktail.post('/ingredients', requirePermission('cocktail:creation:edit'), async (c) => {
+  if (!isAdmin(c.get('user'))) {
+    return fail(c, '仅管理员可管理基酒与配料目录', 403, 403)
+  }
   const body = await c.req.json().catch(() => null)
   const parsed = ingredientSchema.safeParse(body)
   if (!parsed.success) return fail(c, parsed.error.errors[0]?.message || '参数错误', 400)
@@ -203,6 +215,9 @@ cocktail.post('/ingredients', requirePermission('cocktail:creation:edit'), async
 
 // PUT /api/cocktail/ingredients/:id
 cocktail.put('/ingredients/:id', requirePermission('cocktail:creation:edit'), async (c) => {
+  if (!isAdmin(c.get('user'))) {
+    return fail(c, '仅管理员可管理基酒与配料目录', 403, 403)
+  }
   const id = parsePositiveId(c.req.param('id'))
   if (!id) return fail(c, '无效的配料 ID', 400)
 
@@ -243,8 +258,26 @@ cocktail.put('/ingredients/:id', requirePermission('cocktail:creation:edit'), as
 
 // DELETE /api/cocktail/ingredients/:id
 cocktail.delete('/ingredients/:id', requirePermission('cocktail:creation:delete'), async (c) => {
+  if (!isAdmin(c.get('user'))) {
+    return fail(c, '仅管理员可管理基酒与配料目录', 403, 403)
+  }
   const id = parsePositiveId(c.req.param('id'))
   if (!id) return fail(c, '无效的配料 ID', 400)
+
+  const creations = await c.env.DB.prepare('SELECT ingredients FROM cocktail_creation').all<{
+    ingredients: string
+  }>()
+  const usedCount = creations.results.filter((r) => {
+    try {
+      const list = JSON.parse(r.ingredients || '[]') as Array<{ id?: unknown; ingredientId?: unknown }>
+      return Array.isArray(list) && list.some((it) => Number(it.id ?? it.ingredientId) === id)
+    } catch {
+      return false
+    }
+  }).length
+  if (usedCount > 0) {
+    return fail(c, `该配料已被 ${usedCount} 款特调引用，请先调整配方或将其设为停用`, 400)
+  }
 
   const res = await c.env.DB.prepare('DELETE FROM cocktail_ingredient WHERE id = ?').bind(id).run()
   if ((res.meta.changes ?? 0) === 0) return fail(c, '配料不存在', 404)

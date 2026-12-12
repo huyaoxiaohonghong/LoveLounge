@@ -57,15 +57,18 @@ function cleanupWidget() {
   }
 }
 
+let mountSeq = 0
+
 async function mountWidget() {
   if (!props.sitekey || !containerRef.value) return
+  const seq = ++mountSeq
   loading.value = true
   loadError.value = ''
   cleanupWidget()
 
   try {
     const api = await loadTurnstileApi()
-    if (destroyed || !containerRef.value) return
+    if (destroyed || !containerRef.value || seq !== mountSeq) return
     widgetId = api.render(containerRef.value, {
       sitekey: props.sitekey,
       action: props.action,

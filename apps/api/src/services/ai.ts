@@ -1,7 +1,7 @@
 import type { AIModelInfo, CocktailCreation, OptimizeMessageStyle } from '@lovelounge/shared'
 import type { Bindings } from '../types/env'
 import { decryptSecret, encryptSecret, getEncryptionKey, maskApiKey } from '../lib/crypto'
-import { CACHE_KEYS, kvGetJson, kvSetJson } from '../lib/cache'
+import { CACHE_KEYS, kvDelete, kvGetJson, kvSetJson } from '../lib/cache'
 import { saveGeneratedImageToR2 } from './r2'
 
 interface RawAIConfigRow {
@@ -33,20 +33,25 @@ const AI_FETCH_TIMEOUT_MS = 30_000
 const BLOCKED_HOST_PATTERNS = [
   /^localhost$/i,
   /^127\./,
+  /^0\./,
   /^10\./,
   /^192\.168\./,
   /^169\.254\./,
-  /^0\.0\.0\.0$/,
+  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
   /^172\.(1[6-9]|2\d|3[01])\./,
+  /^\[?::\]?$/,
   /^\[?::1\]?$/,
+  /^\[?::ffff:/i,
   /^\[?fe80:/i,
   /^\[?fc/i,
   /^\[?fd/i,
+  /^metadata\.goog$/i,
+  /^metadata\.google\.internal$/i,
   /\.internal$/i,
   /\.local$/i
 ]
 
-function normalizeAndValidateUrl(url: string): string {
+export function normalizeAndValidateUrl(url: string): string {
   const trimmed = url.trim()
   let parsed: URL
   try {
@@ -64,9 +69,23 @@ function normalizeAndValidateUrl(url: string): string {
   return trimmed.endsWith('/') ? trimmed.slice(0, -1) : trimmed
 }
 
+function isGoogleNativeUrl(urlStr: string): boolean {
+  try {
+    const parsed = new URL(urlStr)
+    const host = parsed.hostname.toLowerCase()
+    return (
+      (host === 'generativelanguage.googleapis.com' || host.endsWith('.googleapis.com')) &&
+      !parsed.pathname.includes('/openai')
+    )
+  } catch {
+    return false
+  }
+}
+
 function fetchWithTimeout(input: string, init?: RequestInit): Promise<Response> {
   return fetch(input, {
     ...init,
+    redirect: 'error',
     signal: AbortSignal.timeout(AI_FETCH_TIMEOUT_MS)
   })
 }
@@ -129,7 +148,8 @@ export async function saveAIConfig(
     encryptedKey = await encryptSecret(params.apiKey, keyMaterial)
   }
 
-  const baseUrl = params.baseUrl?.trim() || existing?.base_url || ''
+  const rawBaseUrl = params.baseUrl?.trim() || existing?.base_url || ''
+  const baseUrl = rawBaseUrl ? normalizeAndValidateUrl(rawBaseUrl) : ''
   const model = params.model?.trim() || existing?.model || ''
 
   if (!existing) {
@@ -148,6 +168,8 @@ export async function saveAIConfig(
       .bind(baseUrl, encryptedKey, model, params.type)
       .run()
   }
+
+  await kvDelete(env.CACHE, CACHE_KEYS.aiModels(params.type))
 }
 
 export async function testAIConnection(
@@ -158,19 +180,29 @@ export async function testAIConnection(
     return { success: false, models: [], message: 'URL 不能为空' }
   }
 
-  let effectiveKey = params.apiKey ?? ''
-  if (!effectiveKey || effectiveKey.includes('***')) {
-    const saved = await getDecryptedAIConfig(env, params.type)
-    effectiveKey = saved.apiKey
-  }
-
   let normalized: string
   try {
     normalized = normalizeAndValidateUrl(params.baseUrl)
   } catch (err) {
     return { success: false, models: [], message: err instanceof Error ? err.message : 'URL 无效' }
   }
-  const isGoogleNative = normalized.includes('googleapis.com') && !normalized.includes('/openai')
+
+  let effectiveKey = params.apiKey ?? ''
+  if (!effectiveKey || effectiveKey.includes('***')) {
+    const saved = await getDecryptedAIConfig(env, params.type)
+    const savedOrigin = saved.baseUrl ? new URL(normalizeAndValidateUrl(saved.baseUrl)).origin : ''
+    const nextOrigin = new URL(normalized).origin
+    if (!savedOrigin || savedOrigin !== nextOrigin) {
+      return {
+        success: false,
+        models: [],
+        message: '更换 API Base URL 时请重新提供 API Key，不能复用已保存密钥'
+      }
+    }
+    effectiveKey = saved.apiKey
+  }
+
+  const isGoogleNative = isGoogleNativeUrl(normalized)
   const url = isGoogleNative && effectiveKey
     ? `${normalized}/models?key=${encodeURIComponent(effectiveKey)}`
     : `${normalized}/models`
@@ -293,7 +325,7 @@ export async function runTextCompletion(
   if (cfg.baseUrl) {
     const normalized = normalizeAndValidateUrl(cfg.baseUrl)
     const model = cfg.model || 'gpt-4o-mini'
-    const isGoogleNative = normalized.includes('googleapis.com') && !normalized.includes('/openai')
+    const isGoogleNative = isGoogleNativeUrl(normalized)
 
     if (isGoogleNative) {
       const url = `${normalized}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`
@@ -422,7 +454,7 @@ export async function callImageGenerationApi(
   if (cfg.baseUrl) {
     const normalized = normalizeAndValidateUrl(cfg.baseUrl)
     const model = cfg.model || 'dall-e-3'
-    const isGoogleNative = normalized.includes('googleapis.com') && !normalized.includes('/openai')
+    const isGoogleNative = isGoogleNativeUrl(normalized)
 
     if (isGoogleNative) {
       const url = `${normalized}/models/${encodeURIComponent(model)}:predict?key=${encodeURIComponent(cfg.apiKey)}`

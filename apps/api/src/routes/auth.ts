@@ -14,15 +14,23 @@ import {
   type CachedSession
 } from '../lib/cache'
 import { authMiddleware } from '../middleware/auth'
-import { uploadFileToR2AndSave } from '../services/r2'
-import { verifyTurnstileToken } from '../lib/turnstile'
+import { uploadFileToR2AndSave, validateUploadPayload } from '../services/r2'
+import {
+  buildAdminSessionSetCookie,
+  HUMAN_PASS_COOKIE_NAME,
+  isTurnstileEnforced,
+  readCookie,
+  verifyHumanPass,
+  verifyTurnstileToken
+} from '../lib/turnstile'
 
 const auth = new Hono<AppEnv>()
 
 const loginSchema = z.object({
-  username: z.string().min(1, '请输入用户名'),
-  password: z.string().min(1, '请输入密码'),
-  'cf-turnstile-response': z.string().optional().default('')
+  username: z.string().min(1, '请输入用户名').max(50),
+  password: z.string().min(1, '请输入密码').max(128),
+  'cf-turnstile-response': z.string().optional().default(''),
+  rememberMe: z.boolean().optional()
 })
 
 const profileSchema = z.object({
@@ -97,7 +105,7 @@ auth.post('/login', async (c) => {
     return fail(c, parsed.error.errors[0]?.message || '参数错误', 400)
   }
 
-  const { username, password } = parsed.data
+  const { username, password, rememberMe } = parsed.data
   const clientIp =
     (c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || '127.0.0.1')
       .split(',')[0]
@@ -109,13 +117,28 @@ auth.post('/login', async (c) => {
     return fail(c, '登录尝试次数过多，请 10 分钟后再试', 429, 429)
   }
 
-  const turnstileCheck = await verifyTurnstileToken(
-    c.env,
-    parsed.data['cf-turnstile-response'],
-    'admin_login',
-    clientIp
-  )
-  if (!turnstileCheck.ok) {
+  let humanVerified = !isTurnstileEnforced(c.env)
+  if (!humanVerified) {
+    const reqHost = (c.req.header('X-Forwarded-Host') || new URL(c.req.url).hostname)
+      .split(',')[0]
+      .trim()
+      .toLowerCase()
+      .split(':')[0]
+    const passCookie = readCookie(c.req.header('Cookie'), HUMAN_PASS_COOKIE_NAME)
+    if (passCookie && (await verifyHumanPass(passCookie, 'admin', c.env, reqHost))) {
+      humanVerified = true
+    } else if (parsed.data['cf-turnstile-response']) {
+      const turnstileCheck = await verifyTurnstileToken(
+        c.env,
+        parsed.data['cf-turnstile-response'],
+        'admin_login',
+        clientIp
+      )
+      humanVerified = turnstileCheck.ok
+    }
+  }
+
+  if (!humanVerified) {
     return fail(c, '人机安全验证未通过或已过期，请重新完成验证', 403, 403)
   }
 
@@ -134,14 +157,14 @@ auth.post('/login', async (c) => {
     return fail(c, '用户名或密码错误', 401)
   }
 
-  if (Number(userRow.status) !== 1) {
-    return fail(c, '账号已被禁用，请联系管理员', 403)
-  }
-
   const valid = await verifyPassword(password, String(userRow.password ?? ''))
   if (!valid) {
     await recordFailure()
     return fail(c, '用户名或密码错误', 401)
+  }
+
+  if (Number(userRow.status) !== 1) {
+    return fail(c, '账号已被禁用，请联系管理员', 403)
   }
 
   if (failState.count > 0) {
@@ -171,6 +194,7 @@ auth.post('/login', async (c) => {
   }
 
   await saveSession(c.env.CACHE, session)
+  c.header('Set-Cookie', buildAdminSessionSetCookie(c, token, rememberMe !== false))
   return ok(c, { token }, '登录成功')
 })
 
@@ -200,6 +224,7 @@ auth.get('/info', authMiddleware, async (c) => {
 auth.post('/logout', authMiddleware, async (c) => {
   const user = c.get('user')!
   await revokeSession(c.env.CACHE, user.jti, user.userId)
+  c.header('Set-Cookie', buildAdminSessionSetCookie(c, null))
   return ok(c, null, '已退出登录')
 })
 
@@ -255,18 +280,20 @@ auth.post('/avatar', authMiddleware, async (c) => {
     return fail(c, '请选择要上传的头像文件', 400)
   }
   const file = raw as { name?: string; type?: string; size: number; arrayBuffer: () => Promise<ArrayBuffer> }
-  const mimeType = file.type || ''
-  if (!mimeType.startsWith('image/')) {
-    return fail(c, '仅支持图片格式的头像', 400)
-  }
   if (file.size > 5 * 1024 * 1024) {
     return fail(c, '头像大小不能超过 5MB', 400)
   }
 
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const checked = validateUploadPayload(bytes, file.type || '', { imageOnly: true })
+  if (!checked.ok) {
+    return fail(c, checked.message, 400)
+  }
+
   const uploaded = await uploadFileToR2AndSave(c.env, {
-    data: await file.arrayBuffer(),
-    originalName: file.name || 'avatar.png',
-    contentType: mimeType,
+    data: bytes,
+    originalName: file.name || `avatar.${checked.ext}`,
+    contentType: checked.mime,
     folder: 'avatars',
     userId: user.userId
   })

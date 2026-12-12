@@ -519,7 +519,11 @@ function handleExport() {
     message.warning('当前页暂无可导出的用户数据')
     return
   }
-  const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`
+  const escapeCsv = (val: unknown) => {
+    const raw = String(val ?? '')
+    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+    return `"${safe.replace(/"/g, '""')}"`
+  }
   const header = ['ID', '用户名', '昵称', '角色', '邮箱', '手机号', '状态', '创建时间']
   const rows = dataList.value.map((u) => [
     u.id,
@@ -538,7 +542,7 @@ function handleExport() {
   link.href = url
   link.download = `lovelounge-users-${new Date().toISOString().slice(0, 10)}.csv`
   link.click()
-  URL.revokeObjectURL(url)
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   message.success(`已导出 ${dataList.value.length} 条用户记录（CSV）`)
 }
 

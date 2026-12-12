@@ -215,10 +215,40 @@ export function readCookie(cookieHeader: string | undefined, name: string): stri
     if (idx <= 0) continue
     const k = part.slice(0, idx).trim()
     if (k === name) {
-      return decodeURIComponent(part.slice(idx + 1).trim())
+      try {
+        return decodeURIComponent(part.slice(idx + 1).trim())
+      } catch {
+        return null
+      }
     }
   }
   return null
+}
+
+export const ADMIN_SESSION_COOKIE_NAME = 'll_admin_session'
+
+export function buildAdminSessionSetCookie(
+  c: Context<AppEnv>,
+  token: string | null,
+  persistent = true
+): string {
+  const url = new URL(c.req.url)
+  const isHttps = url.protocol === 'https:' || c.env.APP_ENV === 'production'
+  const attrs = [
+    `${ADMIN_SESSION_COOKIE_NAME}=${token ? encodeURIComponent(token) : ''}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax'
+  ]
+  if (!token) {
+    attrs.push('Max-Age=0')
+  } else if (persistent) {
+    attrs.push('Max-Age=86400')
+  }
+  if (isHttps) {
+    attrs.push('Secure')
+  }
+  return attrs.join('; ')
 }
 
 export function buildHumanPassSetCookie(c: Context<AppEnv>, cookieValue: string): string {

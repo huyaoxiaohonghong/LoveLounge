@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { SysRole } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
 import { hashPassword } from '../lib/crypto'
-import { mapRole, mapUser, parsePagination } from '../lib/db'
+import { mapRole, mapUser, parsePagination, parsePositiveId } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
 import { revokeAllUserSessions } from '../lib/cache'
 import { authMiddleware, requirePermission } from '../middleware/auth'
@@ -158,9 +158,15 @@ users.post('/', requirePermission('system:user:add'), async (c) => {
   return ok(c, { id: newUserId }, '创建用户成功')
 })
 
+const updateStatusSchema = z.object({
+  status: z.union([z.literal(0), z.literal(1)])
+})
+
 // PUT /api/users/:id
 users.put('/:id', requirePermission('system:user:edit'), async (c) => {
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的用户 ID', 400)
+
   const body = await c.req.json().catch(() => null)
   const parsed = updateUserSchema.safeParse(body)
   if (!parsed.success) {
@@ -168,7 +174,14 @@ users.put('/:id', requirePermission('system:user:edit'), async (c) => {
   }
 
   const data = parsed.data
-  await c.env.DB.prepare(
+  if (id === 1 && data.status === 0) {
+    return fail(c, '不能禁用超级管理员', 400)
+  }
+  if (id === 1 && data.roleIds && !data.roleIds.includes(1)) {
+    return fail(c, '不能移除超级管理员角色', 400)
+  }
+
+  const updateRes = await c.env.DB.prepare(
     `UPDATE sys_user
      SET nickname = COALESCE(?, nickname),
          email = COALESCE(?, email),
@@ -187,19 +200,20 @@ users.put('/:id', requirePermission('system:user:edit'), async (c) => {
       id
     )
     .run()
-
-  if (data.roleIds) {
-    await c.env.DB.prepare('DELETE FROM sys_user_role WHERE user_id = ?').bind(id).run()
-    if (data.roleIds.length > 0) {
-      await c.env.DB.batch(
-        data.roleIds.map((rid) =>
-          c.env.DB.prepare('INSERT OR IGNORE INTO sys_user_role (user_id, role_id) VALUES (?, ?)').bind(id, rid)
-        )
-      )
-    }
+  if ((updateRes.meta.changes ?? 0) === 0) {
+    return fail(c, '用户不存在', 404)
   }
 
-  if (data.status === 0) {
+  if (data.roleIds) {
+    await c.env.DB.batch([
+      c.env.DB.prepare('DELETE FROM sys_user_role WHERE user_id = ?').bind(id),
+      ...data.roleIds.map((rid) =>
+        c.env.DB.prepare('INSERT OR IGNORE INTO sys_user_role (user_id, role_id) VALUES (?, ?)').bind(id, rid)
+      )
+    ])
+  }
+
+  if (data.status === 0 || data.roleIds) {
     await revokeAllUserSessions(c.env.CACHE, id)
   }
 
@@ -245,16 +259,28 @@ users.delete('/:id', requirePermission('system:user:delete'), async (c) => {
 
 // PUT /api/users/:id/status
 users.put('/:id/status', requirePermission('system:user:edit'), async (c) => {
-  const id = Number(c.req.param('id'))
-  const body = (await c.req.json().catch(() => ({}))) as { status?: number }
-  const status = Number(body.status)
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的用户 ID', 400)
+
+  const body = await c.req.json().catch(() => null)
+  const parsed = updateStatusSchema.safeParse(body)
+  if (!parsed.success) {
+    return fail(c, '状态值必须为 0 或 1', 400)
+  }
+
+  const { status } = parsed.data
   if (id === 1 && status === 0) {
     return fail(c, '不能禁用超级管理员', 400)
   }
 
-  await c.env.DB.prepare(`UPDATE sys_user SET status = ?, update_time = datetime('now') WHERE id = ?`)
-    .bind(status ? 1 : 0, id)
+  const res = await c.env.DB.prepare(
+    `UPDATE sys_user SET status = ?, update_time = datetime('now') WHERE id = ? AND deleted = 0`
+  )
+    .bind(status, id)
     .run()
+  if ((res.meta.changes ?? 0) === 0) {
+    return fail(c, '用户不存在', 404)
+  }
 
   if (status === 0) {
     await revokeAllUserSessions(c.env.CACHE, id)

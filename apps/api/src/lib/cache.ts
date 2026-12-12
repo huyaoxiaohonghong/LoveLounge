@@ -3,6 +3,7 @@
 export const CACHE_KEYS = {
   session: (jti: string) => `session:${jti}`,
   userSessions: (userId: number) => `user_sessions:${userId}`,
+  userRevokedBefore: (userId: number) => `user_revoked_before:${userId}`,
   loginAttempts: (ip: string, username: string) => `auth:fail:${ip}:${username.toLowerCase()}`,
   galaxyCards: 'galaxy:love_cards',
   galaxyCocktails: 'galaxy:cocktails',
@@ -40,13 +41,26 @@ export async function kvGetJson<T>(kv: KVNamespace, key: string): Promise<T | nu
   }
 }
 
+const MIN_KV_TTL_SECONDS = 60
+
+export async function kvPutWithTtl(
+  kv: KVNamespace,
+  key: string,
+  value: string,
+  expirationTtl = MIN_KV_TTL_SECONDS
+): Promise<void> {
+  const safeTtl = Math.max(MIN_KV_TTL_SECONDS, Math.floor(expirationTtl))
+  await kv.put(key, value, { expirationTtl: safeTtl })
+}
+
 export async function kvSetJson(
   kv: KVNamespace,
   key: string,
   value: unknown,
   expirationTtl = 300
 ): Promise<void> {
-  await kv.put(key, JSON.stringify(value), { expirationTtl })
+  const safeTtl = Math.max(MIN_KV_TTL_SECONDS, Math.floor(expirationTtl))
+  await kv.put(key, JSON.stringify(value), { expirationTtl: safeTtl })
 }
 
 export async function kvDelete(kv: KVNamespace, ...keys: string[]): Promise<void> {
@@ -62,8 +76,22 @@ export async function saveSession(kv: KVNamespace, session: CachedSession): Prom
 
   // Track active JTIs per user so password change / disable can revoke all sessions
   const existing = (await kvGetJson<string[]>(kv, CACHE_KEYS.userSessions(session.userId))) ?? []
-  const next = Array.from(new Set([...existing.slice(-9), session.jti]))
-  await kvSetJson(kv, CACHE_KEYS.userSessions(session.userId), next, SESSION_TTL_SECONDS)
+  const uniqueExisting = existing.filter((id) => id !== session.jti)
+  const overflowCount = Math.max(0, uniqueExisting.length - 9)
+  const evicted = overflowCount > 0 ? uniqueExisting.slice(0, overflowCount) : []
+  const next = [...uniqueExisting.slice(overflowCount), session.jti]
+
+  await Promise.all([
+    ...evicted.map((jti) => kv.delete(CACHE_KEYS.session(jti))),
+    kvSetJson(kv, CACHE_KEYS.userSessions(session.userId), next, SESSION_TTL_SECONDS)
+  ])
+}
+
+export async function getUserRevokedBefore(kv: KVNamespace, userId: number): Promise<number> {
+  const raw = await kv.get(CACHE_KEYS.userRevokedBefore(userId))
+  if (!raw) return 0
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
 }
 
 export async function getSession(kv: KVNamespace, jti: string): Promise<CachedSession | null> {
@@ -85,9 +113,11 @@ export async function revokeSession(kv: KVNamespace, jti: string, userId?: numbe
 
 export async function revokeAllUserSessions(kv: KVNamespace, userId: number): Promise<void> {
   const existing = (await kvGetJson<string[]>(kv, CACHE_KEYS.userSessions(userId))) ?? []
+  const revokedAt = String(Math.floor(Date.now() / 1000))
   await Promise.all([
     ...existing.map((jti) => kv.delete(CACHE_KEYS.session(jti))),
-    kv.delete(CACHE_KEYS.userSessions(userId))
+    kv.delete(CACHE_KEYS.userSessions(userId)),
+    kvPutWithTtl(kv, CACHE_KEYS.userRevokedBefore(userId), revokedAt, SESSION_TTL_SECONDS)
   ])
 }
 

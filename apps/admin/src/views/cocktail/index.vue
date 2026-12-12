@@ -710,6 +710,12 @@ onMounted(() => {
     opacity: 0;
     transition: opacity 0.2s;
   }
+
+  @media (hover: none) {
+    .cocktail-actions {
+      opacity: 1;
+    }
+  }
 }
 
 .pagination-wrap {

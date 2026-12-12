@@ -853,12 +853,17 @@ watch(planetSignature, () => {
   controller?.setData(galaxyNodes.value)
 })
 
+let isUnmounted = false
+
 onMounted(async () => {
   await fetchData()
-  initScene()
+  if (!isUnmounted) {
+    initScene()
+  }
 })
 
 onUnmounted(() => {
+  isUnmounted = true
   stopTour()
   controller?.dispose()
   controller = null

@@ -18,6 +18,7 @@ import {
   invalidateCocktailCache,
   invalidateLoveCardCache,
   kvGetJson,
+  kvPutWithTtl,
   kvSetJson
 } from '../lib/cache'
 import {
@@ -397,16 +398,31 @@ publicRoutes.post('/mood-match', async (c) => {
   let bartenderNote = buildCuratedBartenderNote(mood, flavor, best.drink)
   let aiPowered = false
 
-  // Best-effort AI bartender whisper when admin has configured an AI text key (rate-limited per IP)
+  // Best-effort AI bartender whisper when admin has configured an AI text key (rate-limited per IP & human-pass gated)
   const ip = getClientIp(c)
   const aiLimitKey = CACHE_KEYS.publicMoodAiLimit(ip)
-  const aiRecent = await c.env.CACHE.get(aiLimitKey)
-  if (!aiRecent) {
+  let canUseAi = !(await c.env.CACHE.get(aiLimitKey))
+  if (canUseAi && isTurnstileEnforced(c.env)) {
+    const reqHost = (c.req.header('X-Forwarded-Host') || new URL(c.req.url).hostname)
+      .split(',')[0]
+      .trim()
+      .toLowerCase()
+      .split(':')[0]
+    const cookieVal = readCookie(c.req.header('Cookie'), HUMAN_PASS_COOKIE_NAME)
+    const verifiedPass = cookieVal
+      ? await verifyHumanPass(cookieVal, 'web', c.env, reqHost)
+      : null
+    canUseAi = Boolean(verifiedPass)
+  }
+
+  if (canUseAi) {
     const aiCfg = await c.env.DB.prepare(
       "SELECT base_url, api_key FROM ai_config WHERE config_type = 'text' AND enabled = 1 LIMIT 1"
     ).first<{ base_url: string; api_key: string }>()
     if (aiCfg?.base_url && aiCfg?.api_key) {
       try {
+        // Reserve rate-limit window before external LLM call to prevent concurrent bursts
+        await kvPutWithTtl(c.env.CACHE, aiLimitKey, '1', 60)
         const prompt = `访客心情：${MOOD_LABELS[mood]}；偏爱风味：${FLAVOR_LABELS[flavor]}；酒精度倾向：${STRENGTH_LABELS[strength]}。推荐特调：「${best.drink.name}」（基酒：${best.drink.baseName}，风味：${best.drink.description}）。`
         const aiRes = await runTextCompletion(
           c.env,
@@ -417,7 +433,6 @@ publicRoutes.post('/mood-match', async (c) => {
         if (aiRes.text) {
           bartenderNote = aiRes.text.slice(0, 140)
           aiPowered = true
-          await c.env.CACHE.put(aiLimitKey, '1', { expirationTtl: 30 })
         }
       } catch {
         // Silently keep curated sommelier note so public users never see AI errors
@@ -587,7 +602,7 @@ publicRoutes.post('/love-cards/:id/view', async (c) => {
     return fail(c, '卡片不存在或未公开', 404, 404)
   }
 
-  await c.env.CACHE.put(dedupeKey, '1', { expirationTtl: 30 })
+  await kvPutWithTtl(c.env.CACHE, dedupeKey, '1', 60)
   return ok(c, { counted: true })
 })
 
@@ -650,7 +665,7 @@ publicRoutes.post('/cocktails/:id/view', async (c) => {
     return fail(c, '鸡尾酒不存在或未公开', 404, 404)
   }
 
-  await c.env.CACHE.put(dedupeKey, '1', { expirationTtl: 30 })
+  await kvPutWithTtl(c.env.CACHE, dedupeKey, '1', 60)
   return ok(c, { counted: true })
 })
 

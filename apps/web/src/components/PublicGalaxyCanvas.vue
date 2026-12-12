@@ -409,9 +409,8 @@ onUnmounted(() => {
             ×
           </button>
 
-          <div v-if="selectedCocktail" class="dock-poster-wrap">
+          <div v-if="selectedCocktail?.imageUrl" class="dock-poster-wrap">
             <img
-              v-if="selectedCocktail.imageUrl"
               :src="resolveAssetUrl(selectedCocktail.imageUrl)"
               :alt="selectedCocktail.name"
               class="dock-poster"

@@ -235,7 +235,7 @@ a {
 
   .ant-table-thead > tr > th {
     background: $bg-dark-3 !important;
-    color: $primary-color !important;
+    color: var(--ll-primary, #{$primary-color}) !important;
     font-family: $font-mono;
     font-size: 12px;
     font-weight: 600;
@@ -264,15 +264,14 @@ a {
 }
 
 .ant-btn-primary {
-  background: $primary-color !important;
-  border: 1px solid $primary-color !important;
+  background: var(--ll-primary, #{$primary-color}) !important;
+  border: 1px solid var(--ll-primary, #{$primary-color}) !important;
   color: $on-primary !important;
   font-weight: 600;
   box-shadow: none !important;
 
   &:hover:not(:disabled) {
-    background: $primary-light !important;
-    border-color: $primary-light !important;
+    filter: brightness(1.08);
     color: $on-primary !important;
     transform: translateY(-1px);
   }
@@ -285,13 +284,13 @@ a {
 
   &:hover:not(:disabled) {
     background: $bg-dark-4 !important;
-    border-color: rgba($primary-color, 0.45) !important;
-    color: $primary-color !important;
+    border-color: var(--ll-primary, #{$primary-color}) !important;
+    color: var(--ll-primary, #{$primary-color}) !important;
   }
 }
 
 .ant-btn-link {
-  color: $primary-color !important;
+  color: var(--ll-primary, #{$primary-color}) !important;
 
   &:hover {
     color: $text-primary !important;
@@ -314,7 +313,7 @@ a {
   &:hover,
   &:focus,
   &:focus-within {
-    border-color: rgba($primary-color, 0.58) !important;
+    border-color: var(--ll-primary, #{$primary-color}) !important;
     box-shadow: 0 0 0 2px rgba($primary-color, 0.12) !important;
   }
 }

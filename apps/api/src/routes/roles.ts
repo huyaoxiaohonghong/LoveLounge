@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import type { AppEnv } from '../types/env'
-import { mapRole, parsePagination } from '../lib/db'
+import { mapRole, parsePagination, parsePositiveId } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
 import { revokeAllUserSessions } from '../lib/cache'
 import { authMiddleware, requirePermission } from '../middleware/auth'
@@ -99,10 +99,27 @@ roles.post('/', requirePermission('system:role:edit'), async (c) => {
   return ok(c, { id: Number(res.meta.last_row_id) }, '创建角色成功')
 })
 
+const roleStatusSchema = z.object({
+  status: z.union([z.literal(0), z.literal(1)])
+})
+
 // PUT /api/roles/:id
 roles.put('/:id', requirePermission('system:role:edit'), async (c) => {
-  const id = Number(c.req.param('id'))
-  const body = (await c.req.json().catch(() => ({}))) as Partial<z.infer<typeof roleSchema>>
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的角色 ID', 400)
+
+  const body = await c.req.json().catch(() => null)
+  const parsed = roleSchema.partial().safeParse(body)
+  if (!parsed.success) return fail(c, parsed.error.errors[0]?.message || '参数错误', 400)
+
+  const d = parsed.data
+  const existing = await c.env.DB.prepare('SELECT code FROM sys_role WHERE id = ? AND deleted = 0')
+    .bind(id)
+    .first<{ code: string }>()
+  if (!existing) return fail(c, '角色不存在', 404)
+  if (existing.code === 'admin' && d.status === 0) {
+    return fail(c, '不能禁用超级管理员角色', 400)
+  }
 
   await c.env.DB.prepare(
     `UPDATE sys_role
@@ -113,23 +130,36 @@ roles.put('/:id', requirePermission('system:role:edit'), async (c) => {
          update_time = datetime('now')
      WHERE id = ? AND deleted = 0`
   )
-    .bind(body.name ?? null, body.description ?? null, body.sort ?? null, body.status ?? null, id)
+    .bind(d.name ?? null, d.description ?? null, d.sort ?? null, d.status ?? null, id)
     .run()
+
+  if (d.status !== undefined) {
+    await revokeSessionsForRole(c.env, id)
+  }
 
   return ok(c, null, '更新角色成功')
 })
 
 // PUT /api/roles/:id/status
 roles.put('/:id/status', requirePermission('system:role:edit'), async (c) => {
-  const id = Number(c.req.param('id'))
-  const body = (await c.req.json().catch(() => ({}))) as { status?: number }
-  const role = await c.env.DB.prepare('SELECT code FROM sys_role WHERE id = ?').bind(id).first<{ code: string }>()
-  if (role?.code === 'admin' && Number(body.status) === 0) {
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的角色 ID', 400)
+
+  const body = await c.req.json().catch(() => null)
+  const parsed = roleStatusSchema.safeParse(body)
+  if (!parsed.success) return fail(c, '状态值必须为 0 或 1', 400)
+
+  const { status } = parsed.data
+  const role = await c.env.DB.prepare('SELECT code FROM sys_role WHERE id = ? AND deleted = 0')
+    .bind(id)
+    .first<{ code: string }>()
+  if (!role) return fail(c, '角色不存在', 404)
+  if (role.code === 'admin' && status === 0) {
     return fail(c, '不能禁用超级管理员角色', 400)
   }
 
   await c.env.DB.prepare(`UPDATE sys_role SET status = ?, update_time = datetime('now') WHERE id = ?`)
-    .bind(body.status ? 1 : 0, id)
+    .bind(status, id)
     .run()
   await revokeSessionsForRole(c.env, id)
   return ok(c, null, '状态更新成功')
@@ -137,9 +167,14 @@ roles.put('/:id/status', requirePermission('system:role:edit'), async (c) => {
 
 // DELETE /api/roles/:id
 roles.delete('/:id', requirePermission('system:role:edit'), async (c) => {
-  const id = Number(c.req.param('id'))
-  const role = await c.env.DB.prepare('SELECT code FROM sys_role WHERE id = ?').bind(id).first<{ code: string }>()
-  if (role?.code === 'admin') return fail(c, '不能删除超级管理员角色', 400)
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的角色 ID', 400)
+
+  const role = await c.env.DB.prepare('SELECT code FROM sys_role WHERE id = ? AND deleted = 0')
+    .bind(id)
+    .first<{ code: string }>()
+  if (!role) return fail(c, '角色不存在', 404)
+  if (role.code === 'admin') return fail(c, '不能删除超级管理员角色', 400)
 
   await c.env.DB.prepare(`UPDATE sys_role SET deleted = 1, update_time = datetime('now') WHERE id = ?`)
     .bind(id)

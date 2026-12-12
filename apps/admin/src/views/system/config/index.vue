@@ -74,6 +74,7 @@ const formState = reactive({
 })
 
 const configList = ref<SysConfig[]>([])
+const originalValues = ref<Record<string, string>>({})
 
 const columns = [
   { title: '配置键', dataIndex: 'configKey', key: 'configKey', width: 230 },
@@ -86,7 +87,9 @@ async function loadData() {
   try {
     const res = await getSystemConfigs()
     configList.value = res.data || []
+    const snap: Record<string, string> = {}
     for (const item of configList.value) {
+      snap[item.configKey] = item.configValue
       if (item.configKey === 'site_name') formState.site_name = item.configValue
       if (item.configKey === 'site_description') formState.site_description = item.configValue
       if (item.configKey === 'site_logo') formState.site_logo = item.configValue
@@ -94,6 +97,7 @@ async function loadData() {
       if (item.configKey === 'allow_public_card_submit') allowPublicCardSubmit.value = item.configValue !== '0'
       if (item.configKey === 'public_card_auto_approve') publicCardAutoApprove.value = item.configValue !== '0'
     }
+    originalValues.value = snap
   } finally {
     loading.value = false
   }
@@ -126,7 +130,11 @@ async function handleSave() {
 }
 
 async function handleInlineUpdate(record: SysConfig) {
+  if (record.configValue === originalValues.value[record.configKey]) {
+    return
+  }
   await updateSystemConfig(record.configKey, record.configValue, record.description)
+  originalValues.value[record.configKey] = record.configValue
   message.success(`配置 ${record.configKey} 已更新`)
   await loadData()
 }

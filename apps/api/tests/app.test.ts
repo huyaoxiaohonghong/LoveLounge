@@ -80,7 +80,10 @@ function createMemoryKV(): KVNamespace {
       if (raw === undefined) return null
       return type === 'json' ? JSON.parse(raw) : raw
     },
-    async put(key: string, value: string) {
+    async put(key: string, value: string, options?: KVNamespacePutOptions) {
+      if (options?.expirationTtl !== undefined && options.expirationTtl < 60) {
+        throw new Error(`KV PUT failed: expirationTtl must be >= 60, got ${options.expirationTtl}`)
+      }
       store.set(key, String(value))
     },
     async delete(key: string) {
@@ -907,5 +910,178 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     } finally {
       globalThis.fetch = origFetch
     }
+  })
+
+  it('enforces P0 security & stability regressions (KV TTL >= 60, IDOR, MIME, NaN bypass, SSRF, cookie session & role revocation)', async () => {
+    // 1. Public view endpoints & malformed Cookie header never throw HTTP 500
+    const viewCardRes = await req('/api/public/love-cards/1/view', { method: 'POST' })
+    expect(viewCardRes.status).toBe(200)
+    const viewCocktailRes = await req('/api/public/cocktails/1/view', { method: 'POST' })
+    expect(viewCocktailRes.status).toBe(200)
+    const malformedCookieRes = await req('/api/public/turnstile/status', {
+      headers: { Cookie: 'll_human_pass=%E0%A4%A' }
+    })
+    expect(malformedCookieRes.status).toBe(200)
+
+    // 2. HttpOnly ll_admin_session cookie issued on login works without Authorization header
+    const adminCookieLogin = await req('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: 'admin123', rememberMe: true })
+    })
+    expect(adminCookieLogin.status).toBe(200)
+    const setCookieHeader = adminCookieLogin.headers.get('set-cookie') || ''
+    expect(setCookieHeader).toContain('ll_admin_session=')
+    expect(setCookieHeader).toContain('HttpOnly')
+    const cookieTokenMatch = setCookieHeader.match(/ll_admin_session=([^;]+)/)
+    const cookieMeRes = await req('/api/auth/info', {
+      headers: { Cookie: `ll_admin_session=${cookieTokenMatch?.[1]}` }
+    })
+    expect(cookieMeRes.status).toBe(200)
+
+    // 3. Restore regular role (role_id=2) full seeded menus and create isolated regular user 'bob_audit'
+    await req('/api/roles/2/menus', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ menuIds: [1, 2, 21, 22, 23, 24, 3, 31, 32, 33, 34, 37, 371, 372] })
+    })
+    const createBob = await req('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ username: 'bob_audit', password: 'password123', nickname: 'Bob', roleIds: [2] })
+    })
+    const bobId = ((await createBob.json()) as any).data.id
+    const bobLogin = await req('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'bob_audit', password: 'password123' })
+    })
+    const bobToken = ((await bobLogin.json()) as any).data.token
+
+    // 4. Upload a real PNG as admin; verify bob cannot list/read/delete it (IDOR protection)
+    const pngForm = new FormData()
+    pngForm.append('file', new File([new Uint8Array([137, 80, 78, 71, 13, 10])], 'admin-secret.png', { type: 'image/png' }))
+    const adminUpRes = await req('/api/files/upload', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: pngForm
+    })
+    expect(adminUpRes.status).toBe(200)
+    const adminFileId = ((await adminUpRes.json()) as any).data.id
+
+    const bobFilesList = await req('/api/files', { headers: { Authorization: `Bearer ${bobToken}` } })
+    expect(((await bobFilesList.json()) as any).data.records).toHaveLength(0)
+
+    const bobReadAdminFile = await req(`/api/files/${adminFileId}`, {
+      headers: { Authorization: `Bearer ${bobToken}` }
+    })
+    expect(bobReadAdminFile.status).toBe(403)
+
+    const bobDelAdminFile = await req(`/api/files/${adminFileId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${bobToken}` }
+    })
+    expect(bobDelAdminFile.status).toBe(403)
+
+    // 5. Reject SVG/HTML & spoofed magic bytes on file & avatar uploads
+    const svgForm = new FormData()
+    svgForm.append('file', new File(['<svg onload="alert(1)"></svg>'], 'xss.svg', { type: 'image/svg+xml' }))
+    const svgRes = await req('/api/files/upload', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: svgForm
+    })
+    expect(svgRes.status).toBe(400)
+
+    const spoofPngForm = new FormData()
+    spoofPngForm.append('file', new File(['<html>not png</html>'], 'fake.png', { type: 'image/png' }))
+    const spoofAvatarRes = await req('/api/auth/avatar', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${bobToken}` },
+      body: spoofPngForm
+    })
+    expect(spoofAvatarRes.status).toBe(400)
+
+    // 6. Regular user cannot mutate global cocktail bases or ingredients
+    const bobAddBase = await req('/api/cocktail/bases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bobToken}` },
+      body: JSON.stringify({ name: '邪恶基酒', nameEn: 'Evil', type: 'spirit', description: 'x' })
+    })
+    expect(bobAddBase.status).toBe(403)
+
+    // 7. Reject NaN/invalid status bypass attempts on super admin & admin role
+    const badUserStatus = await req('/api/users/1/status', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ status: 'not-a-number' })
+    })
+    expect(badUserStatus.status).toBe(400)
+
+    const badRoleStatus = await req('/api/roles/1/status', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({})
+    })
+    expect(badRoleStatus.status).toBe(400)
+
+    // 8. Anonymous love card redacts senderNickname & userId for non-admin/non-owner
+    const anonDetailRes = await req('/api/love-cards/3', {
+      headers: { Authorization: `Bearer ${bobToken}` }
+    })
+    expect(anonDetailRes.status).toBe(200)
+    const anonDetail = ((await anonDetailRes.json()) as any).data
+    expect(anonDetail.senderNickname).toBe('匿名旅人')
+    expect(anonDetail.userId).toBe(0)
+
+    // 9. AI config SSRF & cross-origin saved-key exfiltration blocked
+    const saveAiRes = await req('/api/system/ai-config/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        type: 'text',
+        baseUrl: 'https://api.openai.com/v1',
+        apiKey: 'sk-test-secret-123456',
+        model: 'gpt-4o-mini'
+      })
+    })
+    expect(saveAiRes.status).toBe(200)
+
+    const exfilRes = await req('/api/system/ai-config/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        type: 'text',
+        baseUrl: 'https://evil-collector.example/v1',
+        apiKey: 'sk-***456'
+      })
+    })
+    const exfilBody = (await exfilRes.json()) as any
+    expect(exfilBody.data.success).toBe(false)
+    expect(exfilBody.data.message).toContain('不能复用已保存密钥')
+
+    const ssrfRes = await req('/api/system/ai-config/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        type: 'text',
+        baseUrl: 'http://[::ffff:127.0.0.1]/v1',
+        apiKey: 'sk-dummy'
+      })
+    })
+    expect(((await ssrfRes.json()) as any).data.success).toBe(false)
+
+    // 10. Updating a user's roles immediately revokes active sessions
+    const roleUpdateRes = await req(`/api/users/${bobId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ roleIds: [] })
+    })
+    expect(roleUpdateRes.status).toBe(200)
+
+    const revokedBobMe = await req('/api/auth/info', {
+      headers: { Authorization: `Bearer ${bobToken}` }
+    })
+    expect(revokedBobMe.status).toBe(401)
   })
 })
