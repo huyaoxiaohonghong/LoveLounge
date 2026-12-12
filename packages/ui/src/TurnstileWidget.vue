@@ -2,7 +2,7 @@
   <div class="cf-turnstile-shell">
     <div v-if="loading && !loadError" class="cf-turnstile-loading">
       <span class="cf-spinner" aria-hidden="true"></span>
-      <span>正在连接 Cloudflare 安全组件...</span>
+      <span>正在加载安全验证组件...</span>
     </div>
 
     <div ref="containerRef" class="cf-turnstile-mount"></div>

@@ -540,7 +540,8 @@ function handleExport() {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `lovelounge-users-${new Date().toISOString().slice(0, 10)}.csv`
+  const shanghaiDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())
+  link.download = `lovelounge-users-${shanghaiDate}.csv`
   link.click()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   message.success(`已导出 ${dataList.value.length} 条用户记录（CSV）`)

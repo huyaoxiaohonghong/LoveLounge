@@ -4,6 +4,7 @@ import { parsePagination } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
 import { authMiddleware, requirePermission } from '../middleware/auth'
 import { getPublicAIConfigs, saveAIConfig, testAIConnection } from '../services/ai'
+import { formatShanghaiDateTime } from '../lib/time'
 
 const aiConfig = new Hono<AppEnv>()
 aiConfig.use('*', authMiddleware)
@@ -76,7 +77,7 @@ aiConfig.get('/logs', requirePermission('system:config:query'), async (c) => {
     status: Number(r.status ?? 1),
     errorMessage: String(r.error_message ?? ''),
     userId: r.user_id != null ? Number(r.user_id) : undefined,
-    createTime: String(r.create_time ?? '')
+    createTime: formatShanghaiDateTime(r.create_time)
   }))
 
   return ok(c, buildPageResult(current, size, Number(countRow?.total ?? 0), records))

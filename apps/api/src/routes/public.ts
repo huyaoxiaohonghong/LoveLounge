@@ -40,6 +40,7 @@ import {
   type TurnstileScope
 } from '../lib/turnstile'
 import { runTextCompletion } from '../services/ai'
+import { nowShanghaiDateTime } from '../lib/time'
 
 const publicRoutes = new Hono<AppEnv>()
 
@@ -527,7 +528,7 @@ publicRoutes.post('/love-cards', async (c) => {
     viewCount: 0,
     senderName: effectiveAnonymous === 1 ? '匿名旅人' : effectiveGuestName,
     pairedCocktail: null,
-    createTime: new Date().toISOString().replace('T', ' ').slice(0, 19)
+    createTime: nowShanghaiDateTime()
   }
 
   const payload: PublicLoveCardSubmitResponse = {

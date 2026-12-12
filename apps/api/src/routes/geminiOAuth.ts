@@ -166,7 +166,7 @@ geminiOAuth.use('/revoke', authMiddleware)
 // GET /api/gemini/oauth/auth-url
 geminiOAuth.get('/auth-url', requirePermission('system:config:edit'), async (c) => {
   if (!c.env.GOOGLE_CLIENT_ID) {
-    return fail(c, '尚未在 Cloudflare Workers Secrets 中配置 GOOGLE_CLIENT_ID', 400)
+    return fail(c, '服务端尚未配置 GOOGLE_CLIENT_ID', 400)
   }
 
   const user = c.get('user')!

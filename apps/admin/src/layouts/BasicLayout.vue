@@ -17,7 +17,7 @@
     >
       <div class="logo" :class="{ collapsed: appStore.collapsed }">
         <div class="logo-icon">
-          <img src="@/assets/logo.svg" alt="logo" />
+          <img src="@/assets/logo.png" alt="logo" />
         </div>
         <transition name="fade">
           <div v-show="!appStore.collapsed" class="logo-text">
@@ -67,11 +67,11 @@
           <div class="edge-row">
             <span class="edge-left">
               <span class="edge-dot"></span>
-              <span>Cloudflare Edge</span>
+              <span>LoveLounge Atelier</span>
             </span>
-            <span class="edge-live">Live</span>
+            <span class="edge-live">Online</span>
           </div>
-          <span class="edge-sub">Workers · D1 · KV · R2</span>
+          <span class="edge-sub">星河策展 · 实时同步</span>
         </div>
       </div>
     </a-layout-sider>
@@ -87,7 +87,7 @@
     >
       <div class="logo">
         <div class="logo-icon">
-          <img src="@/assets/logo.svg" alt="logo" />
+          <img src="@/assets/logo.png" alt="logo" />
         </div>
         <div class="logo-text">
           <h1>LoveLounge</h1>
@@ -439,10 +439,13 @@ function handleLogout() {
     background: $bg-dark-3;
     border: 1px solid rgba($primary-color, 0.28);
     flex-shrink: 0;
+    overflow: hidden;
 
     img {
-      width: 20px;
-      height: 20px;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
   }
 

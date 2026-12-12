@@ -1,6 +1,6 @@
 <template>
   <div class="dict-list">
-    <a-page-header title="数据字典" sub-title="管理系统数据字典（持久化至 Cloudflare D1）" />
+    <a-page-header title="数据字典" sub-title="统一管理系统内置数据字典与选项标签" />
 
     <a-row :gutter="16">
       <a-col :span="10">

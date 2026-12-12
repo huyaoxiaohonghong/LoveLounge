@@ -1,168 +1,189 @@
 <template>
   <div class="file-manager">
-    <a-page-header title="文件管理" sub-title="基于 Cloudflare R2 对象存储的边缘文件中心">
-      <template #extra>
-        <a-tag color="orange">
-          <CloudOutlined /> 存储引擎: Cloudflare R2
-        </a-tag>
-      </template>
-    </a-page-header>
+    <!-- Starlit Atelier Page Masthead -->
+    <header class="file-masthead">
+      <div>
+        <div class="masthead-eyebrow">
+          <span class="pulse-dot"></span>
+          <span>MEDIA LIBRARY · ASSET REPOSITORY</span>
+        </div>
+        <h1 class="masthead-title">文件管理</h1>
+        <p class="masthead-sub">统一管理图片、视频及 AI 生成素材的媒体文件中心</p>
+      </div>
 
-    <!-- 统计卡片 -->
-    <div class="stats-cards">
-      <a-row :gutter="[16, 16]">
-        <a-col :xs="12" :sm="12" :md="6">
-          <a-card class="stat-card">
-            <a-statistic title="文件总数" :value="stats.totalFiles" :value-style="{ color: '#6366f1' }">
-              <template #prefix><FolderOutlined /></template>
-            </a-statistic>
-          </a-card>
-        </a-col>
-        <a-col :xs="12" :sm="12" :md="6">
-          <a-card class="stat-card">
-            <a-statistic title="总存储量" :value="stats.totalSizeFormatted || '0 B'" :value-style="{ color: '#10b981' }">
-              <template #prefix><CloudServerOutlined /></template>
-            </a-statistic>
-          </a-card>
-        </a-col>
-        <a-col :xs="12" :sm="12" :md="6">
-          <a-card class="stat-card">
-            <a-statistic title="图片文件" :value="stats.imageFiles" :value-style="{ color: '#a855f7' }">
-              <template #prefix><PictureOutlined /></template>
-            </a-statistic>
-          </a-card>
-        </a-col>
-        <a-col :xs="12" :sm="12" :md="6">
-          <a-card class="stat-card">
-            <a-statistic title="R2 对象数" :value="stats.r2Files" :value-style="{ color: '#f97316' }">
-              <template #prefix><CloudUploadOutlined /></template>
-            </a-statistic>
-          </a-card>
-        </a-col>
-      </a-row>
-    </div>
+      <div class="masthead-actions">
+        <div class="engine-pill">
+          <CloudOutlined />
+          <span>云端媒体库 · Asia/Shanghai (UTC+8)</span>
+        </div>
+      </div>
+    </header>
 
-    <!-- 工具栏 -->
-    <div class="table-toolbar">
-      <a-space>
-        <a-upload
-          :show-upload-list="false"
-          :custom-request="handleUpload"
-          :multiple="true"
-          accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx"
-        >
-          <a-button type="primary">
-            <UploadOutlined /> 上传至 R2
+    <!-- Uniform 4-Column KPI Strip -->
+    <section class="file-kpi-strip" aria-label="媒体库统计">
+      <div class="kpi-tile accent-gold">
+        <div class="kpi-top">
+          <span class="kpi-label">文件总数</span>
+          <span class="kpi-icon gold"><FolderOutlined /></span>
+        </div>
+        <div class="kpi-value">{{ stats.totalFiles }}</div>
+        <div class="kpi-foot">全部云端文件</div>
+      </div>
+
+      <div class="kpi-tile accent-emerald">
+        <div class="kpi-top">
+          <span class="kpi-label">总存储量</span>
+          <span class="kpi-icon emerald"><CloudServerOutlined /></span>
+        </div>
+        <div class="kpi-value">{{ stats.totalSizeFormatted || '0 B' }}</div>
+        <div class="kpi-foot">已占用媒体空间</div>
+      </div>
+
+      <div class="kpi-tile accent-rose">
+        <div class="kpi-top">
+          <span class="kpi-label">图片文件</span>
+          <span class="kpi-icon rose"><PictureOutlined /></span>
+        </div>
+        <div class="kpi-value">{{ stats.imageFiles }}</div>
+        <div class="kpi-foot">支持大图预览</div>
+      </div>
+
+      <div class="kpi-tile accent-amber">
+        <div class="kpi-top">
+          <span class="kpi-label">已归档素材</span>
+          <span class="kpi-icon amber"><CloudUploadOutlined /></span>
+        </div>
+        <div class="kpi-value">{{ stats.r2Files }}</div>
+        <div class="kpi-foot">已安全归档</div>
+      </div>
+    </section>
+
+    <!-- Unified Table Container -->
+    <section class="table-panel">
+      <div class="table-toolbar">
+        <div class="toolbar-group">
+          <a-upload
+            :show-upload-list="false"
+            :custom-request="handleUpload"
+            :multiple="true"
+            accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx"
+          >
+            <a-button type="primary">
+              <UploadOutlined /> 上传文件
+            </a-button>
+          </a-upload>
+
+          <a-button type="primary" ghost @click="showAIGenerateModal">
+            <RobotOutlined /> AI 生成图片
           </a-button>
-        </a-upload>
 
-        <a-button type="primary" ghost @click="showAIGenerateModal">
-          <RobotOutlined /> AI 生成图片
-        </a-button>
+          <a-popconfirm
+            title="确定要永久删除选中的文件吗？"
+            @confirm="handleBatchDelete"
+            :disabled="selectedRowKeys.length === 0"
+          >
+            <a-button danger :disabled="selectedRowKeys.length === 0">
+              <DeleteOutlined /> 批量删除 ({{ selectedRowKeys.length }})
+            </a-button>
+          </a-popconfirm>
+        </div>
 
-        <a-popconfirm
-          title="确定要从 Cloudflare R2 中永久删除选中的文件吗？"
-          @confirm="handleBatchDelete"
-          :disabled="selectedRowKeys.length === 0"
-        >
-          <a-button danger :disabled="selectedRowKeys.length === 0">
-            <DeleteOutlined /> 批量删除 ({{ selectedRowKeys.length }})
+        <div class="toolbar-group">
+          <a-input-search
+            v-model:value="filterKeyword"
+            placeholder="搜索文件名..."
+            class="toolbar-search"
+            allow-clear
+            @search="handleSearch"
+          />
+          <a-select
+            v-model:value="filterType"
+            placeholder="文件类型"
+            class="toolbar-select"
+            allow-clear
+            @change="handleSearch"
+          >
+            <a-select-option value="image">图片</a-select-option>
+            <a-select-option value="video">视频</a-select-option>
+            <a-select-option value="application">文档</a-select-option>
+          </a-select>
+          <a-button @click="loadData">
+            <ReloadOutlined /> 刷新
           </a-button>
-        </a-popconfirm>
-      </a-space>
+        </div>
+      </div>
 
-      <a-space>
-        <a-input-search
-          v-model:value="filterKeyword"
-          placeholder="搜索文件名..."
-          style="width: 200px"
-          allow-clear
-          @search="handleSearch"
-        />
-        <a-select
-          v-model:value="filterType"
-          placeholder="文件类型"
-          style="width: 120px"
-          allow-clear
-          @change="handleSearch"
-        >
-          <a-select-option value="image">图片</a-select-option>
-          <a-select-option value="video">视频</a-select-option>
-          <a-select-option value="application">文档</a-select-option>
-        </a-select>
-        <a-button @click="loadData">
-          <ReloadOutlined /> 刷新
-        </a-button>
-      </a-space>
-    </div>
-
-    <!-- 文件表格 -->
-    <a-table
-      :columns="columns"
-      :data-source="dataList"
-      :loading="loading"
-      :scroll="{ x: 800 }"
-      row-key="id"
-      :pagination="pagination"
-      :row-selection="{ selectedRowKeys, onChange: onSelectChange }"
-      @change="handleTableChange"
-    >
-      <template #bodyCell="{ column, record }">
-        <template v-if="column.key === 'preview'">
-          <div class="file-preview" @click="handlePreview(record)">
-            <a-image
-              v-if="isImage(record.type)"
-              :src="resolveAssetUrl(record.thumbnailUrl || record.url)"
-              :width="60"
-              :height="60"
-              :preview="false"
-              style="object-fit: cover; border-radius: 8px; cursor: pointer"
-            />
-            <div v-else class="file-icon">
-              <VideoCameraOutlined v-if="isVideo(record.type)" style="font-size: 28px; color: #38bdf8" />
-              <FilePdfOutlined v-else-if="isPdf(record.type)" style="font-size: 28px; color: #ef4444" />
-              <FileOutlined v-else style="font-size: 28px; color: #94a3b8" />
+      <a-table
+        :columns="columns"
+        :data-source="dataList"
+        :loading="loading"
+        :scroll="{ x: 860 }"
+        row-key="id"
+        :pagination="pagination"
+        :row-selection="{ selectedRowKeys, onChange: onSelectChange }"
+        @change="handleTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'preview'">
+            <div class="file-preview" @click="handlePreview(record)">
+              <a-image
+                v-if="isImage(record.type)"
+                :src="resolveAssetUrl(record.thumbnailUrl || record.url)"
+                :width="56"
+                :height="56"
+                :preview="false"
+                style="object-fit: cover; border-radius: 8px; cursor: pointer"
+              />
+              <div v-else class="file-icon">
+                <VideoCameraOutlined v-if="isVideo(record.type)" style="font-size: 24px; color: #38bdf8" />
+                <FilePdfOutlined v-else-if="isPdf(record.type)" style="font-size: 24px; color: #ef4444" />
+                <FileOutlined v-else style="font-size: 24px; color: #94a3b8" />
+              </div>
             </div>
-          </div>
-        </template>
+          </template>
 
-        <template v-if="column.key === 'info'">
-          <div class="file-info">
-            <div class="file-name" :title="record.originalName">{{ record.originalName }}</div>
-            <div class="file-meta">
-              <a-tag color="orange" size="small">Cloudflare R2</a-tag>
-              <span class="file-size">{{ record.sizeFormatted }}</span>
+          <template v-if="column.key === 'info'">
+            <div class="file-info">
+              <div class="file-name" :title="record.originalName">{{ record.originalName }}</div>
+              <div class="file-meta">
+                <a-tag color="orange" size="small">云端存储</a-tag>
+                <span class="file-size">{{ record.sizeFormatted }}</span>
+              </div>
             </div>
-          </div>
-        </template>
+          </template>
 
-        <template v-if="column.key === 'type'">
-          <a-tag :color="getTypeColor(record.type)">{{ getTypeLabel(record.type) }}</a-tag>
-        </template>
+          <template v-if="column.key === 'type'">
+            <a-tag :color="getTypeColor(record.type)">{{ getTypeLabel(record.type) }}</a-tag>
+          </template>
 
-        <template v-if="column.key === 'action'">
-          <a-space>
-            <a-tooltip title="复制链接">
-              <a-button type="text" size="small" @click="handleCopy(record)">
-                <CopyOutlined />
-              </a-button>
-            </a-tooltip>
-            <a-tooltip title="打开/下载">
-              <a-button type="text" size="small" @click="handleDownload(record)">
-                <DownloadOutlined />
-              </a-button>
-            </a-tooltip>
-            <a-popconfirm title="确定删除该文件？" @confirm="handleDelete(record)">
-              <a-tooltip title="删除">
-                <a-button type="text" size="small" danger>
-                  <DeleteOutlined />
+          <template v-if="column.key === 'createTime'">
+            <span class="time-cell">{{ record.createTime }}</span>
+          </template>
+
+          <template v-if="column.key === 'action'">
+            <a-space size="small">
+              <a-tooltip title="复制链接">
+                <a-button type="text" size="small" aria-label="复制链接" @click="handleCopy(record)">
+                  <CopyOutlined />
                 </a-button>
               </a-tooltip>
-            </a-popconfirm>
-          </a-space>
+              <a-tooltip title="打开/下载">
+                <a-button type="text" size="small" aria-label="打开或下载" @click="handleDownload(record)">
+                  <DownloadOutlined />
+                </a-button>
+              </a-tooltip>
+              <a-popconfirm title="确定删除该文件？" @confirm="handleDelete(record)">
+                <a-tooltip title="删除">
+                  <a-button type="text" size="small" danger aria-label="删除文件">
+                    <DeleteOutlined />
+                  </a-button>
+                </a-tooltip>
+              </a-popconfirm>
+            </a-space>
+          </template>
         </template>
-      </template>
-    </a-table>
+      </a-table>
+    </section>
 
     <!-- 图片预览 Modal -->
     <a-modal v-model:open="previewVisible" :footer="null" width="80%" centered>
@@ -172,7 +193,7 @@
     <!-- AI 生成图片 Modal -->
     <a-modal
       v-model:open="aiGenerateVisible"
-      title="🤖 AI 生成图片（自动存入 Cloudflare R2）"
+      title="🤖 AI 生成图片（自动归档至媒体库）"
       @ok="handleAIGenerate"
       :confirm-loading="aiGenerating"
       width="600px"
@@ -187,7 +208,7 @@
         </a-form-item>
         <a-alert
           message="提示"
-          description="AI 生成的图片会直接由 Workers 写入 Cloudflare R2 对象存储，并自动归档至文件管理中。"
+          description="AI 生成的图片会自动保存并归档至媒体文件库中，便于随时在酒单与内容中选用。"
           type="info"
           show-icon
         />
@@ -252,12 +273,12 @@ const aiGenerating = ref(false)
 const aiPrompt = ref('')
 
 const columns = [
-  { title: '预览', key: 'preview', width: 90 },
-  { title: '文件信息', key: 'info' },
-  { title: 'R2 Key', dataIndex: 'path', key: 'path', ellipsis: true },
-  { title: '类型', key: 'type', width: 100 },
-  { title: '上传时间', dataIndex: 'createTime', key: 'createTime', width: 180 },
-  { title: '操作', key: 'action', width: 150 }
+  { title: '预览', key: 'preview', width: 84 },
+  { title: '文件信息', key: 'info', minWidth: 230 },
+  { title: '存储路径', dataIndex: 'path', key: 'path', ellipsis: true },
+  { title: '类型', key: 'type', width: 96 },
+  { title: '上传时间 (UTC+8)', key: 'createTime', width: 200 },
+  { title: '操作', key: 'action', width: 132, align: 'right' as const }
 ]
 
 const isImage = (t?: string) => Boolean(t?.startsWith('image/'))
@@ -321,7 +342,7 @@ function onSelectChange(keys: (string | number)[]) {
 async function handleUpload(options: any) {
   try {
     await uploadFile(options.file)
-    message.success('文件已上传至 Cloudflare R2')
+    message.success('文件上传成功')
     options.onSuccess?.({})
     loadData()
     loadStats()
@@ -357,7 +378,7 @@ function handleDownload(record: CmsFile) {
 
 async function handleDelete(record: CmsFile) {
   await deleteFile(record.id)
-  message.success('文件已从 R2 删除')
+  message.success('文件已删除')
   loadData()
   loadStats()
 }
@@ -384,7 +405,7 @@ async function handleAIGenerate() {
   aiGenerating.value = true
   try {
     await generateAIImage(aiPrompt.value.trim())
-    message.success('AI 图片生成成功并已保存至 R2')
+    message.success('AI 图片生成成功并已归档至媒体库')
     aiGenerateVisible.value = false
     loadData()
     loadStats()
@@ -401,43 +422,262 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .file-manager {
-  .stats-cards {
-    margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.file-masthead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.masthead-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: $font-mono;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: $primary-color;
+  margin-bottom: 6px;
+
+  .pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $primary-color;
+    box-shadow: 0 0 8px rgba($primary-color, 0.7);
+  }
+}
+
+.masthead-title {
+  margin: 0;
+  font-family: $font-serif;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: $text-primary;
+}
+
+.masthead-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: $text-secondary;
+}
+
+.masthead-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.engine-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: $bg-dark-2;
+  border: 1px solid $border-color;
+  font-family: $font-mono;
+  font-size: 11.5px;
+  color: $primary-color;
+}
+
+.file-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.kpi-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 126px;
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: $bg-dark-2;
+  border: 1px solid $border-color;
+  overflow: hidden;
+  transition: border-color $transition-fast;
+
+  &:hover {
+    border-color: rgba($primary-color, 0.4);
   }
 
-  .table-toolbar {
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, rgba($primary-color, 0.72), rgba($primary-color, 0.2), transparent);
+  }
+
+  &.accent-emerald::before {
+    background: linear-gradient(90deg, rgba($success-color, 0.78), rgba($primary-color, 0.2), transparent);
+  }
+
+  &.accent-rose::before {
+    background: linear-gradient(90deg, rgba($secondary-color, 0.78), rgba($primary-color, 0.2), transparent);
+  }
+
+  &.accent-amber::before {
+    background: linear-gradient(90deg, rgba(#f59e0b, 0.78), rgba($primary-color, 0.2), transparent);
+  }
+
+  .kpi-top {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 16px;
+    justify-content: space-between;
+    gap: 8px;
   }
 
-  .file-preview {
-    width: 60px;
-    height: 60px;
-    display: flex;
+  .kpi-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: $text-secondary;
+  }
+
+  .kpi-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.04);
-    cursor: pointer;
+    font-size: 14px;
+    background: $bg-dark-3;
+    border: 1px solid $border-color;
+
+    &.gold {
+      color: $primary-color;
+    }
+
+    &.emerald {
+      color: $success-color;
+    }
+
+    &.rose {
+      color: $secondary-color;
+    }
+
+    &.amber {
+      color: #f59e0b;
+    }
   }
 
-  .file-info {
-    .file-name {
-      font-weight: 500;
-      margin-bottom: 4px;
-    }
+  .kpi-value {
+    font-family: $font-mono;
+    font-size: 27px;
+    font-weight: 600;
+    line-height: 1.15;
+    color: $text-primary;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    margin: 10px 0 6px;
+  }
 
-    .file-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.55);
-    }
+  .kpi-foot {
+    font-family: $font-mono;
+    font-size: 11px;
+    color: $text-muted;
+  }
+}
+
+.table-panel {
+  background: $bg-dark-2;
+  border: 1px solid $border-color;
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+
+.table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.toolbar-search {
+  width: 220px;
+  max-width: 100%;
+}
+
+.toolbar-select {
+  width: 124px;
+}
+
+.file-preview {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: $bg-dark-3;
+  border: 1px solid $border-color;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.file-info {
+  min-width: 0;
+
+  .file-name {
+    font-weight: 500;
+    color: $text-primary;
+    margin-bottom: 5px;
+    word-break: break-word;
+  }
+
+  .file-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: $font-mono;
+    font-size: 11.5px;
+    color: $text-muted;
+  }
+}
+
+.time-cell {
+  font-family: $font-mono;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: $text-secondary;
+}
+
+@media (max-width: 1024px) {
+  .file-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .file-kpi-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .toolbar-search {
+    width: 100%;
   }
 }
 </style>

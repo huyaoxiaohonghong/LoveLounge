@@ -7,6 +7,11 @@ import { escapeLike, mapDictData, mapDictType, mapSysConfig, mapSysLog, parsePag
 import { buildPageResult, fail, ok } from '../lib/response'
 import { CACHE_KEYS, kvDelete, kvGetJson, kvSetJson } from '../lib/cache'
 import { authMiddleware, isAdmin, requirePermission } from '../middleware/auth'
+import {
+  getShanghaiRollingDays,
+  shanghaiDateEndToUtc,
+  shanghaiDateStartToUtc
+} from '../lib/time'
 
 const system = new Hono<AppEnv>()
 system.use('*', authMiddleware)
@@ -29,14 +34,9 @@ system.get('/overview', async (c) => {
   const aiWhere = admin ? '' : 'WHERE user_id = ?'
   const bindUser = (stmt: D1PreparedStatement) => (admin ? stmt : stmt.bind(user.userId))
 
-  // Build rolling last-7-days UTC date keys
-  const dayKeys: string[] = []
-  const now = new Date()
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i))
-    dayKeys.push(d.toISOString().slice(0, 10))
-  }
-  const sinceDate = `${dayKeys[0]} 00:00:00`
+  // Build rolling last-7-days Asia/Shanghai (UTC+8) date keys
+  const dayKeys = getShanghaiRollingDays(7)
+  const sinceDate = shanghaiDateStartToUtc(dayKeys[0])
 
   const [
     cardRow,
@@ -92,7 +92,7 @@ system.get('/overview', async (c) => {
       )
     ).first<Record<string, number>>(),
     c.env.DB.prepare(
-      `SELECT substr(create_time, 1, 10) as day, COUNT(*) as cnt
+      `SELECT substr(datetime(create_time, '+8 hours'), 1, 10) as day, COUNT(*) as cnt
        FROM love_card
        WHERE create_time >= ? ${admin ? '' : 'AND user_id = ?'}
        GROUP BY day`
@@ -100,7 +100,7 @@ system.get('/overview', async (c) => {
       .bind(...(admin ? [sinceDate] : [sinceDate, user.userId]))
       .all<{ day: string; cnt: number }>(),
     c.env.DB.prepare(
-      `SELECT substr(create_time, 1, 10) as day, COUNT(*) as cnt
+      `SELECT substr(datetime(create_time, '+8 hours'), 1, 10) as day, COUNT(*) as cnt
        FROM cocktail_creation
        WHERE create_time >= ? ${admin ? '' : 'AND user_id = ?'}
        GROUP BY day`
@@ -108,7 +108,7 @@ system.get('/overview', async (c) => {
       .bind(...(admin ? [sinceDate] : [sinceDate, user.userId]))
       .all<{ day: string; cnt: number }>(),
     c.env.DB.prepare(
-      `SELECT substr(create_time, 1, 10) as day, COUNT(*) as cnt
+      `SELECT substr(datetime(create_time, '+8 hours'), 1, 10) as day, COUNT(*) as cnt
        FROM sys_log
        WHERE create_time >= ? ${admin ? '' : 'AND user_id = ?'}
        GROUP BY day`
@@ -402,11 +402,11 @@ system.get('/logs', requirePermission('system:log:list'), async (c) => {
   }
   if (query.startDate) {
     where.push('create_time >= ?')
-    params.push(query.startDate)
+    params.push(shanghaiDateStartToUtc(query.startDate))
   }
   if (query.endDate) {
     where.push('create_time <= ?')
-    params.push(`${query.endDate} 23:59:59`)
+    params.push(shanghaiDateEndToUtc(query.endDate))
   }
 
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''

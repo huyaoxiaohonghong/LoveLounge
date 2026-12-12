@@ -14,7 +14,7 @@
       <div class="masthead-actions">
         <div class="sync-pill">
           <span class="sync-dot"></span>
-          <span>边缘拓扑: <strong>Cloudflare D1 + KV</strong></span>
+          <span>运行状态: <strong>门户实时同步</strong></span>
         </div>
         <button type="button" class="masthead-cta" @click="router.push('/love-card')">
           ＋ 新建卡片

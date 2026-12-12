@@ -14,6 +14,7 @@ import type {
   SysUser
 } from '@lovelounge/shared'
 import { formatFileSize } from './crypto'
+import { formatShanghaiDateTime } from './time'
 
 export function parsePagination(query: Record<string, string | undefined>) {
   const current = Math.max(1, Number(query.current) || 1)
@@ -43,8 +44,8 @@ export function mapUser(row: Record<string, unknown>, roles?: SysRole[]): SysUse
     remark: String(row.remark ?? ''),
     status: Number(row.status ?? 1),
     ...(roles ? { roles } : {}),
-    createTime: String(row.create_time ?? ''),
-    updateTime: String(row.update_time ?? '')
+    createTime: formatShanghaiDateTime(row.create_time),
+    updateTime: formatShanghaiDateTime(row.update_time)
   }
 }
 
@@ -57,7 +58,7 @@ export function mapRole(row: Record<string, unknown>): SysRole {
     sort: Number(row.sort ?? 0),
     status: Number(row.status ?? 1),
     userCount: row.user_count !== undefined ? Number(row.user_count) : undefined,
-    createTime: String(row.create_time ?? '')
+    createTime: formatShanghaiDateTime(row.create_time)
   }
 }
 
@@ -133,8 +134,8 @@ export function mapLoveCard(row: Record<string, unknown>): LoveCard {
     likeCount: Number(row.like_count ?? 0),
     viewCount: Number(row.view_count ?? 0),
     status: Number(row.status ?? 1),
-    createTime: String(row.create_time ?? ''),
-    updateTime: String(row.update_time ?? ''),
+    createTime: formatShanghaiDateTime(row.create_time),
+    updateTime: formatShanghaiDateTime(row.update_time),
     senderNickname
   }
 }
@@ -195,8 +196,8 @@ export function mapCocktailCreation(row: Record<string, unknown>): CocktailCreat
     likeCount: Number(row.like_count ?? 0),
     viewCount: Number(row.view_count ?? 0),
     status: Number(row.status ?? 1),
-    createTime: String(row.create_time ?? ''),
-    updateTime: String(row.update_time ?? ''),
+    createTime: formatShanghaiDateTime(row.create_time),
+    updateTime: formatShanghaiDateTime(row.update_time),
     creatorNickname: row.creator_nickname ? String(row.creator_nickname) : undefined
   }
 }
@@ -215,7 +216,7 @@ export function mapCmsFile(row: Record<string, unknown>): CmsFile {
     sizeFormatted: formatFileSize(size),
     type: String(row.type ?? 'application/octet-stream'),
     storageType: 'r2',
-    createTime: String(row.create_time ?? '')
+    createTime: formatShanghaiDateTime(row.create_time)
   }
 }
 
@@ -225,7 +226,7 @@ export function mapSysConfig(row: Record<string, unknown>): SysConfig {
     configKey: String(row.config_key ?? ''),
     configValue: String(row.config_value ?? ''),
     description: String(row.description ?? ''),
-    createTime: String(row.create_time ?? '')
+    createTime: formatShanghaiDateTime(row.create_time)
   }
 }
 
@@ -236,7 +237,7 @@ export function mapDictType(row: Record<string, unknown>): SysDictType {
     code: String(row.code ?? ''),
     description: String(row.description ?? ''),
     status: Number(row.status ?? 1),
-    createTime: String(row.create_time ?? '')
+    createTime: formatShanghaiDateTime(row.create_time)
   }
 }
 
@@ -248,7 +249,7 @@ export function mapDictData(row: Record<string, unknown>): SysDictData {
     value: String(row.value ?? ''),
     sort: Number(row.sort ?? 0),
     status: Number(row.status ?? 1),
-    createTime: String(row.create_time ?? '')
+    createTime: formatShanghaiDateTime(row.create_time)
   }
 }
 
@@ -264,6 +265,6 @@ export function mapSysLog(row: Record<string, unknown>): SysLog {
     duration: Number(row.duration ?? 0),
     status: Number(row.status ?? 1),
     errorMsg: String(row.error_msg ?? ''),
-    createTime: String(row.create_time ?? '')
+    createTime: formatShanghaiDateTime(row.create_time)
   }
 }

@@ -115,7 +115,7 @@ INSERT OR IGNORE INTO ai_config (config_type, config_mode, base_url, api_key, mo
 INSERT OR IGNORE INTO sys_config (config_key, config_value, description) VALUES
 ('site_name', 'LoveLounge', '站点名称'),
 ('site_logo', '/logo.svg', '站点 Logo'),
-('site_description', '恋与酒歌 - 运行于 Cloudflare 边缘网络的浪漫空间', '站点描述'),
+('site_description', '恋与酒歌 - 浪漫星空下的文字与特调空间', '站点描述'),
 ('upload_max_size', '50', '上传文件最大大小(MB)');
 
 -- 10. System Dictionaries

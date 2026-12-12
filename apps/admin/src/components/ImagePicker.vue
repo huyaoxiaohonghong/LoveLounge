@@ -33,7 +33,7 @@
           <div class="image-name">{{ file.originalName }}</div>
         </div>
         <div v-if="!loading && imageFiles.length === 0" class="grid-empty">
-          <a-empty description="R2 图库暂无图片" />
+          <a-empty description="媒体图库暂无图片" />
         </div>
       </div>
     </a-spin>

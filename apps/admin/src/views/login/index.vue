@@ -19,7 +19,7 @@
           </div>
           <div class="logo-row">
             <div class="logo-wrapper">
-              <img src="@/assets/logo.svg" alt="LoveLounge Logo" class="logo" />
+              <img src="@/assets/logo.png" alt="LoveLounge Logo" class="logo" />
             </div>
             <div>
               <h1>LoveLounge</h1>
@@ -31,7 +31,7 @@
             <span>雕琢每一份星夜浪漫</span>
           </h2>
           <p class="brand-copy">
-            恋与酒歌管理控制台运行于 Cloudflare Workers、D1、KV 与 R2 全栈边缘网络，所有公开更新将实时同步至客户端门户。
+            恋与酒歌星夜策展管理台，统一管理恋爱信笺、微醺特调与 3D 星河内容，所有公开更新实时同步至客户端门户。
           </p>
         </div>
 
@@ -46,7 +46,7 @@
           <div class="feat-item">
             <span class="feat-num">02</span>
             <div>
-              <strong>微醺酒馆 &amp; AI 配图直存 R2</strong>
+              <strong>微醺酒馆 &amp; AI 创意配图</strong>
               <p>配置基酒、精准配方比例与艺术酒图</p>
             </div>
           </div>
@@ -54,7 +54,7 @@
             <span class="feat-num">03</span>
             <div>
               <strong>3D 星河实时同步 &amp; RBAC 审计</strong>
-              <p>多角色权限管控与 KV 毫秒级会话失效</p>
+              <p>多角色权限管控与实时安全会话管理</p>
             </div>
           </div>
         </div>
@@ -155,7 +155,7 @@
     </div>
 
     <div class="copyright">
-      <p>© 2026 LoveLounge Atelier · Powered by Cloudflare Pages, Workers, D1, KV &amp; R2</p>
+      <p>© 2026 LoveLounge Atelier · 恋与酒歌星夜策展工坊</p>
     </div>
   </div>
 </template>
@@ -352,13 +352,16 @@ async function handleLogin() {
     width: 48px;
     height: 48px;
     border-radius: 14px;
-    padding: 10px;
+    padding: 0;
+    overflow: hidden;
     background: linear-gradient(135deg, rgba($primary-color, 0.2), rgba($accent-color, 0.16));
     border: 1px solid rgba($accent-color, 0.3);
 
     .logo {
       width: 100%;
       height: 100%;
+      object-fit: cover;
+      display: block;
     }
   }
 

@@ -15,7 +15,7 @@
           <div class="setting-item">
             <div class="setting-info">
               <h4>登录密码</h4>
-              <p>修改密码后将自动吊销当前账号在 Cloudflare KV 中的全部在线会话</p>
+              <p>修改密码后将自动退出当前账号在全部设备上的在线会话</p>
             </div>
             <a-button type="primary" ghost @click="showPasswordModal = true">修改密码</a-button>
           </div>

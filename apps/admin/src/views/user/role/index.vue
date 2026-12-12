@@ -146,7 +146,7 @@ const columns = [
   { title: '用户数', key: 'userCount', width: 100 },
   { title: '状态', key: 'status', width: 100 },
   { title: '描述', dataIndex: 'description', key: 'description', ellipsis: true },
-  { title: '创建时间', dataIndex: 'createTime', key: 'createTime', width: 180 },
+  { title: '创建时间', dataIndex: 'createTime', key: 'createTime', width: 196 },
   { title: '操作', key: 'action', width: 220 }
 ]
 

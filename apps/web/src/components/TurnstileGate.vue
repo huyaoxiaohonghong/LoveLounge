@@ -6,7 +6,7 @@
 
         <div class="gate-eyebrow">
           <span class="gate-dot"></span>
-          <span>CLOUDFLARE SECURITY · HUMAN VERIFICATION</span>
+          <span>SALON SECURITY · HUMAN VERIFICATION</span>
         </div>
 
         <h1 class="gate-title">LoveLounge 恋与酒歌</h1>
@@ -15,7 +15,7 @@
             checkingStatus
               ? '正在确认您的安全通行凭证...'
               : verifying
-                ? '正在通过 Cloudflare 边缘节点校验人机令牌...'
+                ? '正在校验您的安全验证令牌...'
                 : '为防止恶意爬虫与自动化攻击，进入深夜星河沙龙前请先完成人机安全验证。'
           }}
         </p>
@@ -58,7 +58,7 @@
         </div>
 
         <div class="gate-foot">
-          <span>PROTECTED BY CLOUDFLARE TURNSTILE</span>
+          <span>SECURITY VERIFICATION GATE</span>
           <span>12H FIRST-PARTY PASS</span>
         </div>
       </div>

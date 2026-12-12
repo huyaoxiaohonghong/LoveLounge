@@ -558,7 +558,7 @@ cocktail.post('/generate-image', requirePermission('cocktail:creation:add'), asy
   const body = (await c.req.json().catch(() => ({}))) as Partial<CocktailCreation>
   try {
     const result = await generateCocktailArtwork(c.env, user.userId, body)
-    return ok(c, result, 'AI 图片生成成功并已保存至 R2')
+    return ok(c, result, 'AI 图片生成成功并已保存至媒体库')
   } catch (err) {
     return fail(c, err instanceof Error ? err.message : 'AI 图片生成失败', 500)
   }

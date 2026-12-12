@@ -214,13 +214,13 @@
 
         <!-- 步骤4: 选择或 AI 生成图片 -->
         <div class="mixer-section">
-          <h4>4. 鸡尾酒图片（存储至 Cloudflare R2）</h4>
+          <h4>4. 鸡尾酒图片</h4>
           <div class="image-generator">
             <div class="preview-area">
               <img v-if="formData.imageUrl" :src="resolveAssetUrl(formData.imageUrl)" alt="preview" />
               <div v-else class="placeholder">
                 <span>🖼️</span>
-                <p>从 R2 文件库选择或 AI 一键生成</p>
+                <p>从媒体库选择或 AI 一键生成</p>
               </div>
             </div>
             <a-space direction="vertical">
@@ -526,7 +526,7 @@ const handleGenerateAIImage = async () => {
     })
     formData.imageUrl = res.data.imageUrl
     formData.imagePrompt = res.data.prompt
-    message.success('AI 图片生成成功并已保存至 R2')
+    message.success('AI 图片生成成功并已保存至媒体库')
   } catch (e) {
     console.error(e)
   } finally {

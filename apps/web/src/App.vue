@@ -24,7 +24,7 @@
       <div class="nav-inner">
         <a href="#top" class="brand" @click.prevent="scrollTo('top')">
           <span class="brand-mark">
-            <img src="@/assets/logo.svg" alt="LoveLounge Logo" />
+            <img src="@/assets/logo.png" alt="LoveLounge Logo" />
           </span>
           <span class="brand-text">
             <strong>{{ siteInfo.name }}</strong>
@@ -679,7 +679,7 @@
       <div class="footer-inner">
         <div class="footer-brand">
           <div class="brand-row">
-            <img src="@/assets/logo.svg" alt="LoveLounge" />
+            <img src="@/assets/logo.png" alt="LoveLounge" />
             <div>
               <strong>{{ siteInfo.name }} · 恋与酒歌</strong>
               <span class="footer-edition">NOCTURNE EDITORIAL SALON · EDITION NO. 02</span>
@@ -696,7 +696,7 @@
       </div>
 
       <div class="footer-bottom">
-        <span>© 2026 LoveLounge Salon · Powered by Cloudflare Pages, Workers, D1, KV &amp; R2</span>
+        <span>© 2026 LoveLounge Salon · 恋与酒歌 · Nocturne Editorial Salon</span>
       </div>
     </footer>
 
@@ -823,7 +823,7 @@ function showToast(text: string, type: 'success' | 'warn' = 'success') {
 
 const siteInfo = ref<PortalSiteInfo>({
   name: 'LoveLounge',
-  description: '恋与酒歌 - 运行于 Cloudflare 边缘网络的浪漫星河与微醺酒馆。',
+  description: '恋与酒歌 - 浪漫星空下的文字与微醺特调空间。',
   allowPublicCardSubmit: true,
   publicCardAutoApprove: true
 })
@@ -1480,10 +1480,13 @@ $bronze: #8f8272;
     justify-content: center;
     background: $surface;
     border: 1px solid rgba($gold, 0.3);
+    overflow: hidden;
 
     img {
-      width: 22px;
-      height: 22px;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
   }
 
@@ -2945,8 +2948,12 @@ $bronze: #8f8272;
     margin-bottom: 10px;
 
     img {
-      width: 26px;
-      height: 26px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid rgba($gold, 0.3);
+      display: block;
     }
 
     strong {

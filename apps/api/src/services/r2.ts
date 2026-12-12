@@ -1,6 +1,7 @@
 import type { FileUploadResult } from '@lovelounge/shared'
 import type { Bindings } from '../types/env'
 import { normalizeAndValidateUrl } from './ai'
+import { nowShanghaiDate } from '../lib/time'
 
 const ALLOWED_EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -85,10 +86,7 @@ export function generateObjectKey(folder: string, _originalName: string, content
   key: string
   fileName: string
 } {
-  const now = new Date()
-  const yyyy = now.getUTCFullYear()
-  const mm = String(now.getUTCMonth() + 1).padStart(2, '0')
-  const dd = String(now.getUTCDate()).padStart(2, '0')
+  const [yyyy, mm, dd] = nowShanghaiDate().split('-')
 
   const normalizedMime = contentType.split(';')[0].trim().toLowerCase()
   const ext = ALLOWED_EXTENSIONS[normalizedMime] || 'bin'

@@ -145,7 +145,7 @@ const formState = reactive({
 })
 
 const logColumns = [
-  { title: '时间', dataIndex: 'createTime', key: 'createTime', width: 180 },
+  { title: '时间', dataIndex: 'createTime', key: 'createTime', width: 196 },
   { title: '操作', dataIndex: 'operation', key: 'operation' },
   { title: 'IP 地址', dataIndex: 'ip', key: 'ip', width: 140 },
   { title: '耗时(ms)', dataIndex: 'duration', key: 'duration', width: 100 },
@@ -222,7 +222,7 @@ async function handleAvatarUpload(file: File) {
     const res = await uploadAvatar(file)
     userInfo.avatar = res.data.url
     await userStore.getUserInfo()
-    message.success('头像已上传至 Cloudflare R2')
+    message.success('头像上传成功')
   } catch (e) {
     console.error(e)
   }

@@ -1,6 +1,6 @@
 <template>
   <div class="log-list">
-    <a-page-header title="操作日志" sub-title="Cloudflare Workers 自动审计所有写操作并记录至 D1">
+    <a-page-header title="操作日志" sub-title="自动审计并记录管理台所有关键写操作">
       <template #extra>
         <a-popconfirm title="确定清空所有操作日志吗？" @confirm="handleClean">
           <a-button danger><DeleteOutlined /> 清空日志</a-button>
@@ -103,7 +103,7 @@ const columns = [
   { title: 'IP地址', dataIndex: 'ip', key: 'ip', width: 140 },
   { title: '耗时', key: 'duration', width: 100 },
   { title: '状态', key: 'status', width: 80 },
-  { title: '操作时间', dataIndex: 'createTime', key: 'createTime', width: 180 },
+  { title: '操作时间', dataIndex: 'createTime', key: 'createTime', width: 196 },
   { title: '操作', key: 'action', width: 80 }
 ]
 

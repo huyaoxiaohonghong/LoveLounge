@@ -53,7 +53,7 @@ export function loadTurnstileApi(timeoutMs = 15_000): Promise<TurnstileApi> {
       if (settled) return
       settled = true
       loadPromise = null
-      reject(new Error('Cloudflare 安全组件加载超时，请检查网络后重试'))
+      reject(new Error('安全验证组件加载超时，请检查网络后重试'))
     }, timeoutMs)
 
     const script = document.createElement('script')
@@ -86,7 +86,7 @@ export function loadTurnstileApi(timeoutMs = 15_000): Promise<TurnstileApi> {
             window.clearInterval(poll)
             window.clearTimeout(timer)
             loadPromise = null
-            reject(new Error('Cloudflare 安全组件初始化失败，请点击重试'))
+            reject(new Error('安全验证组件初始化失败，请点击重试'))
           }
         }, 60)
       }
@@ -97,7 +97,7 @@ export function loadTurnstileApi(timeoutMs = 15_000): Promise<TurnstileApi> {
       settled = true
       window.clearTimeout(timer)
       loadPromise = null
-      reject(new Error('无法加载 Cloudflare Turnstile 安全组件，请检查网络后重试'))
+      reject(new Error('无法加载安全验证组件，请检查网络后重试'))
     }
 
     document.head.appendChild(script)

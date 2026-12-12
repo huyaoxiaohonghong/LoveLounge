@@ -6,7 +6,7 @@
 
         <div class="gate-eyebrow">
           <span class="gate-dot"></span>
-          <span>CLOUDFLARE SECURITY · ATELIER ACCESS GATE</span>
+          <span>ATELIER SECURITY · ACCESS GATE</span>
         </div>
 
         <h1 class="gate-title">LoveLounge 管理控制台</h1>
@@ -15,8 +15,8 @@
             checkingStatus
               ? '正在确认您的策展台安全通行凭证...'
               : verifying
-                ? '正在通过 Cloudflare 边缘节点校验人机令牌...'
-                : '为防止恶意扫描与自动化撞库，进入策展工作台前请先完成 Cloudflare 人机验证。'
+                ? '正在校验您的安全验证令牌...'
+                : '为防止恶意扫描与自动化撞库，进入策展工作台前请先完成人机安全验证。'
           }}
         </p>
 
@@ -58,8 +58,8 @@
         </div>
 
         <div class="gate-foot">
-          <span>PROTECTED BY CLOUDFLARE TURNSTILE</span>
-          <span>ADMIN EDGE GATE</span>
+          <span>SECURITY ACCESS PROTECTION</span>
+          <span>ADMIN SECURITY GATE</span>
         </div>
       </div>
     </div>

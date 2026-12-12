@@ -91,8 +91,8 @@
     >
       <div class="kpi-body">
         <div class="kpi-top">
-          <span class="kpi-label">Cloudflare R2 素材</span>
-          <span class="kpi-badge neutral">对象存储</span>
+          <span class="kpi-label">媒体素材库</span>
+          <span class="kpi-badge neutral">云端存储</span>
         </div>
         <div class="kpi-value-row">
           <span class="kpi-value">{{ overview.storage.totalFiles }}</span>
@@ -103,8 +103,8 @@
         </div>
       </div>
       <div class="kpi-foot">
-        <span class="kpi-code">R2 BUCKET: ACTIVE</span>
-        <span class="kpi-link">素材存储桶 →</span>
+        <span class="kpi-code">MEDIA LIBRARY: ACTIVE</span>
+        <span class="kpi-link">素材中心 →</span>
       </div>
     </div>
   </div>

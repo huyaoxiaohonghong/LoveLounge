@@ -343,7 +343,7 @@
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                查看 R2 成图
+                查看成图
               </a>
               <span v-else-if="record.errorMessage" class="log-error">{{ record.errorMessage }}</span>
               <span v-else>-</span>
@@ -694,7 +694,7 @@ const handleGoogleAuth = async () => {
           h('p', { style: 'font-size: 12.5px; color: #a69eb5; margin-bottom: 10px;' }, '在浏览器中完成授权后，复制地址栏的完整URL并粘贴到下方：'),
           h('textarea', {
             id: 'callback-url-input',
-            placeholder: '粘贴回调URL（类似：https://lovelounge-api.huyaoxiaohonghong.workers.dev/api/gemini/oauth/callback?code=...&state=...）',
+            placeholder: '粘贴回调URL（类似：https://admin.chengduxiaotiantian.cyou/api/gemini/oauth/callback?code=...&state=...）',
             style: 'width: 100%; height: 86px; padding: 10px 12px; background: rgba(9, 8, 15, 0.85); color: #f5efe6; border: 1px solid rgba(230, 184, 125, 0.24); border-radius: 10px; font-size: 12.5px; resize: vertical;'
           })
         ])
@@ -845,7 +845,7 @@ const logColumns = [
   { title: '耗时', key: 'duration', width: 90 },
   { title: '状态', key: 'status', width: 80 },
   { title: '结果 / 错误信息', key: 'result', ellipsis: true },
-  { title: '时间', dataIndex: 'createTime', key: 'createTime', width: 170 }
+  { title: '时间', dataIndex: 'createTime', key: 'createTime', width: 196 }
 ]
 
 const fetchAiLogs = async () => {

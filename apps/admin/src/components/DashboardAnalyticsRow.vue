@@ -49,7 +49,7 @@
       </svg>
       <div class="analytics-foot">
         <span class="foot-left"><i class="gold-dot"></i>近 7 日总活跃事件: <strong>{{ weeklyTotalEvents }}</strong></span>
-        <span class="foot-right">UTC 按日滚动统计</span>
+        <span class="foot-right">北京时间 (UTC+8) 按日滚动统计</span>
       </div>
     </div>
 

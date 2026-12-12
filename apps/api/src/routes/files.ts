@@ -173,7 +173,7 @@ files.post('/upload', requirePermission('content:file:add'), async (c) => {
   })
 
   await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
-  return ok(c, result, '上传至 Cloudflare R2 成功')
+  return ok(c, result, '文件上传成功')
 })
 
 // POST /api/files/upload/batch
@@ -236,10 +236,10 @@ files.post('/generate-image', requirePermission('content:file:add'), async (c) =
     const imgRes = await callImageGenerationApi(c.env, user.userId, prompt)
     const saved = await saveGeneratedImageToR2(c.env, imgRes.rawImage, `ai-${Date.now()}`, user.userId)
     if (!saved) {
-      return fail(c, 'AI 已生成图片，但转存至 R2 失败', 500)
+      return fail(c, 'AI 已生成图片，但保存至媒体库失败', 500)
     }
     await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
-    return ok(c, { ...saved, imageUrl: saved.url, prompt }, 'AI 图片已生成并存入 Cloudflare R2')
+    return ok(c, { ...saved, imageUrl: saved.url, prompt }, 'AI 图片生成成功并已保存至媒体库')
   } catch (err) {
     return fail(c, err instanceof Error ? err.message : 'AI 图片生成失败', 500)
   }

@@ -1,6 +1,6 @@
 <template>
   <div class="config-list">
-    <a-page-header title="系统配置" sub-title="配置持久化至 Cloudflare D1，热点读取由 Workers KV 缓存并即时同步公开门户" />
+    <a-page-header title="系统配置" sub-title="管理系统基础信息与公开门户互动策略，保存后即时生效" />
 
     <a-card :bordered="false" :loading="loading">
       <a-form :model="formState" :label-col="{ span: 5 }" :wrapper-col="{ span: 13 }">
@@ -13,9 +13,9 @@
         <a-form-item label="站点 Logo">
           <a-input v-model:value="formState.site_logo" placeholder="请输入 Logo URL" />
         </a-form-item>
-        <a-form-item label="R2 单文件上传上限">
+        <a-form-item label="单文件上传上限">
           <a-input-number v-model:value="uploadMaxSize" :min="1" :max="100" addon-after="MB" style="width: 200px" />
-          <div class="field-hint">Workers 上传接口实时读取该上限值（1–100 MB）</div>
+          <div class="field-hint">上传接口实时读取该上限值（1–100 MB）</div>
         </a-form-item>
 
         <a-divider orientation="left">公开门户互动策略</a-divider>
@@ -122,7 +122,7 @@ async function handleSave() {
         description: '公开投递恋爱卡片是否自动通过展示（1自动公开 0需管理员审核）'
       }
     ])
-    message.success('系统配置已保存并同步 KV 缓存')
+    message.success('系统配置已保存并即时生效')
     await loadData()
   } finally {
     saving.value = false
