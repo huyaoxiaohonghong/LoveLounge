@@ -7,6 +7,7 @@ import type {
   PublicLoveCardSubmitResponse,
   TurnstileStatusResponse
 } from '@lovelounge/shared'
+import { createResolveAssetUrl } from '@lovelounge/ui/assetUrl'
 
 export type {
   CocktailBase,
@@ -26,17 +27,7 @@ export type {
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 
-export function resolveAssetUrl(url?: string): string {
-  if (!url) return ''
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
-    return url
-  }
-  if (url.startsWith('/api/') && API_BASE_URL.startsWith('http')) {
-    const origin = API_BASE_URL.replace(/\/api$/, '')
-    return `${origin}${url}`
-  }
-  return url
-}
+export const resolveAssetUrl = createResolveAssetUrl(API_BASE_URL)
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))

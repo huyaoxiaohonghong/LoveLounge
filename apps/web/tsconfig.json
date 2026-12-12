@@ -18,8 +18,16 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"],
-      "@lovelounge/shared": ["../../packages/shared/src/index.ts"]
+      "@lovelounge/shared": ["../../packages/shared/src/index.ts"],
+      "@lovelounge/ui/*": ["../../packages/ui/src/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "src/**/*.tsx",
+    "src/**/*.vue",
+    "../../packages/ui/src/**/*.ts",
+    "../../packages/ui/src/**/*.vue"
+  ]
 }

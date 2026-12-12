@@ -319,6 +319,7 @@
           :data-source="aiLogs"
           :loading="logsLoading"
           :pagination="logsPagination"
+          :scroll="{ x: 760 }"
           row-key="id"
           size="small"
           @change="handleLogsTableChange"
@@ -340,7 +341,7 @@
                 v-if="record.imageUrl"
                 :href="resolveAssetUrl(record.imageUrl)"
                 target="_blank"
-                rel="noopener"
+                rel="noopener noreferrer"
               >
                 查看 R2 成图
               </a>
@@ -676,12 +677,14 @@ const handleGoogleAuth = async () => {
           h('a', {
             href: authUrl,
             target: '_blank',
+            rel: 'noopener noreferrer',
             style: 'color: #e6b87d; word-break: break-all; display: block; padding: 10px 12px; background: rgba(9, 8, 15, 0.85); border: 1px solid rgba(230, 184, 125, 0.24); border-radius: 10px; margin-bottom: 10px;'
           }, authUrl),
           h('button', {
             onClick: () => {
               navigator.clipboard.writeText(authUrl)
-              message.success('已复制授权链接')
+                .then(() => message.success('已复制授权链接'))
+                .catch(() => message.warning('复制失败，请手动复制上方链接'))
             },
             style: 'padding: 6px 16px; background: linear-gradient(135deg, #e86a92, #b77e50); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 500;'
           }, '复制授权链接')
@@ -934,7 +937,7 @@ onMounted(() => {
 
 .config-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
   gap: 22px;
   margin-bottom: 26px;
 }

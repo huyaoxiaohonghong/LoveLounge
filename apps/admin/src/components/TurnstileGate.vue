@@ -68,7 +68,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import TurnstileWidget from '@/components/TurnstileWidget.vue'
+import TurnstileWidget from '@lovelounge/ui/TurnstileWidget.vue'
 import {
   getAdminTurnstileStatus,
   turnstileState,

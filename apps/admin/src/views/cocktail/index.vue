@@ -23,7 +23,7 @@
       <a-input-search
         v-model:value="searchName"
         placeholder="搜索鸡尾酒名称或风味故事..."
-        style="width: 300px"
+        style="width: 100%; max-width: 300px"
         allow-clear
         @search="handleSearch"
       />
@@ -185,7 +185,7 @@
           </div>
           <!-- 已选配料 -->
           <div class="selected-ingredients" v-if="formData.ingredients.length">
-            <div v-for="(item, index) in formData.ingredients" :key="index" class="selected-item">
+            <div v-for="(item, index) in formData.ingredients" :key="item.id" class="selected-item">
               <span>{{ getIngredientName(item.id) }}</span>
               <a-input-number v-model:value="item.amount" :min="1" :max="100" size="small" />
               <a-select v-model:value="item.unit" size="small" style="width: 60px">
@@ -622,13 +622,15 @@ onMounted(() => {
 
 .search-bar {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
   margin-bottom: 24px;
 }
 
 .cocktail-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 20px;
   margin-bottom: 24px;
 }
@@ -737,8 +739,12 @@ onMounted(() => {
 
   .base-grid {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
+
+    @media (max-width: 640px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 
     .base-item {
       display: flex;

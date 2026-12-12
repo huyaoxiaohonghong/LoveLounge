@@ -10,29 +10,29 @@
 
     <!-- 统计卡片 -->
     <div class="stats-cards">
-      <a-row :gutter="16">
-        <a-col :span="6">
+      <a-row :gutter="[16, 16]">
+        <a-col :xs="12" :sm="12" :md="6">
           <a-card class="stat-card">
             <a-statistic title="文件总数" :value="stats.totalFiles" :value-style="{ color: '#6366f1' }">
               <template #prefix><FolderOutlined /></template>
             </a-statistic>
           </a-card>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="12" :sm="12" :md="6">
           <a-card class="stat-card">
             <a-statistic title="总存储量" :value="stats.totalSizeFormatted || '0 B'" :value-style="{ color: '#10b981' }">
               <template #prefix><CloudServerOutlined /></template>
             </a-statistic>
           </a-card>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="12" :sm="12" :md="6">
           <a-card class="stat-card">
             <a-statistic title="图片文件" :value="stats.imageFiles" :value-style="{ color: '#a855f7' }">
               <template #prefix><PictureOutlined /></template>
             </a-statistic>
           </a-card>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="12" :sm="12" :md="6">
           <a-card class="stat-card">
             <a-statistic title="R2 对象数" :value="stats.r2Files" :value-style="{ color: '#f97316' }">
               <template #prefix><CloudUploadOutlined /></template>
@@ -101,6 +101,7 @@
       :columns="columns"
       :data-source="dataList"
       :loading="loading"
+      :scroll="{ x: 800 }"
       row-key="id"
       :pagination="pagination"
       :row-selection="{ selectedRowKeys, onChange: onSelectChange }"
@@ -165,7 +166,7 @@
 
     <!-- 图片预览 Modal -->
     <a-modal v-model:open="previewVisible" :footer="null" width="80%" centered>
-      <img :src="previewUrl" style="width: 100%; max-height: 80vh; object-fit: contain" />
+      <img :src="previewUrl" :alt="previewTitle || '文件预览'" style="width: 100%; max-height: 80vh; object-fit: contain" />
     </a-modal>
 
     <!-- AI 生成图片 Modal -->
@@ -244,6 +245,7 @@ const stats = reactive<FileStats>({
 
 const previewVisible = ref(false)
 const previewUrl = ref('')
+const previewTitle = ref('')
 
 const aiGenerateVisible = ref(false)
 const aiGenerating = ref(false)
@@ -330,22 +332,27 @@ async function handleUpload(options: any) {
 
 function handlePreview(record: CmsFile) {
   if (isImage(record.type)) {
+    previewTitle.value = record.originalName || '文件预览'
     previewUrl.value = resolveAssetUrl(record.url)
     previewVisible.value = true
   } else {
-    window.open(resolveAssetUrl(record.url), '_blank')
+    window.open(resolveAssetUrl(record.url), '_blank', 'noopener,noreferrer')
   }
 }
 
 async function handleCopy(record: CmsFile) {
   const fullUrl = resolveAssetUrl(record.url)
   const absolute = fullUrl.startsWith('http') ? fullUrl : `${window.location.origin}${fullUrl}`
-  await navigator.clipboard.writeText(absolute)
-  message.success('文件链接已复制')
+  try {
+    await navigator.clipboard.writeText(absolute)
+    message.success('文件链接已复制')
+  } catch {
+    message.warning('复制失败，请手动复制链接')
+  }
 }
 
 function handleDownload(record: CmsFile) {
-  window.open(resolveAssetUrl(record.url), '_blank')
+  window.open(resolveAssetUrl(record.url), '_blank', 'noopener,noreferrer')
 }
 
 async function handleDelete(record: CmsFile) {
@@ -396,6 +403,15 @@ onMounted(() => {
 .file-manager {
   .stats-cards {
     margin-bottom: 20px;
+  }
+
+  .table-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
   }
 
   .file-preview {

@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { loadTurnstileApi } from '@/utils/turnstile'
+import { loadTurnstileApi } from './turnstile'
 
 const props = withDefaults(
   defineProps<{
@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style lang="scss" scoped>
+<style scoped>
 .cf-turnstile-shell {
   display: flex;
   flex-direction: column;
@@ -179,11 +179,11 @@ onBeforeUnmount(() => {
   color: #d8b27c;
   font-size: 12px;
   cursor: pointer;
+}
 
-  &:hover {
-    border-color: #d8b27c;
-    color: #f4ede3;
-  }
+.cf-retry-btn:hover {
+  border-color: #d8b27c;
+  color: #f4ede3;
 }
 
 @keyframes cf-spin {

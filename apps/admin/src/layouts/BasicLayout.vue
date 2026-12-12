@@ -338,7 +338,7 @@ function handleMobileMenuClick({ key }: { key: string }) {
 }
 
 function openClientPortal() {
-  const url = import.meta.env.VITE_PORTAL_URL || 'https://lovelounge-web.pages.dev'
+  const url = import.meta.env.VITE_PORTAL_URL || 'https://chengduxiaotiantian.cyou'
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 

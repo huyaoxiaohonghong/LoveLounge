@@ -19,7 +19,7 @@
       <a-input-search
         v-model:value="searchContent"
         placeholder="搜索情话内容、收件人或游客署名..."
-        style="width: 300px"
+        style="width: 100%; max-width: 300px"
         allow-clear
         @search="handleSearch"
       />
@@ -55,8 +55,12 @@
           :key="card.id"
           class="love-card-item"
           :class="[`style-${card.cardStyle}`]"
+          role="button"
+          tabindex="0"
           :style="{ '--card-accent': card.backgroundColor }"
           @click="previewCard(card)"
+          @keydown.self.enter.prevent="previewCard(card)"
+          @keydown.self.space.prevent="previewCard(card)"
         >
           <div class="card-glow"></div>
           <div class="card-inner">
@@ -64,26 +68,34 @@
               <div class="card-badges">
                 <span class="card-style-badge">{{ getStyleLabel(card.cardStyle) }}</span>
                 <span v-if="card.source === 'public'" class="source-badge">游客投递</span>
+                <span
+                  class="card-status"
+                  :class="{ hidden: card.status === 0, pending: card.status === 2 }"
+                >
+                  {{ card.status === 1 ? '已公开' : card.status === 2 ? '待审核' : '已隐藏' }}
+                </span>
               </div>
               <div class="card-actions">
                 <a-tooltip :title="card.status === 1 ? '隐藏卡片' : '通过并公开'">
                   <button
+                    type="button"
                     class="action-btn"
                     :class="{ approve: card.status !== 1 }"
+                    :aria-label="card.status === 1 ? '隐藏卡片' : '通过并公开'"
                     @click.stop="toggleCardStatus(card)"
                   >
                     {{ card.status === 1 ? '隐' : '过' }}
                   </button>
                 </a-tooltip>
-                <button class="action-btn" title="编辑" @click.stop="editCard(card)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <button type="button" class="action-btn" title="编辑" aria-label="编辑卡片" @click.stop="editCard(card)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
                     <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
                   </svg>
                 </button>
                 <a-popconfirm title="确定删除此卡片?" @confirm="deleteCard(card.id)">
-                  <button class="action-btn danger" title="删除" @click.stop>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <button type="button" class="action-btn danger" title="删除" aria-label="删除卡片" @click.stop>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                       <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
                     </svg>
                   </button>
@@ -94,7 +106,7 @@
             <div class="card-recipient-line">DEAR · {{ card.recipientName || '远方的你' }}</div>
             <p class="card-message">{{ card.content }}</p>
 
-            <div class="card-footer">
+          <div class="card-footer">
               <span class="recipient">— {{ getSenderLabel(card) }}</span>
               <div class="card-stats">
                 <span class="stat">
@@ -112,13 +124,6 @@
                 </span>
               </div>
             </div>
-          </div>
-
-          <div
-            class="card-status"
-            :class="{ hidden: card.status === 0, pending: card.status === 2 }"
-          >
-            {{ card.status === 1 ? '已公开' : card.status === 2 ? '待审核' : '已隐藏' }}
           </div>
         </div>
       </div>
@@ -327,7 +332,7 @@ const formData = reactive({
   recipientName: '',
   content: '',
   cardStyle: 'romantic' as LoveCard['cardStyle'],
-  backgroundColor: '#E86A92',
+  backgroundColor: '#FF6B9D',
   isAnonymous: 0,
   status: 1
 })
@@ -405,7 +410,7 @@ const showCreateModal = () => {
     recipientName: '',
     content: '',
     cardStyle: 'romantic',
-    backgroundColor: '#E86A92',
+    backgroundColor: '#FF6B9D',
     isAnonymous: 0,
     status: 1
   })
@@ -456,17 +461,23 @@ const handleOptimize = async () => {
 }
 
 const handleSubmit = async () => {
-  if (!formData.content) {
+  const trimmedContent = formData.content.trim()
+  if (!trimmedContent) {
     message.warning('请填写留言内容')
     return
+  }
+  const payload = {
+    ...formData,
+    recipientName: formData.recipientName.trim(),
+    content: trimmedContent
   }
   submitting.value = true
   try {
     if (isEdit.value && formData.id) {
-      await updateLoveCard(formData.id, formData)
+      await updateLoveCard(formData.id, payload)
       message.success('更新成功')
     } else {
-      await createLoveCard(formData)
+      await createLoveCard(payload)
       message.success('创建成功')
     }
     modalVisible.value = false
@@ -558,14 +569,16 @@ $border: rgba(230, 184, 125, 0.16);
 // Search Bar
 .search-bar {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
   margin-bottom: 32px;
 }
 
 // Card Grid (Bento Style)
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 24px;
   margin-bottom: 40px;
 }
@@ -637,6 +650,7 @@ $border: rgba(230, 184, 125, 0.16);
 
   .card-badges {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
   }
@@ -747,9 +761,6 @@ $border: rgba(230, 184, 125, 0.16);
   }
 
   .card-status {
-    position: absolute;
-    bottom: 12px;
-    right: 12px;
     padding: 4px 10px;
     font-size: 11px;
     font-weight: 500;
@@ -834,6 +845,7 @@ $border: rgba(230, 184, 125, 0.16);
 // Style Picker
 .style-picker {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 
   .style-option {

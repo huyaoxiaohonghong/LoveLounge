@@ -1,25 +1,13 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from 'axios'
 import { message } from 'ant-design-vue'
+import { createResolveAssetUrl } from '@lovelounge/ui/assetUrl'
 import type { ApiResponse } from '@/types'
 import { useUserStore } from '@/stores/user'
 import router from '@/router'
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 
-/**
- * Resolve asset URLs returned by Workers R2 proxy (/api/r2/...) across same-origin or cross-origin Pages deployments
- */
-export function resolveAssetUrl(url?: string): string {
-  if (!url) return ''
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
-    return url
-  }
-  if (url.startsWith('/api/') && API_BASE_URL.startsWith('http')) {
-    const origin = API_BASE_URL.replace(/\/api$/, '')
-    return `${origin}${url}`
-  }
-  return url
-}
+export const resolveAssetUrl = createResolveAssetUrl(API_BASE_URL)
 
 const service: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -29,6 +17,26 @@ const service: AxiosInstance = axios.create({
     'Content-Type': 'application/json'
   }
 })
+
+let isHandlingUnauthorized = false
+
+function handleUnauthorized(errMsg?: string) {
+  if (isHandlingUnauthorized) return
+  isHandlingUnauthorized = true
+  message.error(errMsg || '未授权，请重新登录')
+  const userStore = useUserStore()
+  userStore.resetState()
+  const current = router.currentRoute.value
+  if (!current.meta?.public && current.path !== '/login') {
+    router.push({
+      path: '/login',
+      query: current.fullPath ? { redirect: current.fullPath } : undefined
+    })
+  }
+  window.setTimeout(() => {
+    isHandlingUnauthorized = false
+  }, 1500)
+}
 
 service.interceptors.request.use(
   (config) => {
@@ -55,13 +63,10 @@ service.interceptors.response.use(
       return Promise.reject(new Error('服务器响应格式异常'))
     }
     if (res.code !== 200) {
-      message.error(res.message || '请求失败')
       if (res.code === 401 || res.code === 40101 || res.code === 40102) {
-        const userStore = useUserStore()
-        userStore.resetState()
-        if (!router.currentRoute.value.meta?.public) {
-          router.push('/login')
-        }
+        handleUnauthorized(res.message)
+      } else {
+        message.error(res.message || '请求失败')
       }
       return Promise.reject(new Error(res.message || '请求失败'))
     }
@@ -73,15 +78,9 @@ service.interceptors.response.use(
       const status = error.response.status
       const errMsg = error.response.data?.message
       switch (status) {
-        case 401: {
-          message.error(errMsg || '未授权，请重新登录')
-          const userStore = useUserStore()
-          userStore.resetState()
-          if (!router.currentRoute.value.meta?.public) {
-            router.push('/login')
-          }
+        case 401:
+          handleUnauthorized(errMsg)
           break
-        }
         case 403:
           message.error(errMsg || '没有权限访问')
           break

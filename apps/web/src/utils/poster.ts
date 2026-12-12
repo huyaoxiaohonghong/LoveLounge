@@ -40,29 +40,48 @@ function wrapTextLines(
 ): string[] {
   const lines: string[] = []
   const paragraphs = text.replace(/\r/g, '').split('\n')
-  for (const para of paragraphs) {
+  let truncated = false
+
+  for (let pIdx = 0; pIdx < paragraphs.length; pIdx++) {
+    const para = paragraphs[pIdx]
+    if (lines.length >= maxLines) {
+      if (paragraphs.slice(pIdx).some((p) => p.length > 0)) {
+        truncated = true
+      }
+      break
+    }
     let current = ''
-    for (const ch of Array.from(para)) {
+    const chars = Array.from(para)
+    for (let cIdx = 0; cIdx < chars.length; cIdx++) {
+      const ch = chars[cIdx]
       const next = current + ch
       if (ctx.measureText(next).width > maxWidth && current) {
         lines.push(current)
         current = ch
-        if (lines.length >= maxLines) break
+        if (lines.length >= maxLines) {
+          truncated = true
+          break
+        }
       } else {
         current = next
       }
     }
-    if (lines.length >= maxLines) break
-    if (current) lines.push(current)
+    if (truncated) break
+    if (current) {
+      if (lines.length >= maxLines) {
+        truncated = true
+        break
+      }
+      lines.push(current)
+    }
   }
+
   if (lines.length > maxLines) {
     lines.length = maxLines
+    truncated = true
   }
-  if (lines.length === maxLines) {
-    const joined = lines.join('')
-    if (joined.length < text.replace(/\s+/g, '').length) {
-      lines[maxLines - 1] = `${lines[maxLines - 1].slice(0, -1)}…`
-    }
+  if (truncated && lines.length === maxLines) {
+    lines[maxLines - 1] = `${lines[maxLines - 1].slice(0, -1)}…`
   }
   return lines
 }

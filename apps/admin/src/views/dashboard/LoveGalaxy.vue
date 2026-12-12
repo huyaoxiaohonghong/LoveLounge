@@ -23,184 +23,19 @@
     </div>
 
     <!-- Stitch Architectural 4-Column KPI Ledger Strip -->
-    <div v-if="overview" class="kpi-strip">
-      <div class="kpi-card accent-gold" @click="router.push('/love-card')">
-        <div class="kpi-body">
-          <div class="kpi-top">
-            <span class="kpi-label">公开信笺</span>
-            <span v-if="overview.loveCards.pending > 0" class="kpi-badge rose">
-              <i class="badge-dot"></i>{{ overview.loveCards.pending }} 篇待审核
-            </span>
-            <span v-else class="kpi-badge emerald">
-              <i class="badge-dot"></i>实时同步
-            </span>
-          </div>
-          <div class="kpi-value-row">
-            <span class="kpi-value">{{ overview.loveCards.published }}</span>
-            <span class="kpi-unit">/ {{ overview.loveCards.total }} 总馆藏</span>
-          </div>
-          <div class="kpi-sub">
-            游客免登录投递 <strong>{{ overview.loveCards.publicSubmitted }}</strong> 封信笺
-          </div>
-        </div>
-        <div class="kpi-foot">
-          <span class="kpi-code">STATUS: MODERATION</span>
-          <span class="kpi-link">审核队列 →</span>
-        </div>
-      </div>
-
-      <div class="kpi-card accent-amber" @click="router.push('/cocktail')">
-        <div class="kpi-body">
-          <div class="kpi-top">
-            <span class="kpi-label">上架特调</span>
-            <span class="kpi-badge emerald">
-              <i class="badge-dot"></i>在售中
-            </span>
-          </div>
-          <div class="kpi-value-row">
-            <span class="kpi-value">{{ overview.cocktails.published }}</span>
-            <span class="kpi-unit">款精选酒单</span>
-          </div>
-          <div class="kpi-sub">
-            共 {{ overview.cocktails.total }} 款配方 · 已下架 {{ overview.cocktails.hidden }} 款
-          </div>
-        </div>
-        <div class="kpi-foot">
-          <span class="kpi-code">MENU: ATELIER V2</span>
-          <span class="kpi-link">酒单编排 →</span>
-        </div>
-      </div>
-
-      <div class="kpi-card accent-gold">
-        <div class="kpi-body">
-          <div class="kpi-top">
-            <span class="kpi-label">星河总互动</span>
-            <span class="kpi-badge gold">{{ totalItems }} 运行星宿</span>
-          </div>
-          <div class="kpi-value-row">
-            <span class="kpi-value">{{ overview.engagement.totalLikes.toLocaleString() }}</span>
-            <span class="kpi-unit">{{ overview.engagement.totalViews.toLocaleString() }} 浏览</span>
-          </div>
-          <div class="kpi-sub">
-            累计展信与酒单品鉴共鸣实时汇聚
-          </div>
-        </div>
-        <div class="kpi-foot">
-          <span class="kpi-code">ORBIT RES-PULSE</span>
-          <span class="kpi-link muted">全站实时</span>
-        </div>
-      </div>
-
-      <div class="kpi-card accent-bronze" @click="router.push('/system/file')">
-        <div class="kpi-body">
-          <div class="kpi-top">
-            <span class="kpi-label">Cloudflare R2 素材</span>
-            <span class="kpi-badge neutral">对象存储</span>
-          </div>
-          <div class="kpi-value-row">
-            <span class="kpi-value">{{ overview.storage.totalFiles }}</span>
-            <span class="kpi-unit">{{ overview.storage.totalSizeFormatted }}</span>
-          </div>
-          <div class="kpi-sub">
-            AI 累计创作与配图 <strong>{{ overview.ai.totalGenerations }}</strong> 次
-          </div>
-        </div>
-        <div class="kpi-foot">
-          <span class="kpi-code">R2 BUCKET: ACTIVE</span>
-          <span class="kpi-link">素材存储桶 →</span>
-        </div>
-      </div>
-    </div>
+    <DashboardKpiStrip
+      v-if="overview"
+      :overview="overview"
+      :total-items="totalItems"
+      @navigate="router.push"
+    />
 
     <!-- Stitch Atelier Data Pulse Analytics Row (58% / 42%) -->
-    <div v-if="overview && (overview.trend?.length || overview.baseDistribution?.length)" class="analytics-grid">
-      <div class="analytics-card">
-        <div class="analytics-head">
-          <div>
-            <div class="title-with-pill">
-              <h3>近 7 天工坊活跃趋势</h3>
-              <span class="pulse-tag">PULSE</span>
-            </div>
-            <span class="head-sub">每日新增情书、特调与后台操作审计 · 实时聚合</span>
-          </div>
-          <div class="chart-legend">
-            <span><i class="swatch gold"></i>信笺</span>
-            <span><i class="swatch amber"></i>特调</span>
-            <span><i class="swatch slate"></i>操作</span>
-          </div>
-        </div>
-        <svg viewBox="0 0 420 156" class="trend-svg" role="img" aria-label="近7天活跃趋势图">
-          <line x1="20" y1="28" x2="404" y2="28" stroke="rgba(216,178,124,0.12)" stroke-dasharray="3 3" />
-          <line x1="20" y1="72" x2="404" y2="72" stroke="rgba(216,178,124,0.12)" stroke-dasharray="3 3" />
-          <line x1="20" y1="118" x2="404" y2="118" stroke="#27231e" />
-          <g v-for="pt in trendBars" :key="pt.date">
-            <g v-if="pt.isPeak && pt.total > 0">
-              <rect :x="pt.x + 1" y="4" width="32" height="15" rx="3" fill="#1c1916" stroke="rgba(216,178,124,0.4)" />
-              <text :x="pt.x + 17" y="14.5" text-anchor="middle" fill="#d8b27c" font-size="8.5" font-family="monospace">
-                峰值
-              </text>
-            </g>
-            <rect :x="pt.x" :y="118 - pt.cardH" width="10" :height="pt.cardH" rx="2" fill="#d8b27c">
-              <title>{{ pt.date }} 信笺: {{ pt.loveCards }}</title>
-            </rect>
-            <rect :x="pt.x + 12" :y="118 - pt.cocktailH" width="10" :height="pt.cocktailH" rx="2" fill="#e88a58">
-              <title>{{ pt.date }} 特调: {{ pt.cocktails }}</title>
-            </rect>
-            <rect :x="pt.x + 24" :y="118 - pt.opH" width="10" :height="pt.opH" rx="2" fill="#6aa6c8" opacity="0.88">
-              <title>{{ pt.date }} 操作: {{ pt.operations }}</title>
-            </rect>
-            <text
-              :x="pt.x + 17"
-              y="140"
-              text-anchor="middle"
-              :fill="pt.isPeak ? '#d8b27c' : '#7a7066'"
-              font-size="10"
-              font-family="monospace"
-            >
-              {{ pt.shortDate }}
-            </text>
-          </g>
-        </svg>
-        <div class="analytics-foot">
-          <span class="foot-left"><i class="gold-dot"></i>近 7 日总活跃事件: <strong>{{ weeklyTotalEvents }}</strong></span>
-          <span class="foot-right">UTC 按日滚动统计</span>
-        </div>
-      </div>
-
-      <div class="analytics-card">
-        <div class="analytics-head">
-          <div>
-            <h3>馆藏基酒特调分布</h3>
-            <span class="head-sub">{{ overview.baseDistribution?.length || 0 }} 大经典品类 · 现存酒款库存配比</span>
-          </div>
-          <button type="button" class="link-mono" @click="router.push('/cocktail')">基酒库 →</button>
-        </div>
-        <div class="base-dist-list">
-          <div v-for="item in overview.baseDistribution" :key="item.id" class="dist-row">
-            <div class="dist-meta">
-              <span class="dist-name">
-                <i class="dist-dot" :style="{ background: item.color === '#FFFFFF' ? '#D8B27C' : item.color }"></i>
-                {{ item.name }}
-              </span>
-              <span class="dist-count">{{ item.count }} 款特调</span>
-            </div>
-            <div class="dist-track">
-              <div
-                class="dist-fill"
-                :style="{
-                  width: `${Math.max(item.count > 0 ? 12 : 0, (item.count / maxBaseCount) * 100)}%`,
-                  background: item.color === '#FFFFFF' ? '#D8B27C' : item.color
-                }"
-              ></div>
-            </div>
-          </div>
-        </div>
-        <div class="analytics-foot">
-          <span>馆藏基酒与酒单实时联动</span>
-          <span class="ready-flag">全部就绪</span>
-        </div>
-      </div>
-    </div>
+    <DashboardAnalyticsRow
+      v-if="overview && (overview.trend?.length || overview.baseDistribution?.length)"
+      :overview="overview"
+      @navigate="router.push"
+    />
 
     <!-- Stitch Framed Love Galaxy Observatory Panel -->
     <div class="observatory-shell">
@@ -265,6 +100,7 @@
               type="button"
               class="bond-btn"
               :class="[`bond-${edge.key}`, { active: enabledEdges.has(edge.key) }]"
+              :aria-pressed="enabledEdges.has(edge.key)"
               @click="toggleEdgeType(edge.key)"
             >
               <span class="bond-dot" />
@@ -286,6 +122,7 @@
             type="button"
             class="action-pill"
             :class="{ active: autoTour }"
+            :aria-pressed="autoTour"
             :disabled="galaxyNodes.length === 0"
             @click="toggleAutoTour"
           >
@@ -395,11 +232,14 @@
 
         <!-- Controls Panel -->
         <div v-if="!webglError" class="controls-panel">
-          <button class="control-btn" title="重置视角" @click="resetCamera">◎</button>
+          <button type="button" class="control-btn" title="重置视角" aria-label="重置视角" @click="resetCamera">◎</button>
           <button
+            type="button"
             class="control-btn"
             :class="{ active: autoRotate }"
+            :aria-pressed="autoRotate"
             title="切换自动旋转"
+            aria-label="切换自动旋转"
             @click="toggleAutoRotate"
           >
             ↻
@@ -477,7 +317,9 @@ import { getLoveCardGalaxyData, likeLoveCard, type LoveCard } from '@/api/loveCa
 import { getCocktailGalaxyData, likeCocktailCreation, type CocktailCreation } from '@/api/cocktail'
 import { getDashboardOverview } from '@/api/system'
 import { resolveAssetUrl } from '@/utils/request'
-import { GalaxySceneController } from '@/utils/galaxyScene'
+import { GalaxySceneController } from '@lovelounge/ui/galaxyScene'
+import DashboardKpiStrip from '@/components/DashboardKpiStrip.vue'
+import DashboardAnalyticsRow from '@/components/DashboardAnalyticsRow.vue'
 import type { AdminDashboardOverview } from '@/types'
 
 interface GalaxyItem {
@@ -625,35 +467,6 @@ const pairedTarget = computed<{ key: string; label: string } | null>(() => {
   }
   return { key: pKey, label: '跃迁至关联爱情卡' }
 })
-
-const trendBars = computed(() => {
-  const list = overview.value?.trend || []
-  const maxVal = Math.max(
-    1,
-    ...list.flatMap((d) => [d.loveCards, d.cocktails, d.operations])
-  )
-  const totals = list.map((d) => d.loveCards + d.cocktails + d.operations)
-  const maxTotal = Math.max(0, ...totals)
-  const peakIdx = maxTotal > 0 ? totals.lastIndexOf(maxTotal) : -1
-  return list.map((d, idx) => ({
-    ...d,
-    total: totals[idx],
-    isPeak: idx === peakIdx,
-    shortDate: d.date.slice(5),
-    x: 28 + idx * 54,
-    cardH: d.loveCards > 0 ? Math.max(6, Math.round((d.loveCards / maxVal) * 84)) : 2,
-    cocktailH: d.cocktails > 0 ? Math.max(6, Math.round((d.cocktails / maxVal) * 84)) : 2,
-    opH: d.operations > 0 ? Math.max(6, Math.round((d.operations / maxVal) * 84)) : 2
-  }))
-})
-
-const weeklyTotalEvents = computed(() =>
-  (overview.value?.trend || []).reduce((sum, d) => sum + d.loveCards + d.cocktails + d.operations, 0)
-)
-
-const maxBaseCount = computed(() =>
-  Math.max(1, ...(overview.value?.baseDistribution || []).map((b) => b.count))
-)
 
 const handleLikeSelected = async () => {
   if (!selectedItem.value) return
@@ -969,358 +782,6 @@ onUnmounted(() => {
 
   &:hover {
     background: $primary-light;
-  }
-}
-
-// === Stitch 4-Column Architectural KPI Ledger ===
-.kpi-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.kpi-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 20px;
-  border-radius: 10px;
-  background: $bg-dark-2;
-  border: 1px solid $border-color;
-  overflow: hidden;
-  cursor: pointer;
-  transition: border-color 0.2s ease, transform 0.2s ease;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, rgba($primary-color, 0.72), rgba($primary-color, 0.22), transparent);
-  }
-
-  &.accent-amber::before {
-    background: linear-gradient(90deg, rgba(#e88a58, 0.75), rgba($primary-color, 0.25), transparent);
-  }
-
-  &.accent-bronze::before {
-    background: linear-gradient(90deg, rgba($bronze-color, 0.85), rgba($primary-color, 0.22), transparent);
-  }
-
-  &:hover {
-    border-color: rgba($primary-color, 0.44);
-    transform: translateY(-2px);
-
-    .kpi-link {
-      color: $text-primary;
-    }
-  }
-
-  .kpi-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-
-  .kpi-label {
-    font-size: 12.5px;
-    font-weight: 500;
-    color: $text-secondary;
-  }
-
-  .kpi-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-family: $font-mono;
-    font-size: 10px;
-    white-space: nowrap;
-
-    .badge-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
-    &.rose {
-      background: rgba($secondary-color, 0.14);
-      border: 1px solid rgba($secondary-color, 0.36);
-      color: $secondary-color;
-    }
-
-    &.emerald {
-      background: rgba($success-color, 0.12);
-      border: 1px solid rgba($success-color, 0.3);
-      color: $success-color;
-    }
-
-    &.gold {
-      background: $bg-dark-3;
-      border: 1px solid $border-color;
-      color: $primary-color;
-    }
-
-    &.neutral {
-      background: $bg-dark-3;
-      border: 1px solid $border-color;
-      color: $text-secondary;
-    }
-  }
-
-  .kpi-value-row {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-
-  .kpi-value {
-    font-family: $font-mono;
-    font-size: 29px;
-    font-weight: 600;
-    line-height: 1.1;
-    color: $text-primary;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-  }
-
-  .kpi-unit {
-    font-family: $font-mono;
-    font-size: 11px;
-    color: $text-muted;
-  }
-
-  .kpi-sub {
-    font-size: 12px;
-    color: $text-secondary;
-
-    strong {
-      font-family: $font-mono;
-      color: $primary-color;
-      font-weight: 600;
-    }
-  }
-
-  .kpi-foot {
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(39, 35, 30, 0.78);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-family: $font-mono;
-    font-size: 10.5px;
-  }
-
-  .kpi-code {
-    color: $text-muted;
-  }
-
-  .kpi-link {
-    color: $primary-color;
-    transition: color 0.18s ease;
-
-    &.muted {
-      color: $text-muted;
-    }
-  }
-}
-
-// === Stitch Atelier Data Pulse Row ===
-.analytics-grid {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 18px;
-}
-
-.analytics-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 22px 24px;
-  border-radius: 10px;
-  background: $bg-dark-2;
-  border: 1px solid $border-color;
-
-  .analytics-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
-    padding-bottom: 16px;
-    margin-bottom: 16px;
-    border-bottom: 1px solid rgba(39, 35, 30, 0.78);
-
-    .title-with-pill {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 3px;
-    }
-
-    h3 {
-      margin: 0;
-      font-family: $font-serif;
-      font-size: 17px;
-      font-weight: 600;
-      color: $text-primary;
-    }
-
-    .pulse-tag {
-      font-family: $font-mono;
-      font-size: 9.5px;
-      padding: 2px 7px;
-      border-radius: 4px;
-      background: $bg-dark-3;
-      color: $primary-color;
-      letter-spacing: 0.08em;
-    }
-
-    .head-sub {
-      font-size: 12px;
-      color: $text-muted;
-    }
-  }
-}
-
-.link-mono {
-  border: none;
-  background: transparent;
-  padding: 0;
-  font-family: $font-mono;
-  font-size: 11.5px;
-  color: $primary-color;
-  cursor: pointer;
-
-  &:hover {
-    color: $text-primary;
-  }
-}
-
-.chart-legend {
-  display: flex;
-  gap: 12px;
-  font-family: $font-mono;
-  font-size: 11px;
-  color: $text-secondary;
-
-  span {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-
-  .swatch {
-    width: 9px;
-    height: 9px;
-    border-radius: 2px;
-
-    &.gold {
-      background: #d8b27c;
-    }
-    &.amber {
-      background: #e88a58;
-    }
-    &.slate {
-      background: #6aa6c8;
-    }
-  }
-}
-
-.trend-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.base-dist-list {
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-}
-
-.dist-row {
-  .dist-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12.5px;
-    margin-bottom: 5px;
-  }
-
-  .dist-name {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    color: $text-primary;
-    font-weight: 500;
-  }
-
-  .dist-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-  }
-
-  .dist-count {
-    font-family: $font-mono;
-    font-size: 11.5px;
-    color: $primary-color;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .dist-track {
-    height: 6px;
-    border-radius: 999px;
-    background: $bg-dark-3;
-    overflow: hidden;
-  }
-
-  .dist-fill {
-    height: 100%;
-    border-radius: 999px;
-    transition: width 0.35s ease;
-  }
-}
-
-.analytics-foot {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(39, 35, 30, 0.78);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: $font-mono;
-  font-size: 11px;
-  color: $text-muted;
-
-  .foot-left {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    color: $text-secondary;
-
-    strong {
-      color: $text-primary;
-    }
-  }
-
-  .gold-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: $primary-color;
-  }
-
-  .ready-flag {
-    color: $primary-color;
   }
 }
 
@@ -2004,8 +1465,10 @@ onUnmounted(() => {
 }
 
 .fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s;
+.fade-leave-active,
+.dock-enter-active,
+.dock-leave-active {
+  transition: opacity 0.22s ease, transform 0.22s ease;
 }
 
 .fade-enter-from,
@@ -2013,21 +1476,28 @@ onUnmounted(() => {
   opacity: 0;
 }
 
-@media (max-width: 1120px) {
-  .kpi-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.dock-enter-from,
+.dock-leave-to {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+@media (max-width: 768px) {
+  .galaxy-container {
+    height: 440px;
   }
 
-  .analytics-grid {
-    grid-template-columns: 1fr;
+  .inspector-dock {
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 56px;
+    width: auto;
+    max-height: 240px;
   }
 }
 
 @media (max-width: 640px) {
-  .kpi-strip {
-    grid-template-columns: 1fr;
-  }
-
   .canvas-hud {
     display: none;
   }

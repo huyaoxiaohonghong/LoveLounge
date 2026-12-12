@@ -181,7 +181,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { submitPublicLoveCard, type PublicLoveCardSubmitResponse } from '@/api/portal'
-import TurnstileWidget from '@/components/TurnstileWidget.vue'
+import TurnstileWidget from '@lovelounge/ui/TurnstileWidget.vue'
 import type { LoveCardStyle } from '@lovelounge/shared'
 
 const props = withDefaults(

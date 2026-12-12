@@ -166,7 +166,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { UserOutlined, LockOutlined, LoginOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
-import TurnstileWidget from '@/components/TurnstileWidget.vue'
+import TurnstileWidget from '@lovelounge/ui/TurnstileWidget.vue'
 import { turnstileState } from '@/utils/turnstile'
 
 const route = useRoute()

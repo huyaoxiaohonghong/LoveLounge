@@ -11,7 +11,7 @@ import type {
 } from '@lovelounge/shared'
 import {
   GalaxySceneController
-} from '@/utils/galaxyScene'
+} from '@lovelounge/ui/galaxyScene'
 import { resolveAssetUrl } from '@/api/portal'
 
 const props = withDefaults(
@@ -1193,7 +1193,8 @@ $mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
   .bond-filters {
-    display: none;
+    flex-wrap: wrap;
+    width: 100%;
   }
 
   .galaxy-stage {

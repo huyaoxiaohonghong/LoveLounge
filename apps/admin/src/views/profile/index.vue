@@ -5,6 +5,7 @@
       <div class="avatar-section">
         <a-upload
           name="avatar"
+          accept="image/*"
           :show-upload-list="false"
           :before-upload="handleAvatarUpload"
           class="avatar-upload"
@@ -88,7 +89,7 @@
 
     <!-- 最近操作记录 -->
     <a-card title="最近活动记录" class="log-card">
-      <a-table :columns="logColumns" :data-source="loginLogs" :pagination="false" row-key="id" size="small">
+      <a-table :columns="logColumns" :data-source="loginLogs" :pagination="false" :scroll="{ x: 640 }" row-key="id" size="small">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
             <a-tag :color="record.status === 1 ? 'success' : 'error'">
@@ -349,5 +350,25 @@ onMounted(() => {
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 768px) {
+  .profile-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 24px 20px;
+  }
+
+  .avatar-section {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .profile-stats {
+    width: 100%;
+    justify-content: space-around;
+    gap: 16px;
+  }
 }
 </style>
