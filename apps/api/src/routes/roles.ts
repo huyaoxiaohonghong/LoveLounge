@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import type { AppEnv } from '../types/env'
-import { mapRole, parsePagination, parsePositiveId } from '../lib/db'
+import { escapeLike, mapRole, parsePagination, parsePositiveId } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
 import { revokeAllUserSessions } from '../lib/cache'
 import { authMiddleware, requirePermission } from '../middleware/auth'
@@ -40,12 +40,12 @@ roles.get('/', requirePermission('system:role:list'), async (c) => {
   const where: string[] = ['r.deleted = 0']
   const params: unknown[] = []
   if (query.name) {
-    where.push('r.name LIKE ?')
-    params.push(`%${query.name}%`)
+    where.push("r.name LIKE ? ESCAPE '\\'")
+    params.push(`%${escapeLike(query.name)}%`)
   }
   if (query.code) {
-    where.push('r.code LIKE ?')
-    params.push(`%${query.code}%`)
+    where.push("r.code LIKE ? ESCAPE '\\'")
+    params.push(`%${escapeLike(query.code)}%`)
   }
   if (query.status !== undefined && query.status !== '') {
     where.push('r.status = ?')

@@ -50,7 +50,8 @@ export const auditLogMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => 
   let sanitizedParams = ''
 
   const contentType = c.req.header('content-type') ?? ''
-  if (contentType.includes('application/json')) {
+  const contentLength = Number(c.req.header('content-length') || 0)
+  if (contentType.includes('application/json') && (!Number.isFinite(contentLength) || contentLength <= 65_536)) {
     try {
       const cloned = await c.req.raw.clone().json()
       sanitizedParams = JSON.stringify(sanitizeValue(cloned)).slice(0, 1000)

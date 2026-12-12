@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono'
 import type { FileStats, FileUploadResult, SysConfig } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
 import { formatFileSize } from '../lib/crypto'
-import { mapCmsFile, parsePagination, parsePositiveId } from '../lib/db'
+import { escapeLike, mapCmsFile, parsePagination, parsePositiveId } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
 import { CACHE_KEYS, kvDelete, kvGetJson } from '../lib/cache'
 import { authMiddleware, isAdmin, requirePermission } from '../middleware/auth'
@@ -103,16 +103,17 @@ files.get('/', requirePermission('content:file:list'), async (c) => {
   }
 
   if (query.type) {
-    where.push('type LIKE ?')
-    params.push(`${query.type}%`)
+    where.push("type LIKE ? ESCAPE '\\'")
+    params.push(`${escapeLike(query.type)}%`)
   }
   if (query.storageType) {
     where.push('storage_type = ?')
     params.push(query.storageType)
   }
   if (query.keyword) {
-    where.push('(original_name LIKE ? OR name LIKE ?)')
-    params.push(`%${query.keyword}%`, `%${query.keyword}%`)
+    const pat = `%${escapeLike(query.keyword)}%`
+    where.push("(original_name LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\')")
+    params.push(pat, pat)
   }
 
   const whereSql = `WHERE ${where.join(' AND ')}`
@@ -237,6 +238,7 @@ files.post('/generate-image', requirePermission('content:file:add'), async (c) =
     if (!saved) {
       return fail(c, 'AI 已生成图片，但转存至 R2 失败', 500)
     }
+    await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
     return ok(c, { ...saved, imageUrl: saved.url, prompt }, 'AI 图片已生成并存入 Cloudflare R2')
   } catch (err) {
     return fail(c, err instanceof Error ? err.message : 'AI 图片生成失败', 500)

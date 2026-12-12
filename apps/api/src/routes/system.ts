@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { AdminDashboardOverview, SysConfig } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
 import { formatFileSize } from '../lib/crypto'
-import { mapDictData, mapDictType, mapSysConfig, mapSysLog, parsePagination } from '../lib/db'
+import { escapeLike, mapDictData, mapDictType, mapSysConfig, mapSysLog, parsePagination } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
 import { CACHE_KEYS, kvDelete, kvGetJson, kvSetJson } from '../lib/cache'
 import { authMiddleware, isAdmin, requirePermission } from '../middleware/auth'
@@ -393,8 +393,8 @@ system.get('/logs', requirePermission('system:log:list'), async (c) => {
   const params: unknown[] = []
 
   if (query.username) {
-    where.push('username LIKE ?')
-    params.push(`%${query.username}%`)
+    where.push("username LIKE ? ESCAPE '\\'")
+    params.push(`%${escapeLike(query.username)}%`)
   }
   if (query.status !== undefined && query.status !== '') {
     where.push('status = ?')
@@ -425,6 +425,7 @@ system.get('/logs', requirePermission('system:log:list'), async (c) => {
 
 system.delete('/logs/clean', requirePermission('system:config:edit'), async (c) => {
   await c.env.DB.prepare('DELETE FROM sys_log').run()
+  await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
   return ok(c, null, '操作日志已清空')
 })
 

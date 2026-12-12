@@ -149,10 +149,12 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     const enhanceSql = readFileSync(resolve(__dirname, '../migrations/0002_enhancements.sql'), 'utf-8')
     const seedSql = readFileSync(resolve(__dirname, '../migrations/seed.sql'), 'utf-8')
     const curatedSql = readFileSync(resolve(__dirname, '../migrations/0003_curated_collection.sql'), 'utf-8')
+    const indexesSql = readFileSync(resolve(__dirname, '../migrations/0005_indexes.sql'), 'utf-8')
     sqlite.exec(initSql)
     sqlite.exec(enhanceSql)
     sqlite.exec(seedSql)
     sqlite.exec(curatedSql)
+    sqlite.exec(indexesSql)
 
     env = {
       DB: createSqliteD1(sqlite),
@@ -1083,5 +1085,53 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
       headers: { Authorization: `Bearer ${bobToken}` }
     })
     expect(revokedBobMe.status).toBe(401)
+  })
+
+  it('enforces Wave 2 reliability regressions (escapeLike wildcard safety & love card deletion clears paired cocktail link)', async () => {
+    // 1. Searching literal "%" should not match unrelated cards
+    const wildcardSearch = await req('/api/love-cards?content=%25', {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })
+    expect(wildcardSearch.status).toBe(200)
+    const wildcardBody = (await wildcardSearch.json()) as any
+    expect(wildcardBody.data.records).toHaveLength(0)
+
+    // 2. Deleting a paired love_card clears cocktail_creation.love_card_id
+    const cardRes = await req('/api/love-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        recipientName: 'Wave2Target',
+        content: '测试删除爱情卡同步清理配对字段',
+        status: 1
+      })
+    })
+    const cardId = ((await cardRes.json()) as any).data.id
+
+    const drinkRes = await req('/api/cocktail/creations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        name: '解绑特调',
+        description: '测试删除卡片后的关联清理',
+        baseId: 1,
+        ingredients: [{ id: 1, amount: 30, unit: 'ml' }],
+        loveCardId: cardId,
+        status: 1
+      })
+    })
+    const drinkId = ((await drinkRes.json()) as any).data.id
+
+    const delCard = await req(`/api/love-cards/${cardId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })
+    expect(delCard.status).toBe(200)
+
+    const drinkDetail = await req(`/api/cocktail/creations/${drinkId}`, {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })
+    expect(drinkDetail.status).toBe(200)
+    expect(((await drinkDetail.json()) as any).data.loveCardId).toBeNull()
   })
 })

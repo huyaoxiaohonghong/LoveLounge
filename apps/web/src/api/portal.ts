@@ -61,6 +61,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
       const res = await fetch(`${API_BASE_URL}${path}`, {
         credentials: 'include',
         ...init,
+        signal: init?.signal ?? AbortSignal.timeout(15_000),
         method,
         headers
       })
@@ -77,12 +78,16 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
       return payload.data
     } catch (err) {
       lastError = err
-      const isNetworkError = err instanceof TypeError
+      const isTimeout = err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError')
+      const isNetworkError = err instanceof TypeError || isTimeout
       if (isNetworkError && attempt < maxAttempts - 1) {
         await delay(400 * (attempt + 1))
         continue
       }
-      if (isNetworkError) {
+      if (isTimeout) {
+        throw new Error('星河连接响应超时，请稍后重试')
+      }
+      if (err instanceof TypeError) {
         throw new Error('网络连接受阻或波动，请点击「重新连接」重试（Failed to fetch）')
       }
       throw err
@@ -137,6 +142,7 @@ export function likePublicCocktail(id: number) {
 export function recordPublicLoveCardView(id: number) {
   fetch(`${API_BASE_URL}/public/love-cards/${id}/view`, {
     method: 'POST',
+    credentials: 'include',
     keepalive: true
   }).catch(() => {})
 }
@@ -144,6 +150,7 @@ export function recordPublicLoveCardView(id: number) {
 export function recordPublicCocktailView(id: number) {
   fetch(`${API_BASE_URL}/public/cocktails/${id}/view`, {
     method: 'POST',
+    credentials: 'include',
     keepalive: true
   }).catch(() => {})
 }

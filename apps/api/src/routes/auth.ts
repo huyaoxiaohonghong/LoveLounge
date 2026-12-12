@@ -6,6 +6,7 @@ import { buildMenuTree, mapMenu, mapSysLog } from '../lib/db'
 import { ok, fail } from '../lib/response'
 import {
   CACHE_KEYS,
+  kvDelete,
   kvGetJson,
   kvSetJson,
   revokeAllUserSessions,
@@ -258,15 +259,27 @@ auth.put('/profile', authMiddleware, async (c) => {
     )
     .run()
 
-  // Sync updated profile to active KV session
-  await saveSession(c.env.CACHE, {
-    ...user,
-    nickname: data.nickname ?? user.nickname,
-    email: data.email ?? user.email,
-    phone: data.phone ?? user.phone,
-    bio: data.bio ?? user.bio,
-    avatar: data.avatar ?? user.avatar
-  })
+  // Sync updated profile to active KV session and clear nickname-dependent caches
+  await Promise.all([
+    saveSession(c.env.CACHE, {
+      ...user,
+      nickname: data.nickname ?? user.nickname,
+      email: data.email ?? user.email,
+      phone: data.phone ?? user.phone,
+      bio: data.bio ?? user.bio,
+      avatar: data.avatar ?? user.avatar
+    }),
+    ...(data.nickname !== undefined
+      ? [
+          kvDelete(
+            c.env.CACHE,
+            CACHE_KEYS.galaxyCards,
+            CACHE_KEYS.galaxyCocktails,
+            CACHE_KEYS.portalData
+          )
+        ]
+      : [])
+  ])
 
   return ok(c, null, '个人信息更新成功')
 })
@@ -304,7 +317,10 @@ auth.post('/avatar', authMiddleware, async (c) => {
     .bind(uploaded.url, user.userId)
     .run()
 
-  await saveSession(c.env.CACHE, { ...user, avatar: uploaded.url })
+  await Promise.all([
+    saveSession(c.env.CACHE, { ...user, avatar: uploaded.url }),
+    kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
+  ])
 
   return ok(c, { url: uploaded.url }, '头像上传成功')
 })

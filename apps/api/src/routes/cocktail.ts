@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { CocktailBase, CocktailCreation, CocktailIngredient } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
 import {
+  escapeLike,
   mapCocktailBase,
   mapCocktailCreation,
   mapCocktailIngredient,
@@ -338,8 +339,9 @@ cocktail.get('/creations', requirePermission('cocktail:creation:list'), async (c
     params.push(Number(query.status))
   }
   if (query.name) {
-    where.push('(cc.name LIKE ? OR cc.description LIKE ?)')
-    params.push(`%${query.name}%`, `%${query.name}%`)
+    const pat = `%${escapeLike(query.name)}%`
+    where.push("(cc.name LIKE ? ESCAPE '\\' OR cc.description LIKE ? ESCAPE '\\')")
+    params.push(pat, pat)
   }
   if (query.baseId) {
     where.push('cc.base_id = ?')

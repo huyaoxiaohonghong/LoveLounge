@@ -27,6 +27,10 @@ export function parsePositiveId(raw: string | undefined): number | null {
   return Number.isInteger(id) && id > 0 ? id : null
 }
 
+export function escapeLike(raw: string): string {
+  return raw.slice(0, 100).replace(/[\\%_]/g, '\\$&')
+}
+
 export function mapUser(row: Record<string, unknown>, roles?: SysRole[]): SysUser {
   return {
     id: Number(row.id),

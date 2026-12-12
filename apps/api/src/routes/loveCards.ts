@@ -2,9 +2,9 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import type { LoveCard, OptimizeMessageStyle } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
-import { mapLoveCard, parsePagination, parsePositiveId } from '../lib/db'
+import { escapeLike, mapLoveCard, parsePagination, parsePositiveId } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
-import { CACHE_KEYS, invalidateLoveCardCache, kvGetJson, kvSetJson } from '../lib/cache'
+import { CACHE_KEYS, invalidateLoveCardCache, kvDelete, kvGetJson, kvSetJson } from '../lib/cache'
 import { authMiddleware, isAdmin, requirePermission } from '../middleware/auth'
 import { optimizeLoveMessage } from '../services/ai'
 
@@ -83,8 +83,9 @@ loveCards.get('/', requirePermission('love:card:list'), async (c) => {
     params.push(query.source)
   }
   if (query.content) {
-    where.push('(lc.content LIKE ? OR lc.recipient_name LIKE ? OR lc.guest_name LIKE ?)')
-    params.push(`%${query.content}%`, `%${query.content}%`, `%${query.content}%`)
+    const pat = `%${escapeLike(query.content)}%`
+    where.push("(lc.content LIKE ? ESCAPE '\\' OR lc.recipient_name LIKE ? ESCAPE '\\' OR lc.guest_name LIKE ? ESCAPE '\\')")
+    params.push(pat, pat, pat)
   }
   if (query.status !== undefined && query.status !== '') {
     where.push('lc.status = ?')
@@ -248,8 +249,14 @@ loveCards.delete('/:id', requirePermission('love:card:delete'), async (c) => {
     return fail(c, '无权删除他人的恋爱卡片', 403, 403)
   }
 
-  await c.env.DB.prepare('DELETE FROM love_card WHERE id = ?').bind(id).run()
-  await invalidateLoveCardCache(c.env.CACHE)
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE cocktail_creation SET love_card_id = NULL WHERE love_card_id = ?').bind(id),
+    c.env.DB.prepare('DELETE FROM love_card WHERE id = ?').bind(id)
+  ])
+  await Promise.all([
+    invalidateLoveCardCache(c.env.CACHE),
+    kvDelete(c.env.CACHE, CACHE_KEYS.galaxyCocktails)
+  ])
   return ok(c, null, '删除成功')
 })
 

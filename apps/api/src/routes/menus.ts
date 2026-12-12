@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import type { AppEnv } from '../types/env'
-import { buildMenuTree, mapMenu, parsePositiveId } from '../lib/db'
+import { buildMenuTree, escapeLike, mapMenu, parsePositiveId } from '../lib/db'
 import { revokeAllUserSessions } from '../lib/cache'
 import { fail, ok } from '../lib/response'
 import { authMiddleware, requirePermission } from '../middleware/auth'
@@ -48,8 +48,8 @@ menus.get('/', requirePermission('system:menu:list'), async (c) => {
   const params: unknown[] = []
 
   if (name) {
-    where.push('name LIKE ?')
-    params.push(`%${name}%`)
+    where.push("name LIKE ? ESCAPE '\\'")
+    params.push(`%${escapeLike(name)}%`)
   }
   if (status !== undefined && status !== '') {
     where.push('visible = ?')

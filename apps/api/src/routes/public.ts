@@ -428,7 +428,8 @@ publicRoutes.post('/mood-match', async (c) => {
           c.env,
           1,
           '你是深夜星空酒馆 LoveLounge 的首席调酒师。请根据访客此刻的心情与风味，为推荐的鸡尾酒写一句温柔、电影感、40-75字的中文微醺评语，直接输出正文，不要引号。',
-          prompt
+          prompt,
+          5_000
         )
         if (aiRes.text) {
           bartenderNote = aiRes.text.slice(0, 140)
@@ -550,15 +551,6 @@ publicRoutes.post('/love-cards/:id/like', async (c) => {
     return fail(c, '无效的卡片 ID', 400)
   }
 
-  const existing = await c.env.DB.prepare(
-    'SELECT id, like_count FROM love_card WHERE id = ? AND status = 1'
-  )
-    .bind(id)
-    .first<{ id: number; like_count: number }>()
-  if (!existing) {
-    return fail(c, '卡片不存在或未公开', 404, 404)
-  }
-
   const ip = getClientIp(c)
   const limitKey = CACHE_KEYS.publicLikeLimit('card', id, ip)
   const recent = await c.env.CACHE.get(limitKey)
@@ -566,18 +558,21 @@ publicRoutes.post('/love-cards/:id/like', async (c) => {
     return fail(c, '刚刚已经点过赞啦，稍后再来表达心动吧', 429, 429)
   }
 
-  await c.env.DB.prepare(
-    'UPDATE love_card SET like_count = like_count + 1 WHERE id = ? AND status = 1'
+  const updated = await c.env.DB.prepare(
+    'UPDATE love_card SET like_count = like_count + 1 WHERE id = ? AND status = 1 RETURNING like_count'
   )
     .bind(id)
-    .run()
+    .first<{ like_count: number }>()
+  if (!updated) {
+    return fail(c, '卡片不存在或未公开', 404, 404)
+  }
 
   await Promise.all([
-    c.env.CACHE.put(limitKey, '1', { expirationTtl: 60 }),
+    kvPutWithTtl(c.env.CACHE, limitKey, '1', 60),
     invalidateLoveCardCache(c.env.CACHE)
   ])
 
-  return ok(c, { likeCount: Number(existing.like_count) + 1 }, '点赞成功')
+  return ok(c, { likeCount: Number(updated.like_count) }, '点赞成功')
 })
 
 // POST /api/public/love-cards/:id/view (Soft per-IP 30s dedupe)
@@ -613,15 +608,6 @@ publicRoutes.post('/cocktails/:id/like', async (c) => {
     return fail(c, '无效的鸡尾酒 ID', 400)
   }
 
-  const existing = await c.env.DB.prepare(
-    'SELECT id, like_count FROM cocktail_creation WHERE id = ? AND status = 1'
-  )
-    .bind(id)
-    .first<{ id: number; like_count: number }>()
-  if (!existing) {
-    return fail(c, '鸡尾酒不存在或未公开', 404, 404)
-  }
-
   const ip = getClientIp(c)
   const limitKey = CACHE_KEYS.publicLikeLimit('cocktail', id, ip)
   const recent = await c.env.CACHE.get(limitKey)
@@ -629,18 +615,21 @@ publicRoutes.post('/cocktails/:id/like', async (c) => {
     return fail(c, '刚刚已经点过赞啦，稍后再来微醺吧', 429, 429)
   }
 
-  await c.env.DB.prepare(
-    'UPDATE cocktail_creation SET like_count = like_count + 1 WHERE id = ? AND status = 1'
+  const updated = await c.env.DB.prepare(
+    'UPDATE cocktail_creation SET like_count = like_count + 1 WHERE id = ? AND status = 1 RETURNING like_count'
   )
     .bind(id)
-    .run()
+    .first<{ like_count: number }>()
+  if (!updated) {
+    return fail(c, '鸡尾酒不存在或未公开', 404, 404)
+  }
 
   await Promise.all([
-    c.env.CACHE.put(limitKey, '1', { expirationTtl: 60 }),
+    kvPutWithTtl(c.env.CACHE, limitKey, '1', 60),
     invalidateCocktailCache(c.env.CACHE)
   ])
 
-  return ok(c, { likeCount: Number(existing.like_count) + 1 }, '点赞成功')
+  return ok(c, { likeCount: Number(updated.like_count) }, '点赞成功')
 })
 
 // POST /api/public/cocktails/:id/view (Soft per-IP 30s dedupe)

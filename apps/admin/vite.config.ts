@@ -39,13 +39,22 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    chunkSizeWarningLimit: 1500,
+    chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'ant-design-vue': ['ant-design-vue', '@ant-design/icons-vue'],
-          'vue-vendor': ['vue', 'vue-router', 'pinia'],
-          three: ['three']
+        manualChunks(id) {
+          if (id.includes('node_modules/three')) return 'three'
+          if (
+            id.includes('node_modules/vue') ||
+            id.includes('node_modules/@vue') ||
+            id.includes('node_modules/vue-router') ||
+            id.includes('node_modules/pinia')
+          ) {
+            return 'vue-vendor'
+          }
+          if (id.includes('node_modules/ant-design-vue') || id.includes('node_modules/@ant-design')) {
+            return 'ant-design-vue'
+          }
         }
       }
     }

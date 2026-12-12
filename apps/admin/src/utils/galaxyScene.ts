@@ -191,12 +191,23 @@ export class GalaxySceneController {
   private elapsedTime = 0
   private nextMeteorDelay = 2.5
   private lastCoordsKey = ''
+  private lastLabelsSignature = ''
   private labelTickCounter = 0
+  private viewportWidth = 0
+  private viewportHeight = 0
+  private contextLost = false
+
+  private tmpOffset = new THREE.Vector3()
+  private tmpProj = new THREE.Vector3()
+  private tmpHead = new THREE.Vector3()
+  private tmpTail = new THREE.Vector3()
 
   private pointerDownPos = { x: 0, y: 0 }
   private resizeObserver: ResizeObserver | null = null
   private intersectionObserver: IntersectionObserver | null = null
   private onVisibilityBound: () => void
+  private onContextLostBound: (e: Event) => void
+  private onContextRestoredBound: () => void
   private onPointerMoveBound: (e: PointerEvent) => void
   private onPointerDownBound: (e: PointerEvent) => void
   private onClickBound: (e: MouseEvent) => void
@@ -216,6 +227,8 @@ export class GalaxySceneController {
 
     const width = Math.max(container.clientWidth, 320)
     const height = Math.max(container.clientHeight, 320)
+    this.viewportWidth = width
+    this.viewportHeight = height
 
     this.camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 240)
     this.camera.position.copy(DEFAULT_CAMERA_POS)
@@ -300,9 +313,21 @@ export class GalaxySceneController {
     this.onPointerLeaveBound = this.handlePointerLeave.bind(this)
     this.onVisibilityBound = () => {
       this.isTabActive = !document.hidden
-      if (this.isTabActive && this.isVisible && !this.disposed) {
-        this.lastFrameTime = performance.now()
+      if (this.isTabActive) {
+        this.resumeLoop()
+      } else {
+        this.pauseLoop()
       }
+    }
+    this.onContextLostBound = (e: Event) => {
+      e.preventDefault()
+      this.contextLost = true
+      this.pauseLoop()
+    }
+    this.onContextRestoredBound = () => {
+      this.contextLost = false
+      this.lastLabelsSignature = ''
+      this.resumeLoop()
     }
 
     const dom = this.renderer.domElement
@@ -310,6 +335,8 @@ export class GalaxySceneController {
     dom.addEventListener('pointerdown', this.onPointerDownBound)
     dom.addEventListener('click', this.onClickBound)
     dom.addEventListener('pointerleave', this.onPointerLeaveBound)
+    dom.addEventListener('webglcontextlost', this.onContextLostBound)
+    dom.addEventListener('webglcontextrestored', this.onContextRestoredBound)
     document.addEventListener('visibilitychange', this.onVisibilityBound)
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize())
@@ -320,7 +347,9 @@ export class GalaxySceneController {
         (entries) => {
           this.isVisible = entries[0]?.isIntersecting ?? true
           if (this.isVisible) {
-            this.lastFrameTime = performance.now()
+            this.resumeLoop()
+          } else {
+            this.pauseLoop()
           }
         },
         { threshold: 0.05 }
@@ -328,7 +357,7 @@ export class GalaxySceneController {
       this.intersectionObserver.observe(container)
     }
 
-    this.startLoop()
+    this.resumeLoop()
   }
 
   private createDeepDustField(count: number): THREE.Points {
@@ -770,6 +799,7 @@ export class GalaxySceneController {
   }
 
   private applyVisualHighlighting(): void {
+    this.lastLabelsSignature = ''
     const q = this.filterQuery
     const focusKey = this.selectedKey || this.hoveredKey
     const connectedKeys = new Set<string>()
@@ -881,21 +911,21 @@ export class GalaxySceneController {
       }
 
       const travel = progress * 36
-      const head = m.start.clone().addScaledVector(m.dir, travel)
-      const tail = head.clone().addScaledVector(m.dir, -5.2)
+      this.tmpHead.copy(m.start).addScaledVector(m.dir, travel)
+      this.tmpTail.copy(this.tmpHead).addScaledVector(m.dir, -5.2)
       const attr = m.line.geometry.getAttribute('position') as THREE.BufferAttribute
-      attr.setXYZ(0, head.x, head.y, head.z)
-      attr.setXYZ(1, tail.x, tail.y, tail.z)
+      attr.setXYZ(0, this.tmpHead.x, this.tmpHead.y, this.tmpHead.z)
+      attr.setXYZ(1, this.tmpTail.x, this.tmpTail.y, this.tmpTail.z)
       attr.needsUpdate = true
       m.material.opacity = Math.sin(progress * Math.PI) * 0.72
     }
   }
 
   private emitTelemetryAndLabels(): void {
-    const offset = this.camera.position.clone().sub(this.controls.target)
-    const radius = Math.max(0.001, offset.length())
-    const azimuth = Math.atan2(offset.x, offset.z)
-    const elevation = Math.asin(Math.max(-1, Math.min(1, offset.y / radius)))
+    this.tmpOffset.copy(this.camera.position).sub(this.controls.target)
+    const radius = Math.max(0.001, this.tmpOffset.length())
+    const azimuth = Math.atan2(this.tmpOffset.x, this.tmpOffset.z)
+    const elevation = Math.asin(Math.max(-1, Math.min(1, this.tmpOffset.y / radius)))
     const coords = computeCelestialCoords(azimuth, elevation)
     const coordsKey = `${coords.ra}|${coords.dec}`
     if (coordsKey !== this.lastCoordsKey) {
@@ -906,18 +936,17 @@ export class GalaxySceneController {
     this.labelTickCounter += 1
     if (this.labelTickCounter % 2 !== 0) return
 
-    const width = this.container.clientWidth
-    const height = this.container.clientHeight
+    const width = this.viewportWidth
+    const height = this.viewportHeight
     if (width <= 0 || height <= 0) return
 
     const candidates: GalaxyLabelCandidate[] = []
-    const proj = new THREE.Vector3()
     for (const vis of this.nodeVisuals.values()) {
-      vis.group.getWorldPosition(proj)
-      proj.project(this.camera)
-      if (proj.z < -1 || proj.z > 1) continue
-      const sx = (proj.x * 0.5 + 0.5) * width
-      const sy = (-proj.y * 0.5 + 0.5) * height
+      vis.group.getWorldPosition(this.tmpProj)
+      this.tmpProj.project(this.camera)
+      if (this.tmpProj.z < -1 || this.tmpProj.z > 1) continue
+      const sx = (this.tmpProj.x * 0.5 + 0.5) * width
+      const sy = (-this.tmpProj.y * 0.5 + 0.5) * height
       candidates.push({
         key: vis.node.key,
         title: vis.node.title,
@@ -932,18 +961,35 @@ export class GalaxySceneController {
     }
 
     const maxLabels = width < 640 ? 6 : 11
-    this.options.onLabelsUpdate?.(cullProjectedLabels(candidates, width, height, maxLabels))
+    const labels = cullProjectedLabels(candidates, width, height, maxLabels)
+    const sig = labels.map((l) => `${l.key}:${l.x}:${l.y}`).join('|')
+    if (sig !== this.lastLabelsSignature) {
+      this.lastLabelsSignature = sig
+      this.options.onLabelsUpdate?.(labels)
+    }
+  }
+
+  private pauseLoop(): void {
+    if (this.animId !== null) {
+      cancelAnimationFrame(this.animId)
+      this.animId = null
+    }
+  }
+
+  private resumeLoop(): void {
+    if (this.disposed || this.contextLost || !this.isVisible || !this.isTabActive) return
+    if (this.animId !== null) return
+    this.lastFrameTime = performance.now()
+    this.startLoop()
   }
 
   private startLoop(): void {
     const tick = (now: number) => {
-      if (this.disposed) return
-      this.animId = requestAnimationFrame(tick)
-
-      if (!this.isVisible || !this.isTabActive) {
-        this.lastFrameTime = now
+      if (this.disposed || this.contextLost || !this.isVisible || !this.isTabActive) {
+        this.animId = null
         return
       }
+      this.animId = requestAnimationFrame(tick)
 
       const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameTime) / 1000))
       this.lastFrameTime = now
@@ -1076,6 +1122,9 @@ export class GalaxySceneController {
     const width = this.container.clientWidth
     const height = this.container.clientHeight
     if (width <= 0 || height <= 0) return
+    this.viewportWidth = width
+    this.viewportHeight = height
+    this.lastLabelsSignature = ''
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(width, height)
@@ -1083,16 +1132,15 @@ export class GalaxySceneController {
 
   public dispose(): void {
     this.disposed = true
-    if (this.animId !== null) {
-      cancelAnimationFrame(this.animId)
-      this.animId = null
-    }
+    this.pauseLoop()
 
     const dom = this.renderer.domElement
     dom.removeEventListener('pointermove', this.onPointerMoveBound)
     dom.removeEventListener('pointerdown', this.onPointerDownBound)
     dom.removeEventListener('click', this.onClickBound)
     dom.removeEventListener('pointerleave', this.onPointerLeaveBound)
+    dom.removeEventListener('webglcontextlost', this.onContextLostBound)
+    dom.removeEventListener('webglcontextrestored', this.onContextRestoredBound)
     document.removeEventListener('visibilitychange', this.onVisibilityBound)
 
     this.resizeObserver?.disconnect()

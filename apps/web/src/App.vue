@@ -232,7 +232,7 @@
       </section>
 
       <!-- Section 01: 3D Celestial Observatory -->
-      <section id="galaxy" class="portal-section">
+      <section id="galaxy" ref="galaxySectionRef" class="portal-section">
         <div class="section-head split">
           <div>
             <div class="section-eyebrow">
@@ -244,12 +244,17 @@
         </div>
 
         <PublicGalaxyCanvas
+          v-if="galaxyMountReady"
           :love-cards="loveCards"
           :cocktails="cocktails"
           :loading="loading"
           @select-card="openCardDetail"
           @select-cocktail="openCocktailDetail"
         />
+        <div v-else class="galaxy-lazy-placeholder" @click="galaxyMountReady = true">
+          <span class="lazy-compass">✦</span>
+          <p>星河观测台待命 · 轻触或下滑加载 3D 星图</p>
+        </div>
       </section>
 
       <!-- Section 02: Epistolary Archive (Asymmetric Masonry Grid) -->
@@ -872,6 +877,7 @@
 
     <!-- Zero-Login Guest Love Letter Composer -->
     <SubmitLetterModal
+      v-if="composerOpen"
       :open="composerOpen"
       :auto-approve="siteInfo.publicCardAutoApprove"
       :turnstile-enabled="turnstileEnabled"
@@ -922,6 +928,7 @@
 
     <!-- Interactive Midnight Sommelier Mood Matcher -->
     <MoodMatcherModal
+      v-if="matcherOpen"
       :open="matcherOpen"
       @close="matcherOpen = false"
       @open-cocktail="handleMatcherOpenCocktail"
@@ -932,13 +939,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import PublicGalaxyCanvas from '@/components/PublicGalaxyCanvas.vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import CocktailGlassArt from '@/components/CocktailGlassArt.vue'
-import SubmitLetterModal from '@/components/SubmitLetterModal.vue'
-import MoodMatcherModal from '@/components/MoodMatcherModal.vue'
 import TurnstileGate from '@/components/TurnstileGate.vue'
-import { downloadCocktailPoster, downloadLoveCardPoster } from '@/utils/poster'
+
+const PublicGalaxyCanvas = defineAsyncComponent(() => import('@/components/PublicGalaxyCanvas.vue'))
+const SubmitLetterModal = defineAsyncComponent(() => import('@/components/SubmitLetterModal.vue'))
+const MoodMatcherModal = defineAsyncComponent(() => import('@/components/MoodMatcherModal.vue'))
 import {
   getPortalOverview,
   likePublicCocktail,
@@ -973,6 +980,12 @@ const mobileMenuOpen = ref(false)
 const composerOpen = ref(false)
 const matcherOpen = ref(false)
 const exportingPoster = ref(false)
+const galaxySectionRef = ref<HTMLElement | null>(null)
+const galaxyMountReady = ref(false)
+const likingCardIds = new Set<number>()
+const likingCocktailIds = new Set<number>()
+let galaxyObserver: IntersectionObserver | null = null
+let scrollRafId: number | null = null
 
 const toast = reactive({
   visible: false,
@@ -1185,6 +1198,9 @@ function countCocktailsByBase(baseId: number): number {
 
 function scrollTo(id: string) {
   mobileMenuOpen.value = false
+  if (id === 'galaxy') {
+    galaxyMountReady.value = true
+  }
   if (id === 'top') {
     window.scrollTo({ top: 0, behavior: 'smooth' })
     return
@@ -1282,6 +1298,7 @@ async function handleDownloadCardPoster(card: PublicLoveCard) {
   if (exportingPoster.value) return
   exportingPoster.value = true
   try {
+    const { downloadLoveCardPoster } = await import('@/utils/poster')
     await downloadLoveCardPoster(card, siteInfo.value.name)
     showToast('丝绒明信片海报已保存为 PNG ✦')
   } catch (err) {
@@ -1295,6 +1312,7 @@ async function handleDownloadCocktailPoster(drink: PublicCocktailCreation) {
   if (exportingPoster.value) return
   exportingPoster.value = true
   try {
+    const { downloadCocktailPoster } = await import('@/utils/poster')
     await downloadCocktailPoster(drink, siteInfo.value.name, resolveAssetUrl(drink.imageUrl))
     showToast('微醺酒单海报已保存为 PNG ✦')
   } catch (err) {
@@ -1305,6 +1323,8 @@ async function handleDownloadCocktailPoster(drink: PublicCocktailCreation) {
 }
 
 async function handleLikeCard(card: PublicLoveCard) {
+  if (likingCardIds.has(card.id)) return
+  likingCardIds.add(card.id)
   try {
     const res = await likePublicLoveCard(card.id)
     const nextLikes = res.likeCount ?? card.likeCount + 1
@@ -1318,10 +1338,14 @@ async function handleLikeCard(card: PublicLoveCard) {
     showToast('已送出一颗心动 ♥')
   } catch (err) {
     showToast(err instanceof Error ? err.message : '点赞失败，请稍后重试', 'warn')
+  } finally {
+    likingCardIds.delete(card.id)
   }
 }
 
 async function handleLikeCocktail(drink: PublicCocktailCreation) {
+  if (likingCocktailIds.has(drink.id)) return
+  likingCocktailIds.add(drink.id)
   try {
     const res = await likePublicCocktail(drink.id)
     const nextLikes = res.likeCount ?? drink.likeCount + 1
@@ -1335,6 +1359,8 @@ async function handleLikeCocktail(drink: PublicCocktailCreation) {
     showToast('已为这杯特调点赞 ✦')
   } catch (err) {
     showToast(err instanceof Error ? err.message : '点赞失败，请稍后重试', 'warn')
+  } finally {
+    likingCocktailIds.delete(drink.id)
   }
 }
 
@@ -1383,7 +1409,8 @@ async function fetchPortal() {
   }
 }
 
-function handleScroll() {
+function updateScrollMetrics() {
+  scrollRafId = null
   const y = window.scrollY
   isScrolled.value = y > 24
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
@@ -1398,6 +1425,31 @@ function handleScroll() {
     }
   }
 }
+
+function handleScroll() {
+  if (scrollRafId !== null) return
+  scrollRafId = window.requestAnimationFrame(updateScrollMetrics)
+}
+
+watch(galaxySectionRef, (el) => {
+  if (!el || galaxyMountReady.value) return
+  if (!('IntersectionObserver' in window)) {
+    galaxyMountReady.value = true
+    return
+  }
+  galaxyObserver?.disconnect()
+  galaxyObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries[0]?.isIntersecting) {
+        galaxyMountReady.value = true
+        galaxyObserver?.disconnect()
+        galaxyObserver = null
+      }
+    },
+    { rootMargin: '240px 0px' }
+  )
+  galaxyObserver.observe(el)
+})
 
 function handleKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
@@ -1427,6 +1479,12 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.clearTimeout(toastTimer)
+  if (scrollRafId !== null) {
+    window.cancelAnimationFrame(scrollRafId)
+    scrollRafId = null
+  }
+  galaxyObserver?.disconnect()
+  galaxyObserver = null
   window.removeEventListener('scroll', handleScroll)
   window.removeEventListener('keydown', handleKeydown)
 })
@@ -3748,6 +3806,31 @@ $bronze: #8f8272;
       background: $gold;
       color: $on-primary;
     }
+  }
+}
+
+.galaxy-lazy-placeholder {
+  height: 540px;
+  border-radius: 16px;
+  border: 1px solid $border;
+  background: radial-gradient(circle at 50% 45%, #191512 0%, #0c0b0a 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  cursor: pointer;
+
+  .lazy-compass {
+    font-size: 28px;
+    color: $gold;
+    opacity: 0.8;
+  }
+
+  p {
+    margin: 0;
+    font-size: 13.5px;
+    color: $muted;
   }
 }
 </style>

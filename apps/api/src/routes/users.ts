@@ -3,9 +3,9 @@ import { z } from 'zod'
 import type { SysRole } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
 import { hashPassword } from '../lib/crypto'
-import { mapRole, mapUser, parsePagination, parsePositiveId } from '../lib/db'
+import { escapeLike, mapRole, mapUser, parsePagination, parsePositiveId } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
-import { revokeAllUserSessions } from '../lib/cache'
+import { CACHE_KEYS, kvDelete, revokeAllUserSessions } from '../lib/cache'
 import { authMiddleware, requirePermission } from '../middleware/auth'
 
 const users = new Hono<AppEnv>()
@@ -40,12 +40,13 @@ users.get('/', requirePermission('system:user:list'), async (c) => {
   const params: unknown[] = []
 
   if (query.username) {
-    where.push('(u.username LIKE ? OR u.nickname LIKE ?)')
-    params.push(`%${query.username}%`, `%${query.username}%`)
+    const pat = `%${escapeLike(query.username)}%`
+    where.push("(u.username LIKE ? ESCAPE '\\' OR u.nickname LIKE ? ESCAPE '\\')")
+    params.push(pat, pat)
   }
   if (query.phone) {
-    where.push('u.phone LIKE ?')
-    params.push(`%${query.phone}%`)
+    where.push("u.phone LIKE ? ESCAPE '\\'")
+    params.push(`%${escapeLike(query.phone)}%`)
   }
   if (query.status !== undefined && query.status !== '') {
     where.push('u.status = ?')
@@ -155,6 +156,7 @@ users.post('/', requirePermission('system:user:add'), async (c) => {
     )
   )
 
+  await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
   return ok(c, { id: newUserId }, '创建用户成功')
 })
 
@@ -213,9 +215,14 @@ users.put('/:id', requirePermission('system:user:edit'), async (c) => {
     ])
   }
 
-  if (data.status === 0 || data.roleIds) {
-    await revokeAllUserSessions(c.env.CACHE, id)
+  const invalidates: string[] = [CACHE_KEYS.dashboardOverview]
+  if (data.nickname !== undefined) {
+    invalidates.push(CACHE_KEYS.galaxyCards, CACHE_KEYS.galaxyCocktails, CACHE_KEYS.portalData)
   }
+  await Promise.all([
+    kvDelete(c.env.CACHE, ...invalidates),
+    ...(data.status === 0 || data.roleIds ? [revokeAllUserSessions(c.env.CACHE, id)] : [])
+  ])
 
   return ok(c, null, '更新成功')
 })
@@ -241,19 +248,30 @@ users.delete('/batch', requirePermission('system:user:delete'), async (c) => {
     .bind(...ids)
     .run()
 
-  await Promise.all(ids.map((id) => revokeAllUserSessions(c.env.CACHE, id)))
+  await Promise.all([
+    kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview),
+    ...ids.map((id) => revokeAllUserSessions(c.env.CACHE, id))
+  ])
   return ok(c, null, '批量删除成功')
 })
 
 // DELETE /api/users/:id
 users.delete('/:id', requirePermission('system:user:delete'), async (c) => {
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的用户 ID', 400)
   if (id === 1) return fail(c, '不能删除超级管理员账号', 400)
 
-  await c.env.DB.prepare(`UPDATE sys_user SET deleted = 1, update_time = datetime('now') WHERE id = ?`)
+  const res = await c.env.DB.prepare(
+    `UPDATE sys_user SET deleted = 1, update_time = datetime('now') WHERE id = ? AND deleted = 0`
+  )
     .bind(id)
     .run()
-  await revokeAllUserSessions(c.env.CACHE, id)
+  if ((res.meta.changes ?? 0) === 0) return fail(c, '用户不存在', 404)
+
+  await Promise.all([
+    kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview),
+    revokeAllUserSessions(c.env.CACHE, id)
+  ])
   return ok(c, null, '删除成功')
 })
 

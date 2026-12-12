@@ -34,9 +34,9 @@ export default defineConfig({
     outDir: 'dist',
     rollupOptions: {
       output: {
-        manualChunks: {
-          vue: ['vue'],
-          three: ['three']
+        manualChunks(id) {
+          if (id.includes('node_modules/three')) return 'three'
+          if (id.includes('node_modules/vue') || id.includes('node_modules/@vue')) return 'vue'
         }
       }
     }

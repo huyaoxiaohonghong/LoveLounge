@@ -82,11 +82,15 @@ function isGoogleNativeUrl(urlStr: string): boolean {
   }
 }
 
-function fetchWithTimeout(input: string, init?: RequestInit): Promise<Response> {
+function fetchWithTimeout(
+  input: string,
+  init?: RequestInit,
+  timeoutMs = AI_FETCH_TIMEOUT_MS
+): Promise<Response> {
   return fetch(input, {
     ...init,
     redirect: 'error',
-    signal: AbortSignal.timeout(AI_FETCH_TIMEOUT_MS)
+    signal: AbortSignal.timeout(timeoutMs)
   })
 }
 
@@ -286,21 +290,28 @@ export async function getValidOAuthToken(
       tokenParams.set('client_secret', env.GOOGLE_CLIENT_SECRET)
     }
 
-    const resp = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: tokenParams
-    })
-    if (resp.ok) {
-      const data = (await resp.json()) as { access_token: string; expires_in?: number }
-      accessToken = data.access_token
-      const newExpiresAt = new Date(Date.now() + (data.expires_in ?? 3600) * 1000).toISOString()
-      const encAccess = await encryptSecret(accessToken, keyMaterial)
-      await env.DB.prepare(
-        `UPDATE gemini_oauth_config SET access_token = ?, expires_at = ?, update_time = datetime('now') WHERE id = ?`
-      )
-        .bind(encAccess, newExpiresAt, row.id)
-        .run()
+    try {
+      const resp = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: tokenParams,
+        signal: AbortSignal.timeout(15_000)
+      })
+      if (resp.ok) {
+        const data = (await resp.json()) as { access_token: string; expires_in?: number }
+        accessToken = data.access_token
+        const newExpiresAt = new Date(Date.now() + (data.expires_in ?? 3600) * 1000).toISOString()
+        const encAccess = await encryptSecret(accessToken, keyMaterial)
+        await env.DB.prepare(
+          `UPDATE gemini_oauth_config SET access_token = ?, expires_at = ?, update_time = datetime('now') WHERE id = ?`
+        )
+          .bind(encAccess, newExpiresAt, row.id)
+          .run()
+      } else if (expiresMs < Date.now()) {
+        return null
+      }
+    } catch {
+      if (expiresMs < Date.now()) return null
     }
   }
 
@@ -317,7 +328,8 @@ export async function runTextCompletion(
   env: Bindings,
   userId: number,
   systemPrompt: string,
-  userMessage: string
+  userMessage: string,
+  timeoutMs = AI_FETCH_TIMEOUT_MS
 ): Promise<{ text: string; model: string }> {
   const cfg = await getDecryptedAIConfig(env, 'text')
 
@@ -329,15 +341,19 @@ export async function runTextCompletion(
 
     if (isGoogleNative) {
       const url = `${normalized}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`
-      const resp = await fetchWithTimeout(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userMessage }] }],
-          generationConfig: { temperature: 0.7 }
-        })
-      })
+      const resp = await fetchWithTimeout(
+        url,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userMessage }] }],
+            generationConfig: { temperature: 0.7 }
+          })
+        },
+        timeoutMs
+      )
       if (!resp.ok) {
         throw new Error(`Gemini API 错误 (${resp.status}): ${(await resp.text()).slice(0, 200)}`)
       }
@@ -352,18 +368,22 @@ export async function runTextCompletion(
     // OpenAI compatible
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (cfg.apiKey) headers.Authorization = `Bearer ${cfg.apiKey}`
-    const resp = await fetchWithTimeout(`${normalized}/chat/completions`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        model,
-        temperature: 0.7,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userMessage }
-        ]
-      })
-    })
+    const resp = await fetchWithTimeout(
+      `${normalized}/chat/completions`,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model,
+          temperature: 0.7,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userMessage }
+          ]
+        })
+      },
+      timeoutMs
+    )
     if (!resp.ok) {
       throw new Error(`文本 API 错误 (${resp.status}): ${(await resp.text()).slice(0, 200)}`)
     }
@@ -391,7 +411,8 @@ export async function runTextCompletion(
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts: [{ text: userMessage }] }],
           generationConfig: { temperature: 0.7 }
-        })
+        }),
+        signal: AbortSignal.timeout(timeoutMs)
       }
     )
     if (!resp.ok) {
@@ -521,7 +542,8 @@ export async function callImageGenerationApi(
         body: JSON.stringify({
           instances: [{ prompt }],
           parameters: { sampleCount: 1, aspectRatio: '1:1' }
-        })
+        }),
+        signal: AbortSignal.timeout(AI_FETCH_TIMEOUT_MS)
       }
     )
     if (!resp.ok) {
@@ -605,6 +627,9 @@ export async function generateCocktailArtwork(
 
     const savedR2 = await saveGeneratedImageToR2(env, imgRes.rawImage, `cocktail-${Date.now()}`, userId)
     const finalUrl = savedR2?.url || imgRes.rawImage
+    if (savedR2) {
+      await kvDelete(env.CACHE, CACHE_KEYS.dashboardOverview)
+    }
 
     await env.DB.prepare(
       `INSERT INTO ai_generation_log

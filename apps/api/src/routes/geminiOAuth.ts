@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../types/env'
 import {
+  decryptSecret,
   encryptSecret,
   generatePkcePair,
   getEncryptionKey,
@@ -50,7 +51,8 @@ async function exchangeCodeAndPersist(
   const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: tokenParams
+    body: tokenParams,
+    signal: AbortSignal.timeout(12_000)
   })
 
   if (!tokenResp.ok) {
@@ -65,7 +67,8 @@ async function exchangeCodeAndPersist(
   }
 
   const userResp = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-    headers: { Authorization: `Bearer ${tokens.access_token}` }
+    headers: { Authorization: `Bearer ${tokens.access_token}` },
+    signal: AbortSignal.timeout(12_000)
   })
   const userInfo = userResp.ok
     ? ((await userResp.json()) as { email?: string; name?: string; picture?: string })
@@ -245,7 +248,8 @@ geminiOAuth.get('/models', requirePermission('system:config:query'), async (c) =
 
   try {
     const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
-      headers: { Authorization: `Bearer ${oauth.accessToken}` }
+      headers: { Authorization: `Bearer ${oauth.accessToken}` },
+      signal: AbortSignal.timeout(12_000)
     })
     if (resp.ok) {
       const data = (await resp.json()) as { models?: Array<{ name?: string }> }
@@ -287,11 +291,19 @@ geminiOAuth.post('/save-models', requirePermission('system:config:edit'), async 
 // DELETE /api/gemini/oauth/revoke
 geminiOAuth.delete('/revoke', requirePermission('system:config:edit'), async (c) => {
   const user = c.get('user')!
-  const oauth = await getValidOAuthToken(c.env, user.userId)
-  if (oauth?.accessToken) {
-    await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(oauth.accessToken)}`, {
-      method: 'POST'
-    }).catch(() => {})
+  const row = await c.env.DB.prepare('SELECT access_token FROM gemini_oauth_config WHERE user_id = ? LIMIT 1')
+    .bind(user.userId)
+    .first<{ access_token?: string }>()
+  if (row?.access_token) {
+    const accessToken = await decryptSecret(row.access_token, getEncryptionKey(c.env)).catch(() => '')
+    if (accessToken) {
+      await fetch('https://oauth2.googleapis.com/revoke', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ token: accessToken }),
+        signal: AbortSignal.timeout(12_000)
+      }).catch(() => {})
+    }
   }
 
   await c.env.DB.prepare('DELETE FROM gemini_oauth_config WHERE user_id = ?').bind(user.userId).run()
