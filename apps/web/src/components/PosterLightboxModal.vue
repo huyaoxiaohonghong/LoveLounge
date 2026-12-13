@@ -50,7 +50,7 @@ const emit = defineEmits<{
 </script>
 
 <style lang="scss" scoped>
-$mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
+$mono: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', ui-monospace, monospace;
 $surface: #141210;
 $border: #27231e;
 $ivory: #f4ede3;

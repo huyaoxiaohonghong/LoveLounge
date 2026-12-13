@@ -3,11 +3,14 @@
     <!-- 页面标题 -->
     <div class="page-header">
       <div class="header-content">
-        <h1 class="page-title">🍹 酒馆策展管理</h1>
+        <h1 class="page-title">
+          <AtelierIcon name="cocktail" :size="32" />
+          <span class="title-gradient">酒馆策展管理</span>
+        </h1>
         <p class="page-desc">统一管理原创特调酒单、馆藏基酒图鉴与风味配料库</p>
       </div>
       <a-button v-if="activeTab === 'creations'" type="primary" @click="showMixerModal">
-        <PlusOutlined /> 调配鸡尾酒
+        <MicroIcon name="plus" /> 调配鸡尾酒
       </a-button>
     </div>
 
@@ -91,8 +94,8 @@
             <h3 class="cocktail-name">{{ cocktail.name }}</h3>
             <p class="cocktail-base">基酒: {{ cocktail.baseName || '未指定' }}</p>
             <div class="cocktail-stats">
-              <span><EyeOutlined /> {{ cocktail.viewCount }}</span>
-              <span><HeartOutlined /> {{ cocktail.likeCount }}</span>
+              <span><MicroIcon name="eye" :size="13" /> {{ cocktail.viewCount }}</span>
+              <span><MicroIcon name="heart" :size="13" /> {{ cocktail.likeCount }}</span>
             </div>
           </div>
           <div class="cocktail-actions">
@@ -102,11 +105,11 @@
               </a-button>
             </a-tooltip>
             <a-button size="small" type="text" @click.stop="editCocktail(cocktail)">
-              <EditOutlined />
+              <MicroIcon name="edit" />
             </a-button>
             <a-popconfirm title="确定删除?" @confirm="deleteCocktail(cocktail.id)">
               <a-button size="small" type="text" danger @click.stop>
-                <DeleteOutlined />
+                <MicroIcon name="delete" />
               </a-button>
             </a-popconfirm>
           </div>
@@ -162,7 +165,7 @@
               :style="{ '--base-color': base.color }"
               @click="formData.baseId = base.id"
             >
-              <div class="base-icon">🍸</div>
+              <div class="base-icon"><AtelierIcon name="cocktail" :size="24" /></div>
               <span class="base-name">{{ base.name }}</span>
             </div>
           </div>
@@ -194,7 +197,7 @@
                 <a-select-option value="个">个</a-select-option>
               </a-select>
               <a-button size="small" type="text" @click="removeIngredient(index)">
-                <CloseOutlined />
+                <MicroIcon name="close" />
               </a-button>
             </div>
           </div>
@@ -219,16 +222,16 @@
             <div class="preview-area">
               <img v-if="formData.imageUrl" :src="resolveAssetUrl(formData.imageUrl)" alt="preview" />
               <div v-else class="placeholder">
-                <span>🖼️</span>
+                <AtelierIcon name="file" :size="36" />
                 <p>从媒体库选择或 AI 一键生成</p>
               </div>
             </div>
             <a-space direction="vertical">
               <a-button type="primary" :loading="generatingImage" @click="handleGenerateAIImage">
-                <RobotOutlined /> AI 生成图片
+                <MicroIcon name="sparkles" /> AI 生成图片
               </a-button>
               <a-button @click="showImagePicker">
-                <PictureOutlined /> 从文件管理选择
+                <MicroIcon name="image" /> 从文件管理选择
               </a-button>
             </a-space>
           </div>
@@ -305,8 +308,8 @@
           <p class="paired-card-excerpt">“{{ pairedCardForCurrent.content }}”</p>
         </div>
         <div class="detail-stats">
-          <span><EyeOutlined /> {{ currentCocktail.viewCount }} 次浏览</span>
-          <span><HeartOutlined /> {{ currentCocktail.likeCount }} 次点赞</span>
+          <span><MicroIcon name="eye" :size="14" /> {{ currentCocktail.viewCount }} 次浏览</span>
+          <span><MicroIcon name="heart" :size="14" /> {{ currentCocktail.likeCount }} 次点赞</span>
         </div>
       </div>
     </a-modal>
@@ -316,10 +319,8 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
-import { 
-  PlusOutlined, EditOutlined, DeleteOutlined, 
-  EyeOutlined, HeartOutlined, CloseOutlined, PictureOutlined, RobotOutlined
-} from '@ant-design/icons-vue'
+import AtelierIcon from '@/components/AtelierIcon.vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import ImagePicker from '@/components/ImagePicker.vue'
 import CocktailCatalogManager from '@/components/CocktailCatalogManager.vue'
 import { 
@@ -603,14 +604,20 @@ onMounted(() => {
   background: linear-gradient(135deg, rgba($primary-color, 0.14) 0%, rgba($accent-color, 0.08) 58%, rgba(19, 17, 30, 0.92) 100%);
 
   .page-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
     font-family: $font-serif;
     font-size: 30px;
     font-weight: 700;
-    background: linear-gradient(95deg, $primary-light, $accent-color);
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
     margin: 0;
+
+    .title-gradient {
+      background: linear-gradient(95deg, $primary-light, $accent-color);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
   }
 
   .page-desc {

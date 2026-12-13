@@ -13,16 +13,16 @@
         </a-form-item>
         <a-form-item>
           <a-space>
-            <a-button type="primary" html-type="submit"><SearchOutlined /> 查询</a-button>
-            <a-button @click="handleReset"><ReloadOutlined /> 重置</a-button>
+            <a-button type="primary" html-type="submit"><MicroIcon name="search" /> 查询</a-button>
+            <a-button @click="handleReset"><MicroIcon name="reload" /> 重置</a-button>
           </a-space>
         </a-form-item>
       </a-form>
     </div>
 
     <div class="table-toolbar">
-      <a-button type="primary" @click="handleAdd()"><PlusOutlined /> 新增菜单</a-button>
-      <a-button @click="loadData"><ReloadOutlined /> 刷新</a-button>
+      <a-button type="primary" @click="handleAdd()"><MicroIcon name="plus" /> 新增菜单</a-button>
+      <a-button @click="loadData"><MicroIcon name="reload" /> 刷新</a-button>
     </div>
 
     <div class="glass-card p-md">
@@ -35,6 +35,10 @@
         :default-expand-all-rows="true"
       >
         <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'icon'">
+            <AtelierIcon v-if="record.icon" :name="record.icon" :size="24" :alt="record.name" />
+            <span v-else style="color: #6b635b">-</span>
+          </template>
           <template v-if="column.key === 'type'">
             <a-tag :color="typeColors[record.type]">{{ typeLabels[record.type] }}</a-tag>
           </template>
@@ -89,7 +93,25 @@
           <a-input v-model:value="formState.permission" placeholder="如: love:card:list" />
         </a-form-item>
         <a-form-item label="图标" name="icon">
-          <a-input v-model:value="formState.icon" placeholder="Ant Design Icon 名称" />
+          <a-select
+            v-model:value="formState.icon"
+            placeholder="选择星夜工坊主题图标"
+            allow-clear
+            show-search
+            option-filter-prop="label"
+          >
+            <a-select-option
+              v-for="opt in ATELIER_MENU_ICON_OPTIONS"
+              :key="opt.value"
+              :value="opt.value"
+              :label="`${opt.label} ${opt.value}`"
+            >
+              <span style="display: inline-flex; align-items: center; gap: 8px">
+                <AtelierIcon :name="opt.value" :size="20" />
+                <span>{{ opt.label }}</span>
+              </span>
+            </a-select-option>
+          </a-select>
         </a-form-item>
         <a-form-item label="排序" name="sort">
           <a-input-number v-model:value="formState.sort" :min="0" style="width: 100%" />
@@ -109,7 +131,9 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
 import type { FormInstance } from 'ant-design-vue'
-import { SearchOutlined, ReloadOutlined, PlusOutlined } from '@ant-design/icons-vue'
+import MicroIcon from '@/components/MicroIcon.vue'
+import AtelierIcon from '@/components/AtelierIcon.vue'
+import { ATELIER_MENU_ICON_OPTIONS } from '@/constants/atelierIcons'
 import { getMenuList, createMenu, updateMenu, deleteMenu, updateMenuVisible } from '@/api/user'
 import type { SysMenu } from '@/types'
 
@@ -122,6 +146,7 @@ const typeColors: Record<number, string> = { 0: 'blue', 1: 'purple', 2: 'green' 
 
 const columns = [
   { title: '菜单名称', dataIndex: 'name', key: 'name', width: 220 },
+  { title: '图标', key: 'icon', width: 76, align: 'center' as const },
   { title: '类型', key: 'type', width: 90 },
   { title: '路由路径', dataIndex: 'path', key: 'path', ellipsis: true },
   { title: '权限标识', dataIndex: 'permission', key: 'permission', ellipsis: true },

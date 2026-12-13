@@ -7,7 +7,7 @@
         <a-card title="字典类型" :bordered="false">
           <template #extra>
             <a-button type="primary" size="small" @click="handleAddType">
-              <PlusOutlined /> 新增
+              <MicroIcon name="plus" /> 新增
             </a-button>
           </template>
           <a-table
@@ -37,7 +37,7 @@
         <a-card title="字典数据" :bordered="false">
           <template #extra>
             <a-button type="primary" size="small" :disabled="!selectedTypeKeys.length" @click="handleAddData">
-              <PlusOutlined /> 新增
+              <MicroIcon name="plus" /> 新增
             </a-button>
           </template>
           <a-table :columns="dataColumns" :data-source="dataList" :loading="dataLoading" row-key="id" size="small" :pagination="false">
@@ -99,7 +99,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { PlusOutlined } from '@ant-design/icons-vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import { message } from 'ant-design-vue'
 import type { FormInstance } from 'ant-design-vue'
 import {

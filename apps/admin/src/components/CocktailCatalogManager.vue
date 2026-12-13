@@ -10,10 +10,10 @@
       </div>
       <a-space>
         <a-button @click="loadList">
-          <ReloadOutlined /> 刷新
+          <MicroIcon name="reload" /> 刷新
         </a-button>
         <a-button type="primary" @click="openCreate">
-          <PlusOutlined /> {{ mode === 'base' ? '新增基酒' : '新增配料' }}
+          <MicroIcon name="plus" /> {{ mode === 'base' ? '新增基酒' : '新增配料' }}
         </a-button>
       </a-space>
     </div>
@@ -160,7 +160,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import {
   createCocktailBase,
   createCocktailIngredient,

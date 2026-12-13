@@ -135,12 +135,12 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, h } from 'vue'
-import { SafetyCertificateOutlined, SkinOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import type { FormInstance, MenuProps } from 'ant-design-vue'
 import { useRouter } from 'vue-router'
 import { useUserStore, useAppStore } from '@/stores'
 import { changePassword, updateProfile } from '@/api/auth'
+import AtelierIcon from '@/components/AtelierIcon.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -148,8 +148,8 @@ const appStore = useAppStore()
 const selectedMenu = ref(['security'])
 
 const menuItems: MenuProps['items'] = [
-  { key: 'security', icon: () => h(SafetyCertificateOutlined), label: '账号安全' },
-  { key: 'personalization', icon: () => h(SkinOutlined), label: '界面偏好' }
+  { key: 'security', icon: () => h(AtelierIcon, { name: 'role', size: 20 }), label: '账号安全' },
+  { key: 'personalization', icon: () => h(AtelierIcon, { name: 'palette', size: 20 }), label: '界面偏好' }
 ]
 
 const maskedPhone = computed(() => {

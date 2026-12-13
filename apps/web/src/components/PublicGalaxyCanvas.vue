@@ -522,8 +522,8 @@ $dim: #7a7066;
 $gold: #d8b27c;
 $rose: #c95d74;
 $sapphire: #6aa6c8;
-$serif: 'Cormorant Garamond', 'Noto Serif SC', Georgia, serif;
-$mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+$serif: 'Songti SC', 'STSong', 'Baskerville', 'Palatino Linotype', 'Palatino', Georgia, 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
+$mono: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', ui-monospace, monospace;
 
 .galaxy-observatory {
   display: flex;

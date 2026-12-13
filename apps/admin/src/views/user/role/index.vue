@@ -16,16 +16,16 @@
         </a-form-item>
         <a-form-item>
           <a-space>
-            <a-button type="primary" html-type="submit"><SearchOutlined /> 查询</a-button>
-            <a-button @click="handleReset"><ReloadOutlined /> 重置</a-button>
+            <a-button type="primary" html-type="submit"><MicroIcon name="search" /> 查询</a-button>
+            <a-button @click="handleReset"><MicroIcon name="reload" /> 重置</a-button>
           </a-space>
         </a-form-item>
       </a-form>
     </div>
 
     <div class="table-toolbar">
-      <a-button type="primary" @click="handleAdd"><PlusOutlined /> 新增角色</a-button>
-      <a-button @click="loadData"><ReloadOutlined /> 刷新</a-button>
+      <a-button type="primary" @click="handleAdd"><MicroIcon name="plus" /> 新增角色</a-button>
+      <a-button @click="loadData"><MicroIcon name="reload" /> 刷新</a-button>
     </div>
 
     <div class="glass-card p-md">
@@ -52,13 +52,13 @@
           </template>
           <template v-if="column.key === 'action'">
             <a-space>
-              <a-button type="link" size="small" @click="handleEdit(record)"><EditOutlined /> 编辑</a-button>
+              <a-button type="link" size="small" @click="handleEdit(record)"><MicroIcon name="edit" /> 编辑</a-button>
               <a-button type="link" size="small" @click="handlePermission(record)">
-                <SafetyCertificateOutlined /> 权限
+                <MicroIcon name="shield" /> 权限
               </a-button>
               <a-popconfirm title="确定要删除该角色吗？" @confirm="handleDelete(record)">
                 <a-button type="link" size="small" danger :disabled="record.code === 'admin'">
-                  <DeleteOutlined /> 删除
+                  <MicroIcon name="delete" /> 删除
                 </a-button>
               </a-popconfirm>
             </a-space>
@@ -115,14 +115,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
 import type { FormInstance } from 'ant-design-vue'
-import {
-  SearchOutlined,
-  ReloadOutlined,
-  PlusOutlined,
-  EditOutlined,
-  DeleteOutlined,
-  SafetyCertificateOutlined
-} from '@ant-design/icons-vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import {
   getRoleList,
   createRole,

@@ -15,7 +15,7 @@
               {{ userInfo.nickname?.charAt(0) }}
             </a-avatar>
             <div class="avatar-overlay">
-              <CameraOutlined />
+              <MicroIcon name="camera" :size="20" />
               <span>更换头像</span>
             </div>
           </div>
@@ -48,7 +48,7 @@
     <a-card title="基本信息" class="info-card">
       <template #extra>
         <a-button type="primary" @click="handleEdit" v-if="!editing">
-          <EditOutlined /> 编辑
+          <MicroIcon name="edit" /> 编辑
         </a-button>
         <a-space v-else>
           <a-button @click="handleCancel">取消</a-button>
@@ -104,7 +104,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { CameraOutlined, EditOutlined } from '@ant-design/icons-vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import { message } from 'ant-design-vue'
 import type { FormInstance } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'

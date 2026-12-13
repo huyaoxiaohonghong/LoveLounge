@@ -41,20 +41,20 @@
             <a-sub-menu v-if="menu.children && menu.children.length" :key="menu.fullPath">
               <template #title>
                 <span class="menu-item-content">
-                  <component :is="getIcon(menu.meta?.icon)" class="menu-icon" />
+                  <AtelierIcon :name="menu.meta?.icon" :size="22" class="menu-icon" />
                   <span class="menu-text">{{ menu.meta?.title }}</span>
                 </span>
               </template>
               <a-menu-item v-for="child in menu.children" :key="child.fullPath">
                 <span class="menu-item-content">
-                  <component :is="getIcon(child.meta?.icon)" class="menu-icon" />
+                  <AtelierIcon :name="child.meta?.icon" :size="20" class="menu-icon" />
                   <span class="menu-text">{{ child.meta?.title }}</span>
                 </span>
               </a-menu-item>
             </a-sub-menu>
             <a-menu-item v-else :key="menu.fullPath">
               <span class="menu-item-content">
-                <component :is="getIcon(menu.meta?.icon)" class="menu-icon" />
+                <AtelierIcon :name="menu.meta?.icon" :size="22" class="menu-icon" />
                 <span class="menu-text">{{ menu.meta?.title }}</span>
               </span>
             </a-menu-item>
@@ -105,20 +105,20 @@
           <a-sub-menu v-if="menu.children && menu.children.length" :key="menu.fullPath">
             <template #title>
               <span class="menu-item-content">
-                <component :is="getIcon(menu.meta?.icon)" class="menu-icon" />
+                <AtelierIcon :name="menu.meta?.icon" :size="22" class="menu-icon" />
                 <span class="menu-text">{{ menu.meta?.title }}</span>
               </span>
             </template>
             <a-menu-item v-for="child in menu.children" :key="child.fullPath">
               <span class="menu-item-content">
-                <component :is="getIcon(child.meta?.icon)" class="menu-icon" />
+                <AtelierIcon :name="child.meta?.icon" :size="20" class="menu-icon" />
                 <span class="menu-text">{{ child.meta?.title }}</span>
               </span>
             </a-menu-item>
           </a-sub-menu>
           <a-menu-item v-else :key="menu.fullPath">
             <span class="menu-item-content">
-              <component :is="getIcon(menu.meta?.icon)" class="menu-icon" />
+              <AtelierIcon :name="menu.meta?.icon" :size="22" class="menu-icon" />
               <span class="menu-text">{{ menu.meta?.title }}</span>
             </span>
           </a-menu-item>
@@ -131,11 +131,11 @@
       <a-layout-header class="layout-header">
         <div class="header-left">
           <button type="button" class="trigger desktop-trigger" @click="appStore.toggleCollapsed">
-            <MenuUnfoldOutlined v-if="appStore.collapsed" />
-            <MenuFoldOutlined v-else />
+            <MicroIcon v-if="appStore.collapsed" name="menu-unfold" :size="16" />
+            <MicroIcon v-else name="menu-fold" :size="16" />
           </button>
           <button type="button" class="trigger mobile-trigger" @click="mobileDrawerOpen = true">
-            <MenuOutlined />
+            <MicroIcon name="menu" :size="16" />
           </button>
 
           <a-breadcrumb class="breadcrumb">
@@ -150,7 +150,7 @@
           <!-- Open Standalone Client Portal -->
           <a-tooltip title="在新标签页预览客户端门户">
             <button type="button" class="portal-shortcut" @click="openClientPortal">
-              <GlobalOutlined />
+              <AtelierIcon name="galaxy" :size="18" />
               <span>客户端预览</span>
               <span class="ext-arrow">↗</span>
             </button>
@@ -166,22 +166,28 @@
                 <span class="username">{{ userStore.nickname || userStore.username }}</span>
                 <span class="user-role">{{ roleDisplayLabel }}</span>
               </div>
-              <DownOutlined class="dropdown-arrow" />
+              <MicroIcon name="chevron-down" :size="13" class="dropdown-arrow" />
             </div>
             <template #overlay>
               <a-menu class="user-dropdown">
                 <a-menu-item key="profile" @click="router.push('/profile')">
-                  <UserOutlined />
-                  <span>个人中心</span>
+                  <span style="display: inline-flex; align-items: center; gap: 8px">
+                    <AtelierIcon name="user" :size="18" />
+                    <span>个人中心</span>
+                  </span>
                 </a-menu-item>
                 <a-menu-item key="settings" @click="router.push('/settings')">
-                  <SettingOutlined />
-                  <span>账号设置</span>
+                  <span style="display: inline-flex; align-items: center; gap: 8px">
+                    <AtelierIcon name="settings" :size="18" />
+                    <span>账号设置</span>
+                  </span>
                 </a-menu-item>
                 <a-menu-divider />
                 <a-menu-item key="logout" @click="handleLogout">
-                  <LogoutOutlined />
-                  <span>退出登录</span>
+                  <span style="display: inline-flex; align-items: center; gap: 8px">
+                    <MicroIcon name="logout" :size="15" />
+                    <span>退出登录</span>
+                  </span>
                 </a-menu-item>
               </a-menu>
             </template>
@@ -206,69 +212,18 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import {
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
-  UserOutlined,
-  SettingOutlined,
-  LogoutOutlined,
-  DownOutlined,
-  DashboardOutlined,
-  TeamOutlined,
-  SafetyCertificateOutlined,
-  MenuOutlined,
-  FileTextOutlined,
-  ReadOutlined,
-  AppstoreOutlined,
-  TagsOutlined,
-  FolderOutlined,
-  SettingFilled,
-  ToolOutlined,
-  BookOutlined,
-  FileSearchOutlined,
-  HeartOutlined,
-  CoffeeOutlined,
-  GlobalOutlined,
-  FileImageOutlined,
-  RobotOutlined
-} from '@ant-design/icons-vue'
 import { Modal } from 'ant-design-vue'
 import { useUserStore, useAppStore } from '@/stores'
 import { asyncRoutes } from '@/router'
 import { resolveAssetUrl } from '@/utils/request'
+import AtelierIcon from '@/components/AtelierIcon.vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
 const appStore = useAppStore()
 const mobileDrawerOpen = ref(false)
-
-const iconMap: Record<string, any> = {
-  DashboardOutlined,
-  UserOutlined,
-  TeamOutlined,
-  SafetyCertificateOutlined,
-  MenuOutlined,
-  FileTextOutlined,
-  ReadOutlined,
-  AppstoreOutlined,
-  TagsOutlined,
-  FolderOutlined,
-  SettingOutlined: SettingFilled,
-  ToolOutlined,
-  BookOutlined,
-  FileSearchOutlined,
-  HeartOutlined,
-  CoffeeOutlined,
-  GlobalOutlined,
-  FileImageOutlined,
-  RobotOutlined
-}
-
-function getIcon(iconName?: string) {
-  if (!iconName) return null
-  return iconMap[iconName] || null
-}
 
 const roleDisplayLabel = computed(() => {
   if (userStore.hasRole('admin')) return '超级管理员 · Admin'
@@ -489,6 +444,25 @@ function handleLogout() {
   flex: 1;
   overflow-y: auto;
   padding: 18px 0 14px;
+
+  :deep(.ant-menu-inline-collapsed) {
+    .menu-item-content {
+      justify-content: center;
+      gap: 0;
+    }
+
+    .menu-text {
+      display: none;
+    }
+
+    > .ant-menu-item,
+    > .ant-menu-submenu > .ant-menu-submenu-title {
+      padding-inline: 0 !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
 }
 
 .sider-section-label {

@@ -1,7 +1,7 @@
 <template>
   <div class="ai-config-page">
     <div class="page-header">
-      <h1 class="page-title">🤖 AI API 配置</h1>
+      <h1 class="page-title"><AtelierIcon name="ai" :size="30" /> AI API 配置</h1>
       <p class="page-desc">支持Google OAuth认证或自定义API Key配置</p>
     </div>
 
@@ -9,7 +9,7 @@
       <!-- Google OAuth 认证卡片 -->
       <div class="oauth-card">
         <div class="card-header">
-          <div class="card-icon oauth">🔐</div>
+          <div class="card-icon oauth"><AtelierIcon name="oauth" :size="38" /></div>
           <div class="card-title">
             <h3>Google OAuth 认证</h3>
             <span class="card-desc">使用Google账号授权访问Gemini API（推荐）</span>
@@ -34,7 +34,7 @@
               @click="handleGoogleAuth" 
               :loading="authLoading"
             >
-              <template #icon>🔐</template>
+              <template #icon><MicroIcon name="lock" :size="15" /></template>
               使用 Google 账号授权
             </a-button>
           </div>
@@ -64,7 +64,7 @@
                       style="margin-bottom: 8px"
                       size="small"
                     >
-                      🔄 刷新模型列表
+                      <MicroIcon name="reload" :size="13" /> 刷新模型列表
                     </a-button>
                     <a-select
                       v-model:value="oauthModelConfig.textModel"
@@ -82,7 +82,7 @@
                       style="margin-bottom: 8px"
                       size="small"
                     >
-                      🔄 刷新模型列表
+                      <MicroIcon name="reload" :size="13" /> 刷新模型列表
                     </a-button>
                     <a-select
                       v-model:value="oauthModelConfig.imageModel"
@@ -100,7 +100,7 @@
                     @click="saveOAuthModels"
                     :loading="savingOAuth"
                   >
-                    💾 保存模型配置
+                    <MicroIcon name="save" /> 保存模型配置
                   </a-button>
                   <a-button danger @click="handleRevokeAuth">
                     撤销授权
@@ -118,7 +118,7 @@
         <!-- 文本生成 API 配置 -->
         <div class="config-card">
           <div class="card-header">
-            <div class="card-icon text">✨</div>
+            <div class="card-icon text"><AtelierIcon name="ai" :size="38" /></div>
             <div class="card-title">
               <h3>文本生成 API</h3>
               <span class="card-desc">用于生成鸡尾酒图片描述（支持 OpenAI / Gemini 兼容接口）</span>
@@ -136,7 +136,7 @@
                 >
                   <template #suffix>
                     <a-tooltip title="填写 API 的基础地址，不含模型路径">
-                      <QuestionCircleOutlined style="color: rgba(255,255,255,0.5)" />
+                      <MicroIcon name="help" :size="14" style="color: rgba(255,255,255,0.5)" />
                     </a-tooltip>
                   </template>
                 </a-input>
@@ -154,7 +154,7 @@
                   :loading="testing === 'text'"
                   :disabled="!textConfig.baseUrl"
                 >
-                  🔌 测试连接 & 获取模型
+                  <MicroIcon name="plug" /> 测试连接 & 获取模型
                 </a-button>
               </a-form-item>
               
@@ -177,7 +177,7 @@
               
               <a-form-item v-if="textConfig.connected">
                 <a-button type="primary" @click="saveTextConfig" :loading="savingText">
-                  💾 保存配置
+                  <MicroIcon name="save" /> 保存配置
                 </a-button>
               </a-form-item>
             </a-form>
@@ -185,10 +185,10 @@
           <div class="card-footer">
             <div class="footer-links">
               <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">
-                📖 Gemini API Key
+                <MicroIcon name="book" /> Gemini API Key
               </a>
               <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">
-                📖 OpenAI API Key
+                <MicroIcon name="book" /> OpenAI API Key
               </a>
             </div>
           </div>
@@ -197,7 +197,7 @@
         <!-- 图片生成 API 配置 -->
         <div class="config-card">
           <div class="card-header">
-            <div class="card-icon image">🎨</div>
+            <div class="card-icon image"><AtelierIcon name="palette" :size="38" /></div>
             <div class="card-title">
               <h3>图片生成 API</h3>
               <span class="card-desc">用于生成鸡尾酒图片（支持 DALL-E / Imagen 兼容接口）</span>
@@ -215,7 +215,7 @@
                 >
                   <template #suffix>
                     <a-tooltip title="填写图片生成 API 的基础地址">
-                      <QuestionCircleOutlined style="color: rgba(255,255,255,0.5)" />
+                      <MicroIcon name="help" :size="14" style="color: rgba(255,255,255,0.5)" />
                     </a-tooltip>
                   </template>
                 </a-input>
@@ -233,7 +233,7 @@
                   :loading="testing === 'image'"
                   :disabled="!imageConfig.baseUrl"
                 >
-                  🔌 测试连接 & 获取模型
+                  <MicroIcon name="plug" /> 测试连接 & 获取模型
                 </a-button>
               </a-form-item>
               
@@ -256,7 +256,7 @@
               
               <a-form-item v-if="imageConfig.connected">
                 <a-button type="primary" @click="saveImageConfig" :loading="savingImage">
-                  💾 保存配置
+                  <MicroIcon name="save" /> 保存配置
                 </a-button>
               </a-form-item>
             </a-form>
@@ -264,10 +264,10 @@
           <div class="card-footer">
             <div class="footer-links">
               <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">
-                📖 OpenAI API Key
+                <MicroIcon name="book" /> OpenAI API Key
               </a>
               <a href="https://cloud.google.com/vertex-ai/generative-ai/docs/image/generate-images" target="_blank" rel="noopener">
-                📖 Imagen API
+                <MicroIcon name="book" /> Imagen API
               </a>
             </div>
           </div>
@@ -276,7 +276,7 @@
 
       <!-- 使用说明 -->
       <div class="usage-info">
-        <h3>💡 使用说明</h3>
+        <h3><MicroIcon name="help" :size="16" /> 使用说明</h3>
         <ul>
           <li><strong>自定义端点</strong>：支持任何 OpenAI 兼容的 API 接口（如 Gemini、Claude、本地模型等）</li>
           <li><strong>测试连接</strong>：输入 URL 和 Key 后，点击测试连接会自动获取可用的模型列表</li>
@@ -287,22 +287,22 @@
 
       <!-- 预设快捷配置 -->
       <div class="presets-section">
-        <h3>⚡ 快捷配置</h3>
+        <h3><MicroIcon name="bolt" :size="16" /> 快捷配置</h3>
         <div class="preset-buttons">
           <a-button type="primary" @click="applyPreset('gemini')">
-            <template #icon><ThunderboltOutlined /></template>
+            <template #icon><MicroIcon name="bolt" /></template>
             Google Gemini
           </a-button>
           <a-button @click="applyPreset('openai')">
-            <template #icon><ThunderboltOutlined /></template>
+            <template #icon><MicroIcon name="bolt" /></template>
             OpenAI
           </a-button>
           <a-button @click="applyPreset('deepseek')">
-            <template #icon><ThunderboltOutlined /></template>
+            <template #icon><MicroIcon name="bolt" /></template>
             DeepSeek
           </a-button>
           <a-button @click="applyPreset('openrouter')">
-            <template #icon><ThunderboltOutlined /></template>
+            <template #icon><MicroIcon name="bolt" /></template>
             OpenRouter
           </a-button>
         </div>
@@ -311,7 +311,7 @@
       <!-- AI 生成历史日志 -->
       <div class="logs-section">
         <div class="logs-header">
-          <h3>📜 AI 生成记录</h3>
+          <h3><MicroIcon name="file-doc" :size="16" /> AI 生成记录</h3>
           <a-button size="small" :loading="logsLoading" @click="fetchAiLogs">刷新记录</a-button>
         </div>
         <a-table
@@ -359,7 +359,8 @@
 import { ref, reactive, onMounted, h } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
-import { QuestionCircleOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
+import AtelierIcon from '@/components/AtelierIcon.vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import { get, post, resolveAssetUrl } from '@/utils/request'
 import { getAIGenerationLogs } from '@/api/system'
 import * as geminiAPI from '@/api/gemini'
@@ -668,7 +669,7 @@ const handleGoogleAuth = async () => {
     
     // 显示授权链接和输入框
     Modal.confirm({
-      title: '🔐 Google OAuth 授权',
+      title: 'Google OAuth 授权',
       width: 700,
       content: h('div', { style: 'padding: 20px 0;' }, [
         h('div', { style: 'margin-bottom: 20px;' }, [
@@ -699,7 +700,7 @@ const handleGoogleAuth = async () => {
           })
         ])
       ]),
-      okText: '✅ 确认授权',
+      okText: '确认授权',
       cancelText: '取消',
       onOk: async () => {
         const input = document.getElementById('callback-url-input') as HTMLTextAreaElement
@@ -728,7 +729,7 @@ const handleGoogleAuth = async () => {
             codeVerifier: codeVerifier.value
           })
           
-          message.success({ content: '🎉 授权成功！', key: 'oauth-process' })
+          message.success({ content: '授权成功', key: 'oauth-process' })
           
           // 刷新状态和模型列表
           await fetchOAuthStatus()
@@ -922,7 +923,10 @@ onMounted(() => {
   background: linear-gradient(135deg, rgba(232, 106, 146, 0.14) 0%, rgba(230, 184, 125, 0.08) 58%, rgba(19, 17, 30, 0.92) 100%);
 
   .page-title {
-    font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Songti SC', 'STSong', 'Baskerville', 'Palatino Linotype', 'Palatino', Georgia, 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
     font-size: 28px;
     font-weight: 700;
     color: #f5efe6;

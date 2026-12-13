@@ -25,10 +25,10 @@
         <a-form-item>
           <a-space>
             <a-button type="primary" html-type="submit">
-              <SearchOutlined /> 查询
+              <MicroIcon name="search" /> 查询
             </a-button>
             <a-button @click="handleReset">
-              <ReloadOutlined /> 重置
+              <MicroIcon name="reload" /> 重置
             </a-button>
           </a-space>
         </a-form-item>
@@ -39,18 +39,18 @@
     <div class="action-bar">
       <a-space>
         <a-button type="primary" @click="handleAdd">
-          <PlusOutlined /> 新增用户
+          <MicroIcon name="plus" /> 新增用户
         </a-button>
         <a-button danger :disabled="!selectedRowKeys.length" @click="handleBatchDelete">
-          <DeleteOutlined /> 批量删除
+          <MicroIcon name="delete" /> 批量删除
         </a-button>
       </a-space>
       <a-space>
         <a-button @click="handleExport">
-          <DownloadOutlined /> 导出
+          <MicroIcon name="download" /> 导出
         </a-button>
         <a-button @click="loadData">
-          <ReloadOutlined /> 刷新
+          <MicroIcon name="reload" /> 刷新
         </a-button>
       </a-space>
     </div>
@@ -90,17 +90,17 @@
             <a-space>
               <a-tooltip title="编辑">
                 <a-button type="link" size="small" @click="handleEdit(record)">
-                  <EditOutlined />
+                  <MicroIcon name="edit" />
                 </a-button>
               </a-tooltip>
               <a-tooltip title="分配角色">
                 <a-button type="link" size="small" @click="handleAssignRole(record)">
-                  <TeamOutlined />
+                  <MicroIcon name="users" />
                 </a-button>
               </a-tooltip>
               <a-tooltip title="重置密码">
                 <a-button type="link" size="small" @click="handleResetPwd(record)">
-                  <KeyOutlined />
+                  <MicroIcon name="key" />
                 </a-button>
               </a-tooltip>
               <a-tooltip title="删除">
@@ -109,7 +109,7 @@
                   @confirm="handleDelete(record)"
                 >
                   <a-button type="link" size="small" danger>
-                    <DeleteOutlined />
+                    <MicroIcon name="delete" />
                   </a-button>
                 </a-popconfirm>
               </a-tooltip>
@@ -206,16 +206,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
-import {
-  SearchOutlined,
-  ReloadOutlined,
-  PlusOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  DownloadOutlined,
-  KeyOutlined,
-  TeamOutlined
-} from '@ant-design/icons-vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import { message, Modal } from 'ant-design-vue'
 import type { FormInstance } from 'ant-design-vue'
 import {

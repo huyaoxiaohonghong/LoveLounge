@@ -153,8 +153,8 @@ const emit = defineEmits<{
 </script>
 
 <style lang="scss" scoped>
-$serif: 'Playfair Display', 'Noto Serif SC', 'Songti SC', Georgia, serif;
-$mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
+$serif: 'Songti SC', 'STSong', 'Baskerville', 'Palatino Linotype', 'Palatino', Georgia, 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
+$mono: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', ui-monospace, monospace;
 $surface: #141210;
 $elevated: #1c1916;
 $border: #27231e;

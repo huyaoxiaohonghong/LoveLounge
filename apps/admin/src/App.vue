@@ -37,7 +37,7 @@ const antdTheme = computed(() => ({
     colorTextSecondary: '#B3A89A',
     colorTextTertiary: '#7A7066',
     borderRadius: 10,
-    fontFamily: `'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif`
+    fontFamily: `-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif`
   },
   components: {
     Card: {

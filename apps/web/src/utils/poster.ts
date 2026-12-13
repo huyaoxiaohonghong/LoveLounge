@@ -2,8 +2,8 @@ import type { PublicCocktailCreation, PublicLoveCard } from '@/api/portal'
 
 const POSTER_W = 960
 const POSTER_H = 1280
-const SERIF_FONT = "'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif"
-const SANS_FONT = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif"
+const SERIF_FONT = "'Songti SC', 'STSong', 'Baskerville', 'Palatino Linotype', 'Palatino', Georgia, 'Noto Serif CJK SC', 'Source Han Serif SC', serif"
+const SANS_FONT = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif"
 
 function hexToRgba(hex: string, alpha: number): string {
   const clean = (hex || '#E86A92').replace('#', '')

@@ -231,8 +231,8 @@ async function runMatch() {
 </script>
 
 <style lang="scss" scoped>
-$serif: 'Playfair Display', 'Noto Serif SC', 'Songti SC', Georgia, serif;
-$mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
+$serif: 'Songti SC', 'STSong', 'Baskerville', 'Palatino Linotype', 'Palatino', Georgia, 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
+$mono: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', ui-monospace, monospace;
 $rose: #c95d74;
 $champagne: #d8b27c;
 $ivory: #f4ede3;

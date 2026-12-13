@@ -21,8 +21,9 @@
             <div class="logo-wrapper">
               <img src="@/assets/logo.png" alt="LoveLounge Logo" class="logo" />
             </div>
-            <div>
-              <h1>LoveLounge</h1>
+            <div class="wordmark-stack">
+              <h1 class="sr-only">LoveLounge</h1>
+              <img src="@/assets/wordmark-lovelounge.png" alt="LoveLounge" class="brand-wordmark-img" />
               <p class="en-sub">Velvet Speakeasy &amp; Observatory</p>
             </div>
           </div>
@@ -89,7 +90,7 @@
               class="atelier-input"
             >
               <template #prefix>
-                <UserOutlined class="input-icon" />
+                <MicroIcon name="user" :size="15" class="input-icon" />
               </template>
             </a-input>
           </a-form-item>
@@ -102,7 +103,7 @@
               class="atelier-input"
             >
               <template #prefix>
-                <LockOutlined class="input-icon" />
+                <MicroIcon name="lock" :size="15" class="input-icon" />
               </template>
             </a-input-password>
           </a-form-item>
@@ -141,7 +142,7 @@
               class="login-btn"
             >
               <template #icon>
-                <LoginOutlined />
+                <MicroIcon name="login" :size="15" />
               </template>
               进入策展工作台
             </a-button>
@@ -163,7 +164,7 @@
 <script setup lang="ts">
 import { computed, ref, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { UserOutlined, LockOutlined, LoginOutlined } from '@ant-design/icons-vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import { message } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
 import TurnstileWidget from '@lovelounge/ui/TurnstileWidget.vue'
@@ -363,6 +364,36 @@ async function handleLogin() {
       object-fit: cover;
       display: block;
     }
+  }
+
+  .wordmark-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .brand-wordmark-img {
+    height: 36px;
+    width: auto;
+    max-width: 210px;
+    object-fit: contain;
+    object-position: left center;
+    display: block;
+    mix-blend-mode: lighten;
+    filter: contrast(1.06);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   h1 {

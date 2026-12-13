@@ -518,7 +518,7 @@ $border: rgba(230, 184, 125, 0.16);
 
 .love-card-manage {
   padding: 0;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
 }
 
 // Page Header
@@ -535,7 +535,7 @@ $border: rgba(230, 184, 125, 0.16);
   border: 1px solid $border;
 
   .page-title {
-    font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif;
+    font-family: 'Songti SC', 'STSong', 'Baskerville', 'Palatino Linotype', 'Palatino', Georgia, 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
     font-size: 30px;
     font-weight: 700;
     color: $text-primary;
@@ -962,7 +962,7 @@ $border: rgba(230, 184, 125, 0.16);
   }
 
   .preview-content {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Didot', 'Bodoni 72', 'Baskerville', 'Palatino Linotype', Georgia, serif;
     font-size: 22px;
     line-height: 1.9;
     color: $text-primary;

@@ -121,6 +121,10 @@
               <span class="edition-sub">免登录公开漫游</span>
             </div>
 
+            <div class="hero-wordmark">
+              <img src="@/assets/wordmark-salon.png" alt="LoveLounge · 恋与酒歌" class="hero-wordmark-img" />
+            </div>
+
             <p class="hero-whisper">“Between Starlight &amp; Midnight Pours”</p>
 
             <h1 class="hero-title">
@@ -1309,9 +1313,9 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 // LoveLounge · Nocturne Editorial Salon v2 (Synced from Stitch)
-$serif: 'Playfair Display', 'Noto Serif SC', 'Songti SC', Georgia, serif;
-$sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
-$mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
+$serif: 'Songti SC', 'STSong', 'Baskerville', 'Palatino Linotype', 'Palatino', Georgia, 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
+$sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
+$mono: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', ui-monospace, monospace;
 
 $canvas: #0c0b0a;
 $surface: #141210;
@@ -1713,6 +1717,20 @@ $bronze: #8f8272;
     color: $dim;
     letter-spacing: 0.06em;
   }
+}
+
+.hero-wordmark {
+  margin: 0 0 14px;
+  max-width: 286px;
+  line-height: 0;
+}
+
+.hero-wordmark-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  mix-blend-mode: lighten;
+  filter: contrast(1.06);
 }
 
 .hero-whisper {

@@ -85,7 +85,7 @@
       <div class="galaxy-subbar">
         <div class="subbar-left">
           <label class="admin-search-box">
-            <SearchOutlined class="search-ico" />
+            <MicroIcon name="search" :size="14" class="search-ico" />
             <input
               v-model="searchQuery"
               type="text"
@@ -126,8 +126,8 @@
             :disabled="galaxyNodes.length === 0"
             @click="toggleAutoTour"
           >
-            <PauseCircleOutlined v-if="autoTour" />
-            <PlayCircleOutlined v-else />
+            <MicroIcon v-if="autoTour" name="pause" :size="14" />
+            <MicroIcon v-else name="play" :size="14" />
             {{ autoTour ? '暂停巡礼' : '星河巡礼' }}
           </button>
         </div>
@@ -209,8 +209,8 @@
             <p class="dock-excerpt">{{ dockedNode.subtitle || '深夜星河中的静态余韵。' }}</p>
 
             <div class="dock-metrics">
-              <span><EyeOutlined /> {{ dockedNode.views }}</span>
-              <span><HeartOutlined /> {{ dockedNode.likes }}</span>
+              <span><MicroIcon name="eye" :size="13" /> {{ dockedNode.views }}</span>
+              <span><MicroIcon name="heart" :size="13" /> {{ dockedNode.likes }}</span>
             </div>
 
             <div class="dock-actions">
@@ -220,7 +220,7 @@
                 class="paired-warp-btn"
                 @click="focusStar(pairedTarget.key)"
               >
-                <SwapOutlined />
+                <MicroIcon name="swap" :size="13" />
                 {{ pairedTarget.label }}
               </button>
               <button type="button" class="open-detail-btn" @click="openDockedModal">
@@ -284,9 +284,9 @@
         </template>
 
         <div class="detail-stats">
-          <span><EyeOutlined /> {{ selectedItem.views }} 次浏览</span>
+          <span><MicroIcon name="eye" :size="14" /> {{ selectedItem.views }} 次浏览</span>
           <a-button type="text" size="small" class="like-action-btn" @click="handleLikeSelected">
-            <HeartOutlined /> {{ selectedItem.likes }} 次点赞
+            <MicroIcon name="heart" :size="14" /> {{ selectedItem.likes }} 次点赞
           </a-button>
         </div>
       </div>
@@ -297,14 +297,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import {
-  EyeOutlined,
-  HeartOutlined,
-  PauseCircleOutlined,
-  PlayCircleOutlined,
-  SearchOutlined,
-  SwapOutlined
-} from '@ant-design/icons-vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import { message } from 'ant-design-vue'
 import type {
   CelestialCoords,

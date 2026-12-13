@@ -15,7 +15,7 @@
         allowClear
       />
       <a-button @click="loadFiles">
-        <ReloadOutlined /> 刷新
+        <MicroIcon name="reload" /> 刷新
       </a-button>
     </div>
 
@@ -63,7 +63,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch } from 'vue'
-import { ReloadOutlined } from '@ant-design/icons-vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import { getFileList } from '@/api/file'
 import { resolveAssetUrl } from '@/utils/request'
 import type { CmsFile } from '@/types'

@@ -3,7 +3,7 @@
     <a-page-header title="操作日志" sub-title="自动审计并记录管理台所有关键写操作">
       <template #extra>
         <a-popconfirm title="确定清空所有操作日志吗？" @confirm="handleClean">
-          <a-button danger><DeleteOutlined /> 清空日志</a-button>
+          <a-button danger><MicroIcon name="delete" /> 清空日志</a-button>
         </a-popconfirm>
       </template>
     </a-page-header>
@@ -24,8 +24,8 @@
         </a-form-item>
         <a-form-item>
           <a-space>
-            <a-button type="primary" @click="handleSearch"><SearchOutlined /> 搜索</a-button>
-            <a-button @click="handleReset"><ReloadOutlined /> 重置</a-button>
+            <a-button type="primary" @click="handleSearch"><MicroIcon name="search" /> 搜索</a-button>
+            <a-button @click="handleReset"><MicroIcon name="reload" /> 重置</a-button>
           </a-space>
         </a-form-item>
       </a-form>
@@ -82,7 +82,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
-import { SearchOutlined, ReloadOutlined, DeleteOutlined } from '@ant-design/icons-vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import type { Dayjs } from 'dayjs'
 import { getOperationLogs, cleanOperationLogs } from '@/api/system'
 import type { SysLog } from '@/types'

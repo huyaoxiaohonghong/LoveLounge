@@ -13,7 +13,7 @@
 
       <div class="masthead-actions">
         <div class="engine-pill">
-          <CloudOutlined />
+          <AtelierIcon name="storage" :size="18" />
           <span>云端媒体库 · Asia/Shanghai (UTC+8)</span>
         </div>
       </div>
@@ -24,7 +24,7 @@
       <div class="kpi-tile accent-gold">
         <div class="kpi-top">
           <span class="kpi-label">文件总数</span>
-          <span class="kpi-icon gold"><FolderOutlined /></span>
+          <AtelierIcon name="folder" :size="28" />
         </div>
         <div class="kpi-value">{{ stats.totalFiles }}</div>
         <div class="kpi-foot">全部云端文件</div>
@@ -33,7 +33,7 @@
       <div class="kpi-tile accent-emerald">
         <div class="kpi-top">
           <span class="kpi-label">总存储量</span>
-          <span class="kpi-icon emerald"><CloudServerOutlined /></span>
+          <AtelierIcon name="storage" :size="28" />
         </div>
         <div class="kpi-value">{{ stats.totalSizeFormatted || '0 B' }}</div>
         <div class="kpi-foot">已占用媒体空间</div>
@@ -42,7 +42,7 @@
       <div class="kpi-tile accent-rose">
         <div class="kpi-top">
           <span class="kpi-label">图片文件</span>
-          <span class="kpi-icon rose"><PictureOutlined /></span>
+          <AtelierIcon name="file" :size="28" />
         </div>
         <div class="kpi-value">{{ stats.imageFiles }}</div>
         <div class="kpi-foot">支持大图预览</div>
@@ -51,7 +51,7 @@
       <div class="kpi-tile accent-amber">
         <div class="kpi-top">
           <span class="kpi-label">已归档素材</span>
-          <span class="kpi-icon amber"><CloudUploadOutlined /></span>
+          <AtelierIcon name="archive" :size="28" />
         </div>
         <div class="kpi-value">{{ stats.r2Files }}</div>
         <div class="kpi-foot">已安全归档</div>
@@ -69,12 +69,12 @@
             accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx"
           >
             <a-button type="primary">
-              <UploadOutlined /> 上传文件
+              <MicroIcon name="upload" /> 上传文件
             </a-button>
           </a-upload>
 
           <a-button type="primary" ghost @click="showAIGenerateModal">
-            <RobotOutlined /> AI 生成图片
+            <MicroIcon name="sparkles" /> AI 生成图片
           </a-button>
 
           <a-popconfirm
@@ -83,7 +83,7 @@
             :disabled="selectedRowKeys.length === 0"
           >
             <a-button danger :disabled="selectedRowKeys.length === 0">
-              <DeleteOutlined /> 批量删除 ({{ selectedRowKeys.length }})
+              <MicroIcon name="delete" /> 批量删除 ({{ selectedRowKeys.length }})
             </a-button>
           </a-popconfirm>
         </div>
@@ -108,7 +108,7 @@
             <a-select-option value="application">文档</a-select-option>
           </a-select>
           <a-button @click="loadData">
-            <ReloadOutlined /> 刷新
+            <MicroIcon name="reload" /> 刷新
           </a-button>
         </div>
       </div>
@@ -135,9 +135,9 @@
                 style="object-fit: cover; border-radius: 8px; cursor: pointer"
               />
               <div v-else class="file-icon">
-                <VideoCameraOutlined v-if="isVideo(record.type)" style="font-size: 24px; color: #38bdf8" />
-                <FilePdfOutlined v-else-if="isPdf(record.type)" style="font-size: 24px; color: #ef4444" />
-                <FileOutlined v-else style="font-size: 24px; color: #94a3b8" />
+                <MicroIcon v-if="isVideo(record.type)" name="video" :size="24" style="color: #38bdf8" />
+                <MicroIcon v-else-if="isPdf(record.type)" name="file-pdf" :size="24" style="color: #ef4444" />
+                <MicroIcon v-else name="file-doc" :size="24" style="color: #94a3b8" />
               </div>
             </div>
           </template>
@@ -164,18 +164,18 @@
             <a-space size="small">
               <a-tooltip title="复制链接">
                 <a-button type="text" size="small" aria-label="复制链接" @click="handleCopy(record)">
-                  <CopyOutlined />
+                  <MicroIcon name="copy" />
                 </a-button>
               </a-tooltip>
               <a-tooltip title="打开/下载">
                 <a-button type="text" size="small" aria-label="打开或下载" @click="handleDownload(record)">
-                  <DownloadOutlined />
+                  <MicroIcon name="download" />
                 </a-button>
               </a-tooltip>
               <a-popconfirm title="确定删除该文件？" @confirm="handleDelete(record)">
                 <a-tooltip title="删除">
                   <a-button type="text" size="small" danger aria-label="删除文件">
-                    <DeleteOutlined />
+                    <MicroIcon name="delete" />
                   </a-button>
                 </a-tooltip>
               </a-popconfirm>
@@ -193,7 +193,7 @@
     <!-- AI 生成图片 Modal -->
     <a-modal
       v-model:open="aiGenerateVisible"
-      title="🤖 AI 生成图片（自动归档至媒体库）"
+      title="AI 生成图片（自动归档至媒体库）"
       @ok="handleAIGenerate"
       :confirm-loading="aiGenerating"
       width="600px"
@@ -220,22 +220,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
-import {
-  CloudOutlined,
-  FolderOutlined,
-  CloudServerOutlined,
-  PictureOutlined,
-  CloudUploadOutlined,
-  UploadOutlined,
-  RobotOutlined,
-  DeleteOutlined,
-  ReloadOutlined,
-  CopyOutlined,
-  DownloadOutlined,
-  VideoCameraOutlined,
-  FilePdfOutlined,
-  FileOutlined
-} from '@ant-design/icons-vue'
+import AtelierIcon from '@/components/AtelierIcon.vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import {
   getFileList,
   getFileStats,
