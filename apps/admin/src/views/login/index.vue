@@ -170,6 +170,7 @@ import MicroIcon from '@/components/MicroIcon.vue'
 import { message } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
 import TurnstileWidget from '@lovelounge/ui/TurnstileWidget.vue'
+import SliderCaptcha from '@/components/SliderCaptcha.vue'
 import { turnstileState } from '@/utils/turnstile'
 
 const route = useRoute()
@@ -209,8 +210,6 @@ function handleTurnstileError() {
   turnstileToken.value = ''
 }
 
-import SliderCaptcha from '@/components/SliderCaptcha.vue'
-
 const sliderVisible = ref(false)
 const sliderToken = ref('')
 
@@ -233,6 +232,10 @@ async function submitLoginWithCaptcha(captchaToken: string) {
     router.push(redirect)
   } catch (error: any) {
     console.error('Login failed:', error)
+    const errMsg = String(error?.response?.data?.message || error?.message || '')
+    if (error?.response?.status === 403 && errMsg.includes('人机安全验证')) {
+      turnstileState.verified = false
+    }
   } finally {
     loading.value = false
     sliderToken.value = ''

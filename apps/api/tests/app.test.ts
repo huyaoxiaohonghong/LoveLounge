@@ -245,6 +245,7 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     expect(res.status).toBe(200)
     const body = (await res.json()) as any
     expect(body.code).toBe(200)
+    expect(body.data.runtime).toBe('edge')
     expect(body.data.bindings).toEqual({ d1: 'ok', kv: true, r2: true })
   })
 
@@ -1301,5 +1302,206 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     }
     const blockedRl = await req('/api/auth/captcha', { headers: { 'CF-Connecting-IP': rlIp } })
     expect(blockedRl.status).toBe(429)
+  }, 15_000)
+
+  it('enforces post-audit RBAC guards, URL scheme validation, cookie clearing on password reset, and captcha verify rate-limit', async () => {
+    // 1. Admin cannot remove superadmin role 1 from user 1
+    const removeSelfRole = await req('/api/users/1/roles', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ roleIds: [2] })
+    })
+    expect(removeSelfRole.status).toBe(400)
+
+    // 2. Non-positive or NaN IDs rejected cleanly with 400 on users/roles/menus
+    for (const badPath of ['/api/users/abc', '/api/users/0/roles', '/api/roles/abc/menus', '/api/menus/abc']) {
+      const r = await req(badPath, { headers: { Authorization: `Bearer ${adminToken}` } })
+      expect(r.status).toBe(400)
+    }
+
+    // 3. Sub-manager with user edit/resetPwd cannot escalate to superadmin or modify user 1
+    const roleCreateRes = await req('/api/roles', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ name: '用户管理员', code: 'user_ops', description: '管理普通用户' })
+    })
+    expect(roleCreateRes.status).toBe(200)
+    const subRoleId = ((await roleCreateRes.json()) as any).data.id
+    await req(`/api/roles/${subRoleId}/menus`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ menuIds: [11, 111, 112, 113, 115] })
+    })
+
+    await req('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        username: 'sub_mgr',
+        password: 'password123',
+        nickname: 'SubMgr',
+        roleIds: [subRoleId]
+      })
+    })
+    const subCaptcha = await solveSliderCaptcha(env, '198.51.100.61')
+    const subLoginRes = await req('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.61' },
+      body: JSON.stringify({ username: 'sub_mgr', password: 'password123', captchaToken: subCaptcha })
+    })
+    const subToken = ((await subLoginRes.json()) as any).data.token
+
+    // Sub-manager blocked from menu tree (lacks menu/role list permissions)
+    const treeForbidden = await req('/api/menus/tree', {
+      headers: { Authorization: `Bearer ${subToken}` }
+    })
+    expect(treeForbidden.status).toBe(403)
+
+    // Sub-manager cannot create user with role 1, reset user 1 password, or change user 1 roles
+    const escalateCreate = await req('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${subToken}` },
+      body: JSON.stringify({ username: 'hacker_admin', password: 'password123', roleIds: [1] })
+    })
+    expect(escalateCreate.status).toBe(403)
+
+    const resetAdminPwd = await req('/api/users/1/password', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${subToken}` },
+      body: JSON.stringify({ password: 'newpassword123' })
+    })
+    expect(resetAdminPwd.status).toBe(403)
+
+    const editAdminRole = await req('/api/users/1/roles', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${subToken}` },
+      body: JSON.stringify({ roleIds: [1, subRoleId] })
+    })
+    expect(editAdminRole.status).toBe(403)
+
+    // 4. Reject unsafe URL schemes on avatar & cocktail imageUrl
+    const badAvatar = await req('/api/auth/profile', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${subToken}` },
+      body: JSON.stringify({ avatar: 'javascript:alert(1)' })
+    })
+    expect(badAvatar.status).toBe(400)
+
+    const badCocktailImg = await req('/api/cocktail/creations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        name: 'XSS特调',
+        baseId: 1,
+        ingredients: [{ id: 1, amount: 30, unit: 'ml' }],
+        imageUrl: 'javascript:alert(1)'
+      })
+    })
+    expect(badCocktailImg.status).toBe(400)
+
+    // 5. Changing password clears HttpOnly session cookie immediately
+    const pwdChange = await req('/api/auth/password', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${subToken}` },
+      body: JSON.stringify({ oldPassword: 'password123', newPassword: 'password456' })
+    })
+    expect(pwdChange.status).toBe(200)
+    const clearedCookie = pwdChange.headers.get('set-cookie') || ''
+    expect(clearedCookie).toContain('ll_admin_session=;')
+    expect(clearedCookie).toContain('Max-Age=0')
+
+    // 6. Captcha verify endpoint throttles abusive bursts (> 60 requests / 300s)
+    const verifyRlIp = '198.51.100.89'
+    for (let i = 0; i < 60; i++) {
+      const r = await req('/api/auth/captcha/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': verifyRlIp },
+        body: JSON.stringify({
+          captchaId: 'nonexistent-challenge',
+          x: 120,
+          durationMs: 500,
+          trail: [{ x: 0, y: 0, t: 0 }]
+        })
+      })
+      expect(r.status).toBe(400)
+    }
+    const verifyBlocked = await req('/api/auth/captcha/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': verifyRlIp },
+      body: JSON.stringify({
+        captchaId: 'nonexistent-challenge',
+        x: 120,
+        durationMs: 500,
+        trail: [{ x: 0, y: 0, t: 0 }]
+      })
+    })
+    expect(verifyBlocked.status).toBe(429)
+
+    // 7. Turnstile failure on login does NOT prematurely burn single-use slider captchaToken
+    const origFetch = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+      if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+        const bodyParams = new URLSearchParams(String(init?.body || ''))
+        const tok = bodyParams.get('response') || ''
+        if (tok === 'valid-admin-login-retry') {
+          return new Response(
+            JSON.stringify({
+              success: true,
+              action: 'admin_login',
+              hostname: 'admin.chengduxiaotiantian.cyou'
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        }
+        return new Response(JSON.stringify({ success: false, 'error-codes': ['invalid-input-response'] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      }
+      return origFetch(input, init)
+    }) as typeof fetch
+
+    try {
+      const guardedEnv: Bindings = {
+        ...env,
+        APP_ENV: 'production',
+        TURNSTILE_SECRET: '0x4AAAAAAATESTSECRET',
+        TURNSTILE_ADMIN_HOSTNAMES: 'admin.chengduxiaotiantian.cyou'
+      }
+      const preservedCaptcha = await solveSliderCaptcha(guardedEnv, '203.0.113.78')
+      const turnstileFail = await app.fetch(
+        new Request('https://admin.chengduxiaotiantian.cyou/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.78' },
+          body: JSON.stringify({
+            username: 'admin',
+            password: 'admin123',
+            captchaToken: preservedCaptcha,
+            'cf-turnstile-response': 'expired-turnstile-token'
+          })
+        }),
+        guardedEnv
+      )
+      expect(turnstileFail.status).toBe(403)
+
+      // Retrying with valid Turnstile token + SAME slider captchaToken succeeds!
+      const turnstilePass = await app.fetch(
+        new Request('https://admin.chengduxiaotiantian.cyou/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.78' },
+          body: JSON.stringify({
+            username: 'admin',
+            password: 'admin123',
+            captchaToken: preservedCaptcha,
+            'cf-turnstile-response': 'valid-admin-login-retry'
+          })
+        }),
+        guardedEnv
+      )
+      expect(turnstilePass.status).toBe(200)
+    } finally {
+      globalThis.fetch = origFetch
+    }
   })
 })

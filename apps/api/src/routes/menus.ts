@@ -4,7 +4,7 @@ import type { AppEnv } from '../types/env'
 import { buildMenuTree, escapeLike, mapMenu, parsePositiveId } from '../lib/db'
 import { revokeAllUserSessions } from '../lib/cache'
 import { fail, ok } from '../lib/response'
-import { authMiddleware, requirePermission } from '../middleware/auth'
+import { authMiddleware, hasPermission, requirePermission } from '../middleware/auth'
 
 const menus = new Hono<AppEnv>()
 menus.use('*', authMiddleware)
@@ -35,6 +35,14 @@ const menuSchema = z.object({
 
 // GET /api/menus/tree
 menus.get('/tree', async (c) => {
+  const user = c.get('user')
+  if (
+    !hasPermission(user, 'system:menu:list') &&
+    !hasPermission(user, 'system:role:list') &&
+    !hasPermission(user, 'system:role:edit')
+  ) {
+    return fail(c, '没有权限查看菜单结构', 403, 403)
+  }
   const res = await c.env.DB.prepare('SELECT * FROM sys_menu ORDER BY sort ASC, id ASC').all<
     Record<string, unknown>
   >()
@@ -67,7 +75,8 @@ menus.get('/', requirePermission('system:menu:list'), async (c) => {
 
 // GET /api/menus/:id
 menus.get('/:id', requirePermission('system:menu:list'), async (c) => {
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的菜单 ID', 400)
   const row = await c.env.DB.prepare('SELECT * FROM sys_menu WHERE id = ?')
     .bind(id)
     .first<Record<string, unknown>>()

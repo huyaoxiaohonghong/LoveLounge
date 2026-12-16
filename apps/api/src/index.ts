@@ -63,7 +63,7 @@ app.get('/api/health', async (c) => {
 
   return ok(c, {
     service: 'lovelounge-api',
-    runtime: 'cloudflare-workers',
+    runtime: 'edge',
     bindings: {
       d1: dbStatus,
       kv: Boolean(c.env.CACHE),

@@ -30,7 +30,15 @@ const creationSchema = z.object({
   description: z.string().max(1000).optional().default(''),
   baseId: z.number().int().positive('请选择基酒'),
   ingredients: z.array(ingredientItemSchema).optional().default([]),
-  imageUrl: z.string().max(1000).optional().default(''),
+  imageUrl: z
+    .string()
+    .max(1000)
+    .refine(
+      (v) => !v || v.startsWith('/api/r2/') || /^https:\/\//i.test(v),
+      '图片地址仅支持站内媒体库路径或 HTTPS 链接'
+    )
+    .optional()
+    .default(''),
   imagePrompt: z.string().max(2000).optional().default(''),
   loveCardId: z.number().int().nullable().optional(),
   status: z.number().int().min(0).max(1).optional().default(1)

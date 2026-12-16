@@ -66,7 +66,7 @@
             :show-upload-list="false"
             :custom-request="handleUpload"
             :multiple="true"
-            accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx"
+            accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,.pdf"
           >
             <a-button type="primary">
               <MicroIcon name="upload" /> 上传文件

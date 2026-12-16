@@ -8,6 +8,7 @@ export const SLIDER_PIECE_SIZE = 70
 export const SLIDER_CHALLENGE_TTL_SEC = 180
 export const SLIDER_PASS_TTL_SEC = 120
 export const SLIDER_RATE_LIMIT_MAX = 40
+export const SLIDER_VERIFY_RATE_LIMIT_MAX = 60
 export const SLIDER_RATE_LIMIT_WINDOW_SEC = 300
 export const SLIDER_TOLERANCE_PX = 5
 export const SLIDER_MAX_ATTEMPTS = 3
@@ -1023,17 +1024,18 @@ export async function verifyAndConsumeCaptchaPass(
 
 // ---------- Challenge Storage & Per-IP Rate Limit State Machine ----------
 
-export async function checkAndBumpCaptchaRateLimit(
+async function bumpSlidingCounter(
   kv: KVNamespace | undefined,
-  clientIp: string
+  key: string,
+  maxCount: number,
+  windowSec: number
 ): Promise<{ allowed: boolean }> {
   if (!kv) return { allowed: true }
-  const key = CACHE_KEYS.sliderRateLimit(clientIp)
   const now = Date.now()
   const existing = await kvGetJson<{ count: number; resetAt: number }>(kv, key)
 
   if (existing && existing.resetAt > now) {
-    if (existing.count >= SLIDER_RATE_LIMIT_MAX) {
+    if (existing.count >= maxCount) {
       return { allowed: false }
     }
     const remainingSec = Math.max(60, Math.ceil((existing.resetAt - now) / 1000))
@@ -1041,13 +1043,32 @@ export async function checkAndBumpCaptchaRateLimit(
     return { allowed: true }
   }
 
-  await kvSetJson(
+  await kvSetJson(kv, key, { count: 1, resetAt: now + windowSec * 1000 }, windowSec)
+  return { allowed: true }
+}
+
+export async function checkAndBumpCaptchaRateLimit(
+  kv: KVNamespace | undefined,
+  clientIp: string
+): Promise<{ allowed: boolean }> {
+  return bumpSlidingCounter(
     kv,
-    key,
-    { count: 1, resetAt: now + SLIDER_RATE_LIMIT_WINDOW_SEC * 1000 },
+    CACHE_KEYS.sliderRateLimit(clientIp),
+    SLIDER_RATE_LIMIT_MAX,
     SLIDER_RATE_LIMIT_WINDOW_SEC
   )
-  return { allowed: true }
+}
+
+export async function checkAndBumpCaptchaVerifyRateLimit(
+  kv: KVNamespace | undefined,
+  clientIp: string
+): Promise<{ allowed: boolean }> {
+  return bumpSlidingCounter(
+    kv,
+    CACHE_KEYS.sliderVerifyRateLimit(clientIp),
+    SLIDER_VERIFY_RATE_LIMIT_MAX,
+    SLIDER_RATE_LIMIT_WINDOW_SEC
+  )
 }
 
 export async function createStoredSliderCaptcha(

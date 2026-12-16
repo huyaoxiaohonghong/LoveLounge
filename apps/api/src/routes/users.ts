@@ -6,7 +6,12 @@ import { hashPassword } from '../lib/crypto'
 import { escapeLike, mapRole, mapUser, parsePagination, parsePositiveId } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
 import { CACHE_KEYS, kvDelete, revokeAllUserSessions } from '../lib/cache'
-import { authMiddleware, requirePermission } from '../middleware/auth'
+import { authMiddleware, isAdmin, requirePermission } from '../middleware/auth'
+
+function normalizePositiveIds(raw?: unknown[]): number[] {
+  if (!Array.isArray(raw)) return []
+  return Array.from(new Set(raw.map(Number).filter((n) => Number.isInteger(n) && n > 0)))
+}
 
 const users = new Hono<AppEnv>()
 users.use('*', authMiddleware)
@@ -96,7 +101,8 @@ users.get('/', requirePermission('system:user:list'), async (c) => {
 
 // GET /api/users/:id
 users.get('/:id', requirePermission('system:user:query'), async (c) => {
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的用户 ID', 400)
   const row = await c.env.DB.prepare('SELECT * FROM sys_user WHERE id = ? AND deleted = 0')
     .bind(id)
     .first<Record<string, unknown>>()
@@ -122,6 +128,12 @@ users.post('/', requirePermission('system:user:add'), async (c) => {
   }
 
   const data = parsed.data
+  const normalizedRoleIds = normalizePositiveIds(data.roleIds)
+  const roleIds = normalizedRoleIds.length > 0 ? normalizedRoleIds : [2]
+  if (!isAdmin(c.get('user')) && roleIds.includes(1)) {
+    return fail(c, '无权分配超级管理员角色', 403, 403)
+  }
+
   const exist = await c.env.DB.prepare('SELECT id FROM sys_user WHERE username = ?')
     .bind(data.username)
     .first()
@@ -146,7 +158,6 @@ users.post('/', requirePermission('system:user:add'), async (c) => {
     .run()
 
   const newUserId = Number(res.meta.last_row_id)
-  const roleIds = data.roleIds && data.roleIds.length > 0 ? data.roleIds : [2]
   await c.env.DB.batch(
     roleIds.map((rid) =>
       c.env.DB.prepare('INSERT OR IGNORE INTO sys_user_role (user_id, role_id) VALUES (?, ?)').bind(
@@ -176,10 +187,14 @@ users.put('/:id', requirePermission('system:user:edit'), async (c) => {
   }
 
   const data = parsed.data
+  const nextRoleIds = data.roleIds !== undefined ? normalizePositiveIds(data.roleIds) : undefined
+  if (!isAdmin(c.get('user')) && (id === 1 || nextRoleIds?.includes(1))) {
+    return fail(c, '无权修改超级管理员或分配超级管理员角色', 403, 403)
+  }
   if (id === 1 && data.status === 0) {
     return fail(c, '不能禁用超级管理员', 400)
   }
-  if (id === 1 && data.roleIds && !data.roleIds.includes(1)) {
+  if (id === 1 && nextRoleIds && !nextRoleIds.includes(1)) {
     return fail(c, '不能移除超级管理员角色', 400)
   }
 
@@ -206,10 +221,10 @@ users.put('/:id', requirePermission('system:user:edit'), async (c) => {
     return fail(c, '用户不存在', 404)
   }
 
-  if (data.roleIds) {
+  if (nextRoleIds) {
     await c.env.DB.batch([
       c.env.DB.prepare('DELETE FROM sys_user_role WHERE user_id = ?').bind(id),
-      ...data.roleIds.map((rid) =>
+      ...nextRoleIds.map((rid) =>
         c.env.DB.prepare('INSERT OR IGNORE INTO sys_user_role (user_id, role_id) VALUES (?, ?)').bind(id, rid)
       )
     ])
@@ -238,8 +253,9 @@ users.delete('/batch', requirePermission('system:user:delete'), async (c) => {
     else if (body?.ids) ids = body.ids.map(Number)
   }
 
-  ids = ids.filter((id) => id !== 1) // Protect super admin
+  ids = Array.from(new Set(ids.filter((id) => Number.isInteger(id) && id > 0 && id !== 1))) // Protect super admin
   if (ids.length === 0) return fail(c, '请选择有效的用户', 400)
+  if (ids.length > 50) return fail(c, '单次最多批量删除 50 个用户', 400)
 
   const placeholders = ids.map(() => '?').join(',')
   await c.env.DB.prepare(
@@ -309,23 +325,31 @@ users.put('/:id/status', requirePermission('system:user:edit'), async (c) => {
 
 // PUT /api/users/:id/password
 users.put('/:id/password', requirePermission('system:user:resetPwd'), async (c) => {
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的用户 ID', 400)
+  if (id === 1 && !isAdmin(c.get('user'))) {
+    return fail(c, '无权重置超级管理员密码', 403, 403)
+  }
   const body = (await c.req.json().catch(() => ({}))) as { password?: string }
   if (!body.password || body.password.length < 6) {
     return fail(c, '新密码长度不能少于 6 位', 400)
   }
 
   const hashed = await hashPassword(body.password)
-  await c.env.DB.prepare(`UPDATE sys_user SET password = ?, update_time = datetime('now') WHERE id = ?`)
+  const res = await c.env.DB.prepare(
+    `UPDATE sys_user SET password = ?, update_time = datetime('now') WHERE id = ? AND deleted = 0`
+  )
     .bind(hashed, id)
     .run()
+  if ((res.meta.changes ?? 0) === 0) return fail(c, '用户不存在', 404)
   await revokeAllUserSessions(c.env.CACHE, id)
   return ok(c, null, '密码重置成功')
 })
 
 // GET /api/users/:id/roles
 users.get('/:id/roles', requirePermission('system:user:query'), async (c) => {
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的用户 ID', 400)
   const res = await c.env.DB.prepare(
     `SELECT r.* FROM sys_role r
      INNER JOIN sys_user_role ur ON ur.role_id = r.id
@@ -338,9 +362,22 @@ users.get('/:id/roles', requirePermission('system:user:query'), async (c) => {
 
 // PUT /api/users/:id/roles
 users.put('/:id/roles', requirePermission('system:user:edit'), async (c) => {
-  const id = Number(c.req.param('id'))
-  const body = (await c.req.json().catch(() => ({}))) as { roleIds?: number[] }
-  const roleIds = Array.isArray(body.roleIds) ? body.roleIds.map(Number) : []
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的用户 ID', 400)
+
+  const targetUser = await c.env.DB.prepare('SELECT id FROM sys_user WHERE id = ? AND deleted = 0')
+    .bind(id)
+    .first<{ id: number }>()
+  if (!targetUser) return fail(c, '用户不存在', 404)
+
+  const body = (await c.req.json().catch(() => ({}))) as { roleIds?: unknown[] }
+  const roleIds = normalizePositiveIds(body.roleIds)
+  if (id === 1 && !roleIds.includes(1)) {
+    return fail(c, '不能移除超级管理员角色', 400)
+  }
+  if (!isAdmin(c.get('user')) && (id === 1 || roleIds.includes(1))) {
+    return fail(c, '无权分配超级管理员角色', 403, 403)
+  }
 
   await c.env.DB.prepare('DELETE FROM sys_user_role WHERE user_id = ?').bind(id).run()
   if (roleIds.length > 0) {

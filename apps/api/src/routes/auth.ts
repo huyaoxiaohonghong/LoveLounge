@@ -24,15 +24,16 @@ import {
   verifyHumanPass,
   verifyTurnstileToken
 } from '../lib/turnstile'
-
-const auth = new Hono<AppEnv>()
-
 import {
   checkAndBumpCaptchaRateLimit,
+  checkAndBumpCaptchaVerifyRateLimit,
   createStoredSliderCaptcha,
   verifyAndConsumeCaptchaPass,
   verifyStoredSliderCaptcha
 } from '../lib/sliderCaptcha'
+import { parseUtcTimestampMs } from '../lib/time'
+
+const auth = new Hono<AppEnv>()
 
 function getClientIp(c: { req: { header: (name: string) => string | undefined } }): string {
   return (c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || '127.0.0.1')
@@ -70,7 +71,14 @@ const profileSchema = z.object({
   email: z.string().max(100).optional(),
   phone: z.string().max(20).optional(),
   bio: z.string().max(300).optional(),
-  avatar: z.string().max(500).optional()
+  avatar: z
+    .string()
+    .max(500)
+    .refine(
+      (v) => !v || v.startsWith('/api/r2/') || /^https:\/\//i.test(v),
+      '头像地址仅支持站内媒体库路径或 HTTPS 链接'
+    )
+    .optional()
 })
 
 const changePasswordSchema = z.object({
@@ -144,13 +152,18 @@ auth.get('/captcha', async (c) => {
 
 // POST /api/auth/captcha/verify
 auth.post('/captcha/verify', async (c) => {
+  const clientIp = getClientIp(c)
+  const verifyRate = await checkAndBumpCaptchaVerifyRateLimit(c.env.CACHE, clientIp)
+  if (!verifyRate.allowed) {
+    return fail(c, '验证尝试过于频繁，请稍后再试', 429, 429)
+  }
+
   const body = await c.req.json().catch(() => null)
   const parsed = sliderVerifySchema.safeParse(body)
   if (!parsed.success) {
     return fail(c, parsed.error.errors[0]?.message || '验证参数格式错误', 400)
   }
 
-  const clientIp = getClientIp(c)
   const outcome = await verifyStoredSliderCaptcha(
     c.env.CACHE,
     getJwtSecret(c.env),
@@ -192,16 +205,6 @@ auth.post('/login', async (c) => {
     return fail(c, '登录尝试次数过多，请 10 分钟后再试', 429, 429)
   }
 
-  const captchaCheck = await verifyAndConsumeCaptchaPass(
-    c.env.CACHE,
-    getJwtSecret(c.env),
-    captchaToken,
-    clientIp
-  )
-  if (!captchaCheck.ok) {
-    return fail(c, captchaCheck.reason, 403, 403)
-  }
-
   let humanVerified = !isTurnstileEnforced(c.env)
   if (!humanVerified) {
     const reqHost = (c.req.header('X-Forwarded-Host') || new URL(c.req.url).hostname)
@@ -225,6 +228,16 @@ auth.post('/login', async (c) => {
 
   if (!humanVerified) {
     return fail(c, '人机安全验证未通过或已过期，请重新完成验证', 403, 403)
+  }
+
+  const captchaCheck = await verifyAndConsumeCaptchaPass(
+    c.env.CACHE,
+    getJwtSecret(c.env),
+    captchaToken,
+    clientIp
+  )
+  if (!captchaCheck.ok) {
+    return fail(c, captchaCheck.reason, 403, 403)
   }
 
   const recordFailure = async () => {
@@ -437,6 +450,7 @@ auth.put('/password', authMiddleware, async (c) => {
 
   // Revoke all active sessions to force fresh login across devices
   await revokeAllUserSessions(c.env.CACHE, user.userId)
+  c.header('Set-Cookie', buildAdminSessionSetCookie(c, null))
   return ok(c, null, '密码修改成功，请重新登录')
 })
 
@@ -464,8 +478,8 @@ auth.get('/stats', authMiddleware, async (c) => {
       .all<Record<string, unknown>>()
   ])
 
-  const joinedMs = userRow?.create_time ? Date.parse(userRow.create_time) : Date.now()
-  const joinedDays = Math.max(1, Math.ceil((Date.now() - (Number.isNaN(joinedMs) ? Date.now() : joinedMs)) / 86_400_000))
+  const joinedMs = parseUtcTimestampMs(userRow?.create_time) ?? Date.now()
+  const joinedDays = Math.max(1, Math.ceil((Date.now() - joinedMs) / 86_400_000))
 
   return ok(c, {
     loveCardCount: Number(cardStats?.cnt ?? 0),

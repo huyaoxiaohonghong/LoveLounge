@@ -159,6 +159,9 @@ files.post('/upload', requirePermission('content:file:add'), async (c) => {
   }
 
   const bytes = new Uint8Array(await raw.arrayBuffer())
+  if (bytes.byteLength > maxBytes) {
+    return fail(c, `文件大小不能超过 ${maxMb}MB`, 400)
+  }
   const checked = validateUploadPayload(bytes, raw.type || '')
   if (!checked.ok) {
     return fail(c, checked.message, 400)
@@ -191,34 +194,62 @@ files.post('/upload/batch', requirePermission('content:file:add'), async (c) => 
   }
 
   const { maxMb, maxBytes } = await getMaxFileSizeConfig(c.env)
-  const prepared: Array<{ bytes: Uint8Array; mime: string; ext: string; originalName: string }> = []
+  const maxBatchBytes = Math.min(maxBytes * 2, 48 * 1024 * 1024)
+  let declaredTotal = 0
   for (const file of validFiles) {
     if (file.size > maxBytes) {
       return fail(c, `文件 ${file.name || 'unnamed'} 超过 ${maxMb}MB 限制`, 400)
     }
-    const bytes = new Uint8Array(await file.arrayBuffer())
-    const checked = validateUploadPayload(bytes, file.type || '')
-    if (!checked.ok) {
-      return fail(c, `${file.name || 'unnamed'}: ${checked.message}`, 400)
-    }
-    prepared.push({
-      bytes,
-      mime: checked.mime,
-      ext: checked.ext,
-      originalName: file.name || `unnamed.${checked.ext}`
-    })
+    declaredTotal += Math.max(0, Number(file.size || 0))
+  }
+  if (declaredTotal > maxBatchBytes) {
+    return fail(c, `单次批量上传总大小不能超过 ${Math.floor(maxBatchBytes / (1024 * 1024))}MB`, 400)
   }
 
+  // Validate and persist sequentially to avoid holding all uncompressed file buffers in Worker RAM
   const results: FileUploadResult[] = []
-  for (const item of prepared) {
-    const uploaded = await uploadFileToR2AndSave(c.env, {
-      data: item.bytes,
-      originalName: item.originalName,
-      contentType: item.mime,
-      folder: item.mime.startsWith('image/') ? 'images' : 'files',
-      userId: user.userId
-    })
-    results.push(uploaded)
+  let actualTotal = 0
+  try {
+    for (const file of validFiles) {
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      if (bytes.byteLength > maxBytes) {
+        throw new Error(`文件 ${file.name || 'unnamed'} 超过 ${maxMb}MB 限制`)
+      }
+      actualTotal += bytes.byteLength
+      if (actualTotal > maxBatchBytes) {
+        throw new Error(`单次批量上传总大小不能超过 ${Math.floor(maxBatchBytes / (1024 * 1024))}MB`)
+      }
+
+      const checked = validateUploadPayload(bytes, file.type || '')
+      if (!checked.ok) {
+        throw new Error(`${file.name || 'unnamed'}: ${checked.message}`)
+      }
+
+      const uploaded = await uploadFileToR2AndSave(c.env, {
+        data: bytes,
+        originalName: file.name || `unnamed.${checked.ext}`,
+        contentType: checked.mime,
+        folder: checked.mime.startsWith('image/') ? 'images' : 'files',
+        userId: user.userId
+      })
+      results.push(uploaded)
+    }
+  } catch (err) {
+    // Best-effort rollback of previously uploaded items from the same failed batch
+    if (results.length > 0) {
+      await Promise.allSettled(
+        results.map(async (item) => {
+          const row = await c.env.DB.prepare('SELECT path FROM cms_file WHERE id = ?')
+            .bind(item.id)
+            .first<{ path: string }>()
+          if (row?.path) {
+            await deleteFromR2(c.env, row.path).catch(() => {})
+          }
+          await c.env.DB.prepare('UPDATE cms_file SET deleted = 1 WHERE id = ?').bind(item.id).run()
+        })
+      )
+    }
+    return fail(c, err instanceof Error ? err.message : '批量上传失败', 400)
   }
 
   await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)

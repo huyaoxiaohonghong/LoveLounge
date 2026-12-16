@@ -8,6 +8,7 @@ export const CACHE_KEYS = {
   sliderCaptcha: (id: string) => `auth:captcha:${id}`,
   sliderPass: (id: string) => `auth:captcha_pass:${id}`,
   sliderRateLimit: (ip: string) => `auth:captcha_rl:${ip}`,
+  sliderVerifyRateLimit: (ip: string) => `auth:captcha_verify_rl:${ip}`,
   galaxyCards: 'galaxy:love_cards',
   galaxyCocktails: 'galaxy:cocktails',
   cocktailBases: 'cocktail:bases',

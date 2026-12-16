@@ -53,8 +53,23 @@ export default defineConfig({
           ) {
             return 'vue-vendor'
           }
-          if (id.includes('node_modules/ant-design-vue') || id.includes('node_modules/@ant-design')) {
-            return 'ant-design-vue'
+          if (id.includes('node_modules/@ant-design')) {
+            return 'antd-icons'
+          }
+          if (
+            id.includes('node_modules/ant-design-vue/es/table') ||
+            id.includes('node_modules/ant-design-vue/es/vc-table') ||
+            id.includes('node_modules/ant-design-vue/es/tree') ||
+            id.includes('node_modules/ant-design-vue/es/vc-tree') ||
+            id.includes('node_modules/ant-design-vue/es/select') ||
+            id.includes('node_modules/ant-design-vue/es/vc-select') ||
+            id.includes('node_modules/ant-design-vue/es/vc-picker') ||
+            id.includes('node_modules/ant-design-vue/es/form')
+          ) {
+            return 'antd-data'
+          }
+          if (id.includes('node_modules/ant-design-vue')) {
+            return 'antd-core'
           }
         }
       }

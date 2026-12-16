@@ -72,7 +72,8 @@ roles.get('/', requirePermission('system:role:list'), async (c) => {
 
 // GET /api/roles/:id
 roles.get('/:id', requirePermission('system:role:list'), async (c) => {
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的角色 ID', 400)
   const row = await c.env.DB.prepare('SELECT * FROM sys_role WHERE id = ? AND deleted = 0')
     .bind(id)
     .first<Record<string, unknown>>()
@@ -185,7 +186,8 @@ roles.delete('/:id', requirePermission('system:role:edit'), async (c) => {
 
 // GET /api/roles/:id/menus
 roles.get('/:id/menus', requirePermission('system:role:list'), async (c) => {
-  const id = Number(c.req.param('id'))
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的角色 ID', 400)
   const res = await c.env.DB.prepare('SELECT menu_id FROM sys_role_menu WHERE role_id = ?')
     .bind(id)
     .all<{ menu_id: number }>()
@@ -194,9 +196,22 @@ roles.get('/:id/menus', requirePermission('system:role:list'), async (c) => {
 
 // PUT /api/roles/:id/menus
 roles.put('/:id/menus', requirePermission('system:role:edit'), async (c) => {
-  const id = Number(c.req.param('id'))
-  const body = (await c.req.json().catch(() => ({}))) as { menuIds?: number[] }
-  const menuIds = Array.isArray(body.menuIds) ? body.menuIds.map(Number) : []
+  const id = parsePositiveId(c.req.param('id'))
+  if (!id) return fail(c, '无效的角色 ID', 400)
+
+  const role = await c.env.DB.prepare('SELECT id FROM sys_role WHERE id = ? AND deleted = 0')
+    .bind(id)
+    .first<{ id: number }>()
+  if (!role) return fail(c, '角色不存在', 404)
+
+  const body = (await c.req.json().catch(() => ({}))) as { menuIds?: unknown[] }
+  const menuIds = Array.from(
+    new Set(
+      (Array.isArray(body.menuIds) ? body.menuIds : [])
+        .map(Number)
+        .filter((n) => Number.isInteger(n) && n > 0)
+    )
+  )
 
   await c.env.DB.prepare('DELETE FROM sys_role_menu WHERE role_id = ?').bind(id).run()
   if (menuIds.length > 0) {

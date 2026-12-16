@@ -122,6 +122,7 @@
             </div>
 
             <div
+              ref="thumbRef"
               role="slider"
               tabindex="0"
               aria-label="滑动拼图验证滑块"
@@ -152,7 +153,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { SliderCaptchaChallenge, SliderTrailPoint } from '@lovelounge/shared'
 import { getSliderCaptcha, verifySliderCaptcha } from '@/api/auth'
 import MicroIcon from '@/components/MicroIcon.vue'
@@ -173,6 +174,7 @@ const emit = defineEmits<{
 
 const stageRef = ref<HTMLElement | null>(null)
 const trackRef = ref<HTMLElement | null>(null)
+const thumbRef = ref<HTMLElement | null>(null)
 
 const challenge = ref<SliderCaptchaChallenge | null>(null)
 const status = ref<CaptchaStatus>('loading')
@@ -440,8 +442,12 @@ watch(
   () => props.open,
   (isOpen) => {
     if (isOpen) {
+      ;(document.activeElement as HTMLElement | null)?.blur?.()
       window.addEventListener('keydown', handleKeyDown)
       loadChallenge()
+      nextTick(() => {
+        thumbRef.value?.focus()
+      })
     } else {
       window.removeEventListener('keydown', handleKeyDown)
       clearTimers()
@@ -601,10 +607,12 @@ onBeforeUnmount(() => {
   cursor: pointer;
   transition: all 0.2s ease;
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled),
+  &:focus-visible:not(:disabled) {
     border-color: rgba(216, 178, 124, 0.36);
     color: #e6c696;
     background: rgba(216, 178, 124, 0.09);
+    outline: none;
   }
 
   &:disabled {
@@ -824,6 +832,11 @@ onBeforeUnmount(() => {
 
   &:hover {
     filter: brightness(1.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f4deb6;
+    outline-offset: 2px;
   }
 
   .track-dragging & {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatShanghaiDateTime,
+  parseUtcTimestampMs,
   shanghaiDateEndToUtc,
   shanghaiDateStartToUtc
 } from '../src/lib/time'
@@ -11,6 +12,14 @@ describe('Asia/Shanghai (UTC+8) time helpers', () => {
     expect(formatShanghaiDateTime('2026-12-12 16:30:00')).toBe('2026-12-13 00:30:00')
     expect(formatShanghaiDateTime('2026-12-12T01:55:31.000Z')).toBe('2026-12-12 09:55:31')
     expect(formatShanghaiDateTime('')).toBe('')
+  })
+
+  it('parses SQLite UTC and ISO timestamps cleanly in UTC', () => {
+    const expected = Date.UTC(2026, 11, 12, 1, 55, 31)
+    expect(parseUtcTimestampMs('2026-12-12 01:55:31')).toBe(expected)
+    expect(parseUtcTimestampMs('2026-12-12T01:55:31.000Z')).toBe(expected)
+    expect(parseUtcTimestampMs('')).toBeNull()
+    expect(parseUtcTimestampMs('not-a-date')).toBeNull()
   })
 
   it('converts Asia/Shanghai calendar bounds into UTC query strings', () => {

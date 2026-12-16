@@ -15,6 +15,25 @@ function formatUtcDateParts(ms: number): string {
 }
 
 /**
+ * Parse SQLite/D1 UTC timestamps ('YYYY-MM-DD HH:MM:SS' or ISO-8601) as UTC epoch milliseconds.
+ */
+export function parseUtcTimestampMs(raw?: unknown): number | null {
+  if (raw == null || raw === '') return null
+  if (raw instanceof Date) {
+    const ms = raw.getTime()
+    return Number.isFinite(ms) ? ms : null
+  }
+  const str = String(raw).trim()
+  if (!str) return null
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(str)) {
+    const ms = Date.parse(`${str.replace(' ', 'T')}Z`)
+    return Number.isFinite(ms) ? ms : null
+  }
+  const ms = Date.parse(str)
+  return Number.isFinite(ms) ? ms : null
+}
+
+/**
  * Convert SQLite/D1 UTC timestamps ('YYYY-MM-DD HH:MM:SS' or ISO-8601) into Asia/Shanghai ('YYYY-MM-DD HH:MM:SS').
  */
 export function formatShanghaiDateTime(raw?: unknown): string {

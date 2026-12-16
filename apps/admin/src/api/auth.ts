@@ -1,5 +1,13 @@
 import { get, post, put } from '@/utils/request'
-import type { LoginRequest, LoginResponse, LoginUserVO, SysLog } from '@/types'
+import type {
+  LoginRequest,
+  LoginResponse,
+  LoginUserVO,
+  SliderCaptchaChallenge,
+  SliderCaptchaVerifyRequest,
+  SliderCaptchaVerifyResponse,
+  SysLog
+} from '@lovelounge/shared'
 
 export function login(data: LoginRequest & { rememberMe?: boolean }) {
   return post<LoginResponse>('/auth/login', data)
@@ -46,12 +54,6 @@ export function getPersonalStats() {
   return get<PersonalStats>('/auth/stats')
 }
 
-
-import type {
-  SliderCaptchaChallenge,
-  SliderCaptchaVerifyRequest,
-  SliderCaptchaVerifyResponse
-} from '@lovelounge/shared'
 
 export function getSliderCaptcha() {
   return get<SliderCaptchaChallenge>('/auth/captcha', { t: Date.now() }, { skipErrorToast: true })
