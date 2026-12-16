@@ -91,5 +91,6 @@ const pngSrc = computed(() => PNG_ICONS[resolvedKey.value])
   height: 100%;
   object-fit: cover;
   display: block;
+  transform: scale(1.16);
 }
 </style>

@@ -22,7 +22,7 @@
 
         <a-form-item label="允许游客公开投递情书">
           <a-switch v-model:checked="allowPublicCardSubmit" checked-children="开启" un-checked-children="关闭" />
-          <div class="field-hint">开启后，客户端门户访问者无需登录即可投递星空信笺（已内置 IP 限流与反垃圾蜜罐）</div>
+          <div class="field-hint">开启后，客户端访客可向星河投递公开信笺（已内置 IP 限流与反垃圾蜜罐）</div>
         </a-form-item>
 
         <a-form-item label="游客投递自动公开">
@@ -44,7 +44,7 @@
     </a-card>
 
     <a-card title="全部配置项" :bordered="false" class="mt-lg">
-      <a-table :columns="columns" :data-source="configList" :loading="loading" row-key="id" :pagination="false">
+      <a-table :columns="columns" :data-source="configList" :loading="loading" :scroll="{ x: 720 }" row-key="id" :pagination="false">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'value'">
             <a-input v-model:value="record.configValue" @blur="handleInlineUpdate(record)" />
@@ -70,7 +70,7 @@ const publicCardAutoApprove = ref(true)
 const formState = reactive({
   site_name: 'LoveLounge',
   site_description: '',
-  site_logo: '/logo.svg'
+  site_logo: '/logo.png'
 })
 
 const configList = ref<SysConfig[]>([])

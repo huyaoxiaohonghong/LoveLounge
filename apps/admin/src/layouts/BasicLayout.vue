@@ -41,20 +41,20 @@
             <a-sub-menu v-if="menu.children && menu.children.length" :key="menu.fullPath">
               <template #title>
                 <span class="menu-item-content">
-                  <AtelierIcon :name="menu.meta?.icon" :size="22" class="menu-icon" />
+                  <AtelierIcon :name="menu.meta?.icon" :size="24" class="menu-icon" />
                   <span class="menu-text">{{ menu.meta?.title }}</span>
                 </span>
               </template>
               <a-menu-item v-for="child in menu.children" :key="child.fullPath">
                 <span class="menu-item-content">
-                  <AtelierIcon :name="child.meta?.icon" :size="20" class="menu-icon" />
+                  <AtelierIcon :name="child.meta?.icon" :size="22" class="menu-icon" />
                   <span class="menu-text">{{ child.meta?.title }}</span>
                 </span>
               </a-menu-item>
             </a-sub-menu>
             <a-menu-item v-else :key="menu.fullPath">
               <span class="menu-item-content">
-                <AtelierIcon :name="menu.meta?.icon" :size="22" class="menu-icon" />
+                <AtelierIcon :name="menu.meta?.icon" :size="24" class="menu-icon" />
                 <span class="menu-text">{{ menu.meta?.title }}</span>
               </span>
             </a-menu-item>
@@ -105,20 +105,20 @@
           <a-sub-menu v-if="menu.children && menu.children.length" :key="menu.fullPath">
             <template #title>
               <span class="menu-item-content">
-                <AtelierIcon :name="menu.meta?.icon" :size="22" class="menu-icon" />
+                <AtelierIcon :name="menu.meta?.icon" :size="24" class="menu-icon" />
                 <span class="menu-text">{{ menu.meta?.title }}</span>
               </span>
             </template>
             <a-menu-item v-for="child in menu.children" :key="child.fullPath">
               <span class="menu-item-content">
-                <AtelierIcon :name="child.meta?.icon" :size="20" class="menu-icon" />
+                <AtelierIcon :name="child.meta?.icon" :size="22" class="menu-icon" />
                 <span class="menu-text">{{ child.meta?.title }}</span>
               </span>
             </a-menu-item>
           </a-sub-menu>
           <a-menu-item v-else :key="menu.fullPath">
             <span class="menu-item-content">
-              <AtelierIcon :name="menu.meta?.icon" :size="22" class="menu-icon" />
+              <AtelierIcon :name="menu.meta?.icon" :size="24" class="menu-icon" />
               <span class="menu-text">{{ menu.meta?.title }}</span>
             </span>
           </a-menu-item>

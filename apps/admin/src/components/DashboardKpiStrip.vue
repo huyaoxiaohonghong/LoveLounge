@@ -23,7 +23,7 @@
           <span class="kpi-unit">/ {{ overview.loveCards.total }} 总馆藏</span>
         </div>
         <div class="kpi-sub">
-          游客免登录投递 <strong>{{ overview.loveCards.publicSubmitted }}</strong> 封信笺
+          访客公开投递 <strong>{{ overview.loveCards.publicSubmitted }}</strong> 封信笺
         </div>
       </div>
       <div class="kpi-foot">

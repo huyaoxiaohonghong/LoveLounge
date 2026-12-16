@@ -297,9 +297,15 @@ async function handleChangeEmail() {
     border: none;
 
     .ant-menu-item {
+      display: flex;
+      align-items: center;
       margin: 4px 12px;
       border-radius: 8px;
       color: $text-secondary;
+
+      :deep(.ant-menu-title-content) {
+        margin-inline-start: 10px;
+      }
 
       &:hover {
         background: rgba(255, 255, 255, 0.05);

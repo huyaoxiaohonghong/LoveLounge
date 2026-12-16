@@ -64,7 +64,7 @@
         :pagination="pagination"
         :row-selection="rowSelection"
         row-key="id"
-        :scroll="{ x: 1100 }"
+        :scroll="{ x: 990 }"
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -76,6 +76,14 @@
           <template v-if="column.key === 'roles'">
             <a-tag v-for="role in record.roles" :key="role.id" color="purple">{{ role.name }}</a-tag>
             <span v-if="!record.roles?.length" class="text-muted">-</span>
+          </template>
+          <template v-if="column.key === 'email'">
+            <span v-if="record.email">{{ record.email }}</span>
+            <span v-else class="text-muted">-</span>
+          </template>
+          <template v-if="column.key === 'phone'">
+            <span v-if="record.phone">{{ record.phone }}</span>
+            <span v-else class="text-muted">-</span>
           </template>
           <template v-if="column.key === 'status'">
             <a-switch
@@ -240,14 +248,14 @@ const dataList = ref<(SysUser & { statusLoading?: boolean })[]>([])
 const selectedRowKeys = ref<number[]>([])
 
 const columns = [
-  { title: '头像', key: 'avatar', width: 70, fixed: 'left' },
-  { title: '用户名', dataIndex: 'username', key: 'username', width: 120 },
-  { title: '昵称', dataIndex: 'nickname', key: 'nickname', width: 120 },
-  { title: '角色', key: 'roles', width: 160 },
-  { title: '邮箱', dataIndex: 'email', key: 'email', width: 200 },
-  { title: '手机号', dataIndex: 'phone', key: 'phone', width: 140 },
-  { title: '状态', key: 'status', width: 100 },
-  { title: '操作', key: 'action', width: 180, fixed: 'right' }
+  { title: '头像', key: 'avatar', width: 68 },
+  { title: '用户名', dataIndex: 'username', key: 'username', width: 110 },
+  { title: '昵称', dataIndex: 'nickname', key: 'nickname', width: 115 },
+  { title: '角色', key: 'roles', width: 140 },
+  { title: '邮箱', dataIndex: 'email', key: 'email', width: 185, ellipsis: true },
+  { title: '手机号', dataIndex: 'phone', key: 'phone', width: 125 },
+  { title: '状态', key: 'status', width: 90 },
+  { title: '操作', key: 'action', width: 152, fixed: 'right' as const }
 ]
 
 const pagination = reactive({

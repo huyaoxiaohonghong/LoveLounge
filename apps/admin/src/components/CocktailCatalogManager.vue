@@ -22,6 +22,7 @@
       :columns="columns"
       :data-source="rows"
       :loading="loading"
+      :scroll="{ x: 840 }"
       :pagination="false"
       row-key="id"
       size="middle"

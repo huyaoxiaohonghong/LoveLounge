@@ -2,8 +2,8 @@
   <div class="dict-list">
     <a-page-header title="数据字典" sub-title="统一管理系统内置数据字典与选项标签" />
 
-    <a-row :gutter="16">
-      <a-col :span="10">
+    <a-row :gutter="[16, 16]">
+      <a-col :xs="24" :lg="10">
         <a-card title="字典类型" :bordered="false">
           <template #extra>
             <a-button type="primary" size="small" @click="handleAddType">
@@ -15,6 +15,7 @@
             :data-source="typeList"
             :loading="typeLoading"
             :row-selection="{ type: 'radio', selectedRowKeys: selectedTypeKeys, onChange: onTypeSelect }"
+            :scroll="{ x: 420 }"
             row-key="id"
             size="small"
             :pagination="false"
@@ -33,14 +34,14 @@
         </a-card>
       </a-col>
 
-      <a-col :span="14">
+      <a-col :xs="24" :lg="14">
         <a-card title="字典数据" :bordered="false">
           <template #extra>
             <a-button type="primary" size="small" :disabled="!selectedTypeKeys.length" @click="handleAddData">
               <MicroIcon name="plus" /> 新增
             </a-button>
           </template>
-          <a-table :columns="dataColumns" :data-source="dataList" :loading="dataLoading" row-key="id" size="small" :pagination="false">
+          <a-table :columns="dataColumns" :data-source="dataList" :loading="dataLoading" :scroll="{ x: 520 }" row-key="id" size="small" :pagination="false">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'status'">
                 <a-tag :color="record.status === 1 ? 'green' : 'red'">

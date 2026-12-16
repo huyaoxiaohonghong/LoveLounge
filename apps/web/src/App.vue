@@ -117,8 +117,6 @@
             <div class="hero-edition">
               <span class="edition-dot"></span>
               <span class="edition-en">NOCTURNE EDITION · SALON NO. 02</span>
-              <span class="edition-sep">/</span>
-              <span class="edition-sub">免登录公开漫游</span>
             </div>
 
             <div class="hero-wordmark">
@@ -689,7 +687,7 @@
               <span class="footer-edition">NOCTURNE EDITORIAL SALON · EDITION NO. 02</span>
             </div>
           </div>
-          <p>“在深宵的静默中，将心事交付星汉与冰块。”免登录公开访问，随时分享给想念的人。</p>
+          <p>“在深宵的静默中，将心事交付星汉与冰块。”随时分享给想念的人。</p>
         </div>
 
         <div class="footer-links">
@@ -1729,8 +1727,6 @@ $bronze: #8f8272;
   display: block;
   width: 100%;
   height: auto;
-  mix-blend-mode: lighten;
-  filter: contrast(1.06);
 }
 
 .hero-whisper {

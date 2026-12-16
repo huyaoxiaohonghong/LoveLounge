@@ -14,7 +14,7 @@
         <div class="matcher-head">
           <div class="eyebrow">
             <span class="dot"></span>
-            <span>MIDNIGHT SOMMELIER · 免登录互动调制</span>
+            <span>MIDNIGHT SOMMELIER · 深宵情绪特调</span>
           </div>
           <h2>今晚喝什么 · 微醺情绪匹配</h2>
           <p>选择此刻的心情与风味偏好，星空调酒师为你匹配今晚最合拍的一杯特调与一封相伴信笺。</p>

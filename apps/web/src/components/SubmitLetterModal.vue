@@ -14,14 +14,14 @@
         <div class="composer-head">
           <div class="composer-eyebrow">
             <span class="dot"></span>
-            <span>POST A STARLIGHT LETTER · 免登录公开投递</span>
+            <span>POST A STARLIGHT LETTER · 寄往星河</span>
           </div>
           <h2>写一封星空信笺</h2>
           <p>
             {{
               autoApprove
-                ? '无需注册登录，封缄寄出后即刻化作星辰，点亮 3D 爱情星河与公开卡片墙。'
-                : '无需注册登录，封缄寄出后经策展人轻审，便会点亮于 3D 爱情星河与卡片墙。'
+                ? '封缄寄出后即刻化作星辰，点亮 3D 爱情星河与公开卡片墙。'
+                : '封缄寄出后经策展人轻审，便会点亮于 3D 爱情星河与卡片墙。'
             }}
           </p>
         </div>

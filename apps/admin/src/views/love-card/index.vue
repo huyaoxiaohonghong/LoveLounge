@@ -3,13 +3,14 @@
     <!-- 页面标题 -->
     <div class="page-header">
       <div class="header-content">
-        <h1 class="page-title">恋爱卡片管理</h1>
+        <h1 class="page-title">
+          <AtelierIcon name="love-card" :size="32" />
+          <span>恋爱卡片管理</span>
+        </h1>
         <p class="page-desc">用 AI 优化你的恋爱留言，让心意更动人</p>
       </div>
       <a-button type="primary" size="large" class="create-btn" @click="showCreateModal">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 5v14M5 12h14"/>
-        </svg>
+        <MicroIcon name="plus" :size="16" />
         创建卡片
       </a-button>
     </div>
@@ -286,6 +287,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
+import AtelierIcon from '@/components/AtelierIcon.vue'
+import MicroIcon from '@/components/MicroIcon.vue'
 import { 
   getLoveCardList, createLoveCard, updateLoveCard, updateLoveCardStatus, deleteLoveCard,
   optimizeLoveMessage,
@@ -535,6 +538,9 @@ $border: rgba(230, 184, 125, 0.16);
   border: 1px solid $border;
 
   .page-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
     font-family: 'Songti SC', 'STSong', 'Baskerville', 'Palatino Linotype', 'Palatino', Georgia, 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
     font-size: 30px;
     font-weight: 700;

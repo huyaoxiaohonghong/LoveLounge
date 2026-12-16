@@ -34,6 +34,7 @@
         :data-source="dataList"
         :loading="loading"
         :pagination="pagination"
+        :scroll="{ x: 960 }"
         row-key="id"
         @change="handleTableChange"
       >

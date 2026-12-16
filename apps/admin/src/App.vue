@@ -45,10 +45,10 @@ const antdTheme = computed(() => ({
       colorBorderSecondary: '#27231E'
     },
     Table: {
-      colorBgContainer: 'transparent',
+      colorBgContainer: '#141210',
       headerBg: '#1C1916',
       headerColor: '#D8B27C',
-      rowHoverBg: 'rgba(216, 178, 124, 0.06)',
+      rowHoverBg: '#1d1915',
       borderColor: '#27231E'
     },
     Modal: {

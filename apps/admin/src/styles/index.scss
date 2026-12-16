@@ -229,7 +229,7 @@ a {
 
 .ant-table-wrapper {
   .ant-table {
-    background: transparent !important;
+    background: $bg-dark-2 !important;
     font-variant-numeric: tabular-nums;
   }
 
@@ -240,27 +240,63 @@ a {
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.04em;
+    white-space: nowrap;
     border-bottom: 1px solid $border-color !important;
 
     &::before {
       display: none !important;
     }
+
+    &.ant-table-cell-fix-left,
+    &.ant-table-cell-fix-right {
+      background: $bg-dark-3 !important;
+      z-index: 3;
+    }
   }
 
   .ant-table-tbody > tr > td {
+    background: $bg-dark-2;
     border-bottom: 1px solid rgba(39, 35, 30, 0.72) !important;
     transition: background $transition-fast;
+
+    &.ant-table-cell-fix-left,
+    &.ant-table-cell-fix-right {
+      background: $bg-dark-2 !important;
+      z-index: 2;
+    }
   }
 
-  .ant-table-tbody > tr:hover > td {
-    background: rgba($primary-color, 0.05) !important;
+  .ant-table-tbody > tr:hover > td,
+  .ant-table-tbody > tr > td.ant-table-cell-row-hover,
+  .ant-table-tbody > tr:hover > td.ant-table-cell-fix-left,
+  .ant-table-tbody > tr:hover > td.ant-table-cell-fix-right,
+  .ant-table-tbody > tr > td.ant-table-cell-row-hover.ant-table-cell-fix-left,
+  .ant-table-tbody > tr > td.ant-table-cell-row-hover.ant-table-cell-fix-right {
+    background: #1d1915 !important;
   }
+
+  .ant-table-ping-left .ant-table-cell-fix-left-last {
+    box-shadow: inset -1px 0 0 $border-color, 6px 0 12px -4px rgba(0, 0, 0, 0.55);
+  }
+
+  .ant-table-ping-right .ant-table-cell-fix-right-first {
+    box-shadow: inset 1px 0 0 $border-color, -6px 0 12px -4px rgba(0, 0, 0, 0.55);
+  }
+}
+
+.ant-form-inline {
+  row-gap: 12px;
 }
 
 .ant-btn {
   border-radius: 8px;
   font-weight: 500;
   transition: all $transition-fast;
+
+  > .micro-icon:not(:only-child),
+  > .atelier-icon:not(:only-child) {
+    margin-inline-end: 6px;
+  }
 }
 
 .ant-btn-primary {
@@ -388,6 +424,11 @@ a {
 
     .anticon {
       color: $primary-color !important;
+    }
+
+    .atelier-icon {
+      border-color: rgba($primary-color, 0.65);
+      box-shadow: 0 0 10px rgba($primary-color, 0.22);
     }
   }
 

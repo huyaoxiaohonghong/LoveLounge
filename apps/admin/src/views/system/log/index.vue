@@ -31,30 +31,33 @@
       </a-form>
     </div>
 
-    <a-table
-      :columns="columns"
-      :data-source="dataList"
-      :loading="loading"
-      :pagination="pagination"
-      row-key="id"
-      @change="handleTableChange"
-    >
-      <template #bodyCell="{ column, record }">
-        <template v-if="column.key === 'status'">
-          <a-tag :color="record.status === 1 ? 'green' : 'red'">
-            {{ record.status === 1 ? '成功' : '失败' }}
-          </a-tag>
+    <div class="glass-card p-md">
+      <a-table
+        :columns="columns"
+        :data-source="dataList"
+        :loading="loading"
+        :pagination="pagination"
+        :scroll="{ x: 880 }"
+        row-key="id"
+        @change="handleTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'status'">
+            <a-tag :color="record.status === 1 ? 'green' : 'red'">
+              {{ record.status === 1 ? '成功' : '失败' }}
+            </a-tag>
+          </template>
+          <template v-if="column.key === 'duration'">
+            <a-tag :color="record.duration > 1000 ? 'orange' : 'default'">
+              {{ record.duration }} ms
+            </a-tag>
+          </template>
+          <template v-if="column.key === 'action'">
+            <a-button type="link" size="small" @click="handleDetail(record)">详情</a-button>
+          </template>
         </template>
-        <template v-if="column.key === 'duration'">
-          <a-tag :color="record.duration > 1000 ? 'orange' : 'default'">
-            {{ record.duration }} ms
-          </a-tag>
-        </template>
-        <template v-if="column.key === 'action'">
-          <a-button type="link" size="small" @click="handleDetail(record)">详情</a-button>
-        </template>
-      </template>
-    </a-table>
+      </a-table>
+    </div>
 
     <a-modal v-model:open="detailVisible" title="日志详情" :footer="null" width="700px">
       <a-descriptions :column="2" bordered>

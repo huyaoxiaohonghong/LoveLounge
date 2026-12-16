@@ -30,6 +30,7 @@
         :columns="columns"
         :data-source="dataList"
         :loading="loading"
+        :scroll="{ x: 1020 }"
         row-key="id"
         :pagination="false"
         :default-expand-all-rows="true"
