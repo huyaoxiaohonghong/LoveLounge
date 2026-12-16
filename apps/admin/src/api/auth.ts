@@ -45,3 +45,18 @@ export interface PersonalStats {
 export function getPersonalStats() {
   return get<PersonalStats>('/auth/stats')
 }
+
+
+import type {
+  SliderCaptchaChallenge,
+  SliderCaptchaVerifyRequest,
+  SliderCaptchaVerifyResponse
+} from '@lovelounge/shared'
+
+export function getSliderCaptcha() {
+  return get<SliderCaptchaChallenge>('/auth/captcha', { t: Date.now() }, { skipErrorToast: true })
+}
+
+export function verifySliderCaptcha(data: SliderCaptchaVerifyRequest) {
+  return post<SliderCaptchaVerifyResponse>('/auth/captcha/verify', data, { skipErrorToast: true })
+}

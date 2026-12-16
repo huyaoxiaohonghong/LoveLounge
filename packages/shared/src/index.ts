@@ -23,7 +23,37 @@ export interface PageResult<T = unknown> {
 export interface LoginRequest {
   username: string
   password: string
+  captchaToken?: string
   'cf-turnstile-response'?: string
+}
+
+export interface SliderTrailPoint {
+  x: number
+  y: number
+  t: number
+}
+
+export interface SliderCaptchaChallenge {
+  captchaId: string
+  backgroundImage: string
+  pieceImage: string
+  width: number
+  height: number
+  pieceSize: number
+  y: number
+  expiresIn: number
+}
+
+export interface SliderCaptchaVerifyRequest {
+  captchaId: string
+  x: number
+  durationMs: number
+  trail: SliderTrailPoint[]
+}
+
+export interface SliderCaptchaVerifyResponse {
+  captchaToken: string
+  expiresIn: number
 }
 
 export interface TurnstileStatusResponse {

@@ -1,4 +1,10 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from 'axios'
+
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    skipErrorToast?: boolean
+  }
+}
 import { message } from 'ant-design-vue'
 import { createResolveAssetUrl } from '@lovelounge/ui/assetUrl'
 import type { ApiResponse } from '@/types'
@@ -65,7 +71,7 @@ service.interceptors.response.use(
     if (res.code !== 200) {
       if (res.code === 401 || res.code === 40101 || res.code === 40102) {
         handleUnauthorized(res.message)
-      } else {
+      } else if (!response.config?.skipErrorToast) {
         message.error(res.message || '请求失败')
       }
       return Promise.reject(new Error(res.message || '请求失败'))
@@ -74,6 +80,7 @@ service.interceptors.response.use(
   },
   (error) => {
     console.error('Response error:', error)
+    const skipToast = Boolean(error.config?.skipErrorToast)
     if (error.response) {
       const status = error.response.status
       const errMsg = error.response.data?.message
@@ -82,21 +89,23 @@ service.interceptors.response.use(
           handleUnauthorized(errMsg)
           break
         case 403:
-          message.error(errMsg || '没有权限访问')
+          if (!skipToast) message.error(errMsg || '没有权限访问')
           break
         case 404:
-          message.error(errMsg || '请求资源不存在')
+          if (!skipToast) message.error(errMsg || '请求资源不存在')
           break
         case 500:
-          message.error(errMsg || '服务器错误')
+          if (!skipToast) message.error(errMsg || '服务器错误')
           break
         default:
-          message.error(errMsg || '请求失败')
+          if (!skipToast) message.error(errMsg || '请求失败')
       }
-    } else if (error.request) {
-      message.error('网络异常，请检查网络连接')
-    } else {
-      message.error('请求配置错误')
+    } else if (!skipToast) {
+      if (error.request) {
+        message.error('网络异常，请检查网络连接')
+      } else {
+        message.error('请求配置错误')
+      }
     }
     return Promise.reject(error)
   }

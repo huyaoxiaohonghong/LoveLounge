@@ -27,11 +27,42 @@ import {
 
 const auth = new Hono<AppEnv>()
 
+import {
+  checkAndBumpCaptchaRateLimit,
+  createStoredSliderCaptcha,
+  verifyAndConsumeCaptchaPass,
+  verifyStoredSliderCaptcha
+} from '../lib/sliderCaptcha'
+
+function getClientIp(c: { req: { header: (name: string) => string | undefined } }): string {
+  return (c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || '127.0.0.1')
+    .split(',')[0]
+    .trim()
+    .slice(0, 64)
+}
+
 const loginSchema = z.object({
   username: z.string().min(1, '请输入用户名').max(50),
   password: z.string().min(1, '请输入密码').max(128),
+  captchaToken: z.string().optional().default(''),
   'cf-turnstile-response': z.string().optional().default(''),
   rememberMe: z.boolean().optional()
+})
+
+const sliderVerifySchema = z.object({
+  captchaId: z.string().min(8, '无效的验证标识').max(64),
+  x: z.number().min(0).max(320),
+  durationMs: z.number().min(0).max(60000),
+  trail: z
+    .array(
+      z.object({
+        x: z.number(),
+        y: z.number(),
+        t: z.number()
+      })
+    )
+    .min(1, '验证轨迹不能为空')
+    .max(240, '验证轨迹过长')
 })
 
 const profileSchema = z.object({
@@ -98,6 +129,53 @@ async function loadUserAuthBundle(db: D1Database, userId: number) {
 const LOGIN_MAX_FAILURES = 10
 const LOGIN_LOCK_TTL = 600 // 10 minutes
 
+// GET /api/auth/captcha
+auth.get('/captcha', async (c) => {
+  const clientIp = getClientIp(c)
+  const rate = await checkAndBumpCaptchaRateLimit(c.env.CACHE, clientIp)
+  if (!rate.allowed) {
+    return fail(c, '获取滑动验证码过于频繁，请稍后再试', 429, 429)
+  }
+
+  c.header('Cache-Control', 'no-store')
+  const challenge = await createStoredSliderCaptcha(c.env.CACHE, clientIp)
+  return ok(c, challenge)
+})
+
+// POST /api/auth/captcha/verify
+auth.post('/captcha/verify', async (c) => {
+  const body = await c.req.json().catch(() => null)
+  const parsed = sliderVerifySchema.safeParse(body)
+  if (!parsed.success) {
+    return fail(c, parsed.error.errors[0]?.message || '验证参数格式错误', 400)
+  }
+
+  const clientIp = getClientIp(c)
+  const outcome = await verifyStoredSliderCaptcha(
+    c.env.CACHE,
+    getJwtSecret(c.env),
+    clientIp,
+    parsed.data
+  )
+
+  if (!outcome.ok) {
+    return c.json(
+      {
+        code: outcome.status,
+        message: outcome.message,
+        data: {
+          needRefresh: outcome.needRefresh,
+          attemptsLeft: outcome.attemptsLeft
+        },
+        timestamp: Date.now()
+      },
+      outcome.status
+    )
+  }
+
+  return ok(c, outcome.data)
+})
+
 // POST /api/auth/login
 auth.post('/login', async (c) => {
   const body = await c.req.json().catch(() => null)
@@ -106,16 +184,22 @@ auth.post('/login', async (c) => {
     return fail(c, parsed.error.errors[0]?.message || '参数错误', 400)
   }
 
-  const { username, password, rememberMe } = parsed.data
-  const clientIp =
-    (c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || '127.0.0.1')
-      .split(',')[0]
-      .trim()
-      .slice(0, 64)
+  const { username, password, captchaToken, rememberMe } = parsed.data
+  const clientIp = getClientIp(c)
   const failKey = CACHE_KEYS.loginAttempts(clientIp, username)
   const failState = (await kvGetJson<{ count: number }>(c.env.CACHE, failKey)) ?? { count: 0 }
   if (failState.count >= LOGIN_MAX_FAILURES) {
     return fail(c, '登录尝试次数过多，请 10 分钟后再试', 429, 429)
+  }
+
+  const captchaCheck = await verifyAndConsumeCaptchaPass(
+    c.env.CACHE,
+    getJwtSecret(c.env),
+    captchaToken,
+    clientIp
+  )
+  if (!captchaCheck.ok) {
+    return fail(c, captchaCheck.reason, 403, 403)
   }
 
   let humanVerified = !isTurnstileEnforced(c.env)

@@ -23,12 +23,14 @@ export const useUserStore = defineStore('user', () => {
         username: string,
         password: string,
         turnstileToken?: string,
-        rememberMe = true
+        rememberMe = true,
+        captchaToken?: string
     ) {
         const res = await login({
             username,
             password,
             rememberMe,
+            ...(captchaToken ? { captchaToken } : {}),
             ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {})
         })
         token.value = res.data.token

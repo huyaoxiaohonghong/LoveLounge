@@ -149,6 +149,8 @@
           </a-form-item>
         </a-form>
 
+        <SliderCaptcha v-model:open="sliderVisible" @verified="handleSliderVerified" />
+
         <div v-if="isDev" class="login-footer">
           <p>开发环境初始账号：<code>admin</code> / <code>admin123</code></p>
         </div>
@@ -207,18 +209,20 @@ function handleTurnstileError() {
   turnstileToken.value = ''
 }
 
-async function handleLogin() {
-  if (requireTurnstile.value && !turnstileToken.value) {
-    message.warning('请先完成人机安全验证')
-    return
-  }
+import SliderCaptcha from '@/components/SliderCaptcha.vue'
+
+const sliderVisible = ref(false)
+const sliderToken = ref('')
+
+async function submitLoginWithCaptcha(captchaToken: string) {
   try {
     loading.value = true
     await userStore.login(
       formState.username,
       formState.password,
       requireTurnstile.value ? turnstileToken.value : undefined,
-      rememberMe.value
+      rememberMe.value,
+      captchaToken
     )
     message.success('登录成功，欢迎回到策展台')
     const rawRedirect = route.query.redirect
@@ -231,11 +235,30 @@ async function handleLogin() {
     console.error('Login failed:', error)
   } finally {
     loading.value = false
+    sliderToken.value = ''
     turnstileToken.value = ''
     if (requireTurnstile.value) {
       turnstileRef.value?.reset()
     }
   }
+}
+
+function handleSliderVerified(token: string) {
+  sliderToken.value = token
+  sliderVisible.value = false
+  submitLoginWithCaptcha(token)
+}
+
+async function handleLogin() {
+  if (requireTurnstile.value && !turnstileToken.value) {
+    message.warning('请先完成人机安全验证')
+    return
+  }
+  if (!sliderToken.value) {
+    sliderVisible.value = true
+    return
+  }
+  await submitLoginWithCaptcha(sliderToken.value)
 }
 </script>
 
@@ -380,8 +403,6 @@ async function handleLogin() {
     object-fit: contain;
     object-position: left center;
     display: block;
-    mix-blend-mode: lighten;
-    filter: contrast(1.06);
   }
 
   .sr-only {

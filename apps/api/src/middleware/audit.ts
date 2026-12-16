@@ -16,7 +16,8 @@ const SENSITIVE_KEYS = new Set([
   'authorization',
   'cookie',
   'cf-turnstile-response',
-  'turnstiletoken'
+  'turnstiletoken',
+  'captchatoken'
 ])
 
 function sanitizeValue(input: unknown): unknown {
@@ -41,7 +42,7 @@ export const auditLogMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => 
   }
 
   const reqPath = new URL(c.req.url).pathname
-  if (reqPath.startsWith('/api/public/')) {
+  if (reqPath.startsWith('/api/public/') || reqPath === '/api/auth/captcha/verify') {
     await next()
     return
   }

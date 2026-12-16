@@ -199,6 +199,15 @@
     <template v-else-if="name === 'book'">
       <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
     </template>
+
+    <template v-else-if="name === 'arrow-right'">
+      <path d="M5 12h14" />
+      <path d="m13 5 7 7-7 7" />
+    </template>
+
+    <template v-else-if="name === 'check'">
+      <path d="M20 6 9 17l-5-5" />
+    </template>
   </svg>
 </template>
 
@@ -240,6 +249,8 @@ export type MicroIconName =
   | 'save'
   | 'plug'
   | 'book'
+  | 'arrow-right'
+  | 'check'
 
 withDefaults(
   defineProps<{

@@ -13,6 +13,7 @@ import {
   verifyOAuthState,
   verifyPassword
 } from '../src/lib/crypto'
+import { CACHE_KEYS } from '../src/lib/cache'
 
 // Lightweight in-memory D1 adapter backed by real Node 24 SQLite
 function createSqliteD1(sqlite: DatabaseSync): D1Database {
@@ -169,6 +170,58 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
   const req = (path: string, init?: RequestInit) =>
     app.fetch(new Request(`http://localhost${path}`, init), env)
 
+  const buildRealisticTrail = (targetX: number, durationMs = 740) => {
+    const steps = 26
+    const trail = [{ x: 0, y: 0, t: 0 }]
+    let elapsed = 0
+    for (let i = 1; i <= steps; i++) {
+      const p = i / steps
+      const eased = 1 - Math.pow(1 - p, 2.5)
+      const wobble = Math.sin(p * Math.PI * 3) * (1 - p) * 1.4
+      const x = Number(Math.min(320, Math.max(0, targetX * eased + wobble)).toFixed(2))
+      const y = Number((Math.sin(p * 8.1) * 2.2 + Math.cos(p * 16.5) * 0.8).toFixed(2))
+      const dtWeight = p < 0.2 || p > 0.8 ? 1.45 : 0.72
+      elapsed += Math.round((durationMs / steps) * dtWeight + ((i * 5) % 9))
+      trail.push({ x, y, t: elapsed })
+    }
+    const finalX = Number(targetX.toFixed(2))
+    trail[trail.length - 1] = {
+      x: finalX,
+      y: trail[trail.length - 1].y,
+      t: trail[trail.length - 1].t + 32
+    }
+    return { x: finalX, durationMs: trail[trail.length - 1].t, trail }
+  }
+
+  const solveSliderCaptcha = async (targetEnv: Bindings = env, clientIp?: string): Promise<string> => {
+    const headers: Record<string, string> = clientIp ? { 'CF-Connecting-IP': clientIp } : {}
+    const capRes = await app.fetch(new Request('http://localhost/api/auth/captcha', { headers }), targetEnv)
+    expect(capRes.status).toBe(200)
+    const capBody = (await capRes.json()) as any
+    const challenge = capBody.data
+    const key = CACHE_KEYS.sliderCaptcha(challenge.captchaId)
+    const stored = (await targetEnv.CACHE.get(key, 'json')) as any
+    expect(stored?.targetX).toBeTypeOf('number')
+
+    // Backdate createdAt to simulate natural human reaction time without delaying test suite
+    await targetEnv.CACHE.put(key, JSON.stringify({ ...stored, createdAt: Date.now() - 600 }), {
+      expirationTtl: 180
+    })
+
+    const { x, durationMs, trail } = buildRealisticTrail(stored.targetX)
+    const verifyRes = await app.fetch(
+      new Request('http://localhost/api/auth/captcha/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify({ captchaId: challenge.captchaId, x, durationMs, trail })
+      }),
+      targetEnv
+    )
+    expect(verifyRes.status).toBe(200)
+    const verifyBody = (await verifyRes.json()) as any
+    return verifyBody.data.captchaToken as string
+  }
+
   it('verifies Web Crypto primitives (PBKDF2, AES-GCM, PKCE, HMAC OAuth state)', async () => {
     const hashed = await hashPassword('MySecretPass!')
     expect(await verifyPassword('MySecretPass!', hashed)).toBe(true)
@@ -196,10 +249,11 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
   })
 
   it('logs in seeded admin user and stores session in KV', async () => {
+    const captchaToken = await solveSliderCaptcha()
     const res = await req('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'admin', password: 'admin123' })
+      body: JSON.stringify({ username: 'admin', password: 'admin123', captchaToken })
     })
     expect(res.status).toBe(200)
     const body = (await res.json()) as any
@@ -238,10 +292,11 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
       body: JSON.stringify({ username: 'alice', password: 'password123', nickname: 'Alice', roleIds: [2] })
     })
+    const aliceCaptcha = await solveSliderCaptcha()
     const aliceLogin = await req('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'alice', password: 'password123' })
+      body: JSON.stringify({ username: 'alice', password: 'password123', captchaToken: aliceCaptcha })
     })
     regularUserToken = ((await aliceLogin.json()) as any).data.token
 
@@ -551,11 +606,12 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     expect(overview.data.users.total).toBeGreaterThanOrEqual(2)
 
     // 7. Updating role menus immediately revokes active sessions of users with that role
+    const aliceReLoginCaptcha = await solveSliderCaptcha(env, '198.51.100.30')
     const aliceReLogin = (await (
       await req('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.30' },
-        body: JSON.stringify({ username: 'alice', password: 'password123' })
+        body: JSON.stringify({ username: 'alice', password: 'password123', captchaToken: aliceReLoginCaptcha })
       })
     ).json()) as any
     const freshAliceToken = aliceReLogin.data.token
@@ -571,17 +627,19 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
 
     // 8. Login brute-force throttling triggers 429 after 10 failures
     for (let i = 0; i < 10; i++) {
+      const failCaptcha = await solveSliderCaptcha(env, '198.51.100.99')
       const failLogin = await req('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.99' },
-        body: JSON.stringify({ username: 'admin', password: 'wrong-password' })
+        body: JSON.stringify({ username: 'admin', password: 'wrong-password', captchaToken: failCaptcha })
       })
       expect(failLogin.status).toBe(401)
     }
+    const lockedCaptcha = await solveSliderCaptcha(env, '198.51.100.99')
     const lockedLogin = await req('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.99' },
-      body: JSON.stringify({ username: 'admin', password: 'admin123' })
+      body: JSON.stringify({ username: 'admin', password: 'admin123', captchaToken: lockedCaptcha })
     })
     expect(lockedLogin.status).toBe(429)
   })
@@ -868,6 +926,7 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
       expect(okSubmit.status).toBe(200)
 
       // 6. Gated admin login requires valid admin_login token and rejects replay
+      const badLoginCaptcha = await solveSliderCaptcha(turnstileEnv, '203.0.113.56')
       const badLogin = await app.fetch(
         new Request('https://admin.chengduxiaotiantian.cyou/api/auth/login', {
           method: 'POST',
@@ -875,6 +934,7 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
           body: JSON.stringify({
             username: 'admin',
             password: 'admin123',
+            captchaToken: badLoginCaptcha,
             'cf-turnstile-response': 'wrong-action-token'
           })
         }),
@@ -882,6 +942,7 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
       )
       expect(badLogin.status).toBe(403)
 
+      const okLoginCaptcha = await solveSliderCaptcha(turnstileEnv, '203.0.113.56')
       const okLogin = await app.fetch(
         new Request('https://admin.chengduxiaotiantian.cyou/api/auth/login', {
           method: 'POST',
@@ -889,6 +950,7 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
           body: JSON.stringify({
             username: 'admin',
             password: 'admin123',
+            captchaToken: okLoginCaptcha,
             'cf-turnstile-response': 'valid-admin-login'
           })
         }),
@@ -896,6 +958,7 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
       )
       expect(okLogin.status).toBe(200)
 
+      const replayLoginCaptcha = await solveSliderCaptcha(turnstileEnv, '203.0.113.56')
       const replayLogin = await app.fetch(
         new Request('https://admin.chengduxiaotiantian.cyou/api/auth/login', {
           method: 'POST',
@@ -903,6 +966,7 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
           body: JSON.stringify({
             username: 'admin',
             password: 'admin123',
+            captchaToken: replayLoginCaptcha,
             'cf-turnstile-response': 'valid-admin-login'
           })
         }),
@@ -926,10 +990,16 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     expect(malformedCookieRes.status).toBe(200)
 
     // 2. HttpOnly ll_admin_session cookie issued on login works without Authorization header
+    const cookieCaptcha = await solveSliderCaptcha()
     const adminCookieLogin = await req('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'admin', password: 'admin123', rememberMe: true })
+      body: JSON.stringify({
+        username: 'admin',
+        password: 'admin123',
+        rememberMe: true,
+        captchaToken: cookieCaptcha
+      })
     })
     expect(adminCookieLogin.status).toBe(200)
     const setCookieHeader = adminCookieLogin.headers.get('set-cookie') || ''
@@ -953,10 +1023,11 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
       body: JSON.stringify({ username: 'bob_audit', password: 'password123', nickname: 'Bob', roleIds: [2] })
     })
     const bobId = ((await createBob.json()) as any).data.id
+    const bobCaptcha = await solveSliderCaptcha()
     const bobLogin = await req('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'bob_audit', password: 'password123' })
+      body: JSON.stringify({ username: 'bob_audit', password: 'password123', captchaToken: bobCaptcha })
     })
     const bobToken = ((await bobLogin.json()) as any).data.token
 
@@ -1133,5 +1204,102 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     })
     expect(drinkDetail.status).toBe(200)
     expect(((await drinkDetail.json()) as any).data.loveCardId).toBeNull()
+  })
+
+  it('enforces self-hosted slider jigsaw captcha verification, replay prevention, and IP throttling on /api/auth/login', async () => {
+    const testIp = '198.51.100.77'
+
+    // 1. Login without captchaToken is rejected with 403
+    const noCaptchaLogin = await req('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': testIp },
+      body: JSON.stringify({ username: 'admin', password: 'admin123' })
+    })
+    expect(noCaptchaLogin.status).toBe(403)
+
+    // 2. Fetch fresh slider challenge; response omits secret targetX
+    const capRes = await req('/api/auth/captcha', { headers: { 'CF-Connecting-IP': testIp } })
+    expect(capRes.status).toBe(200)
+    expect(capRes.headers.get('cache-control')).toBe('no-store')
+    const capBody = (await capRes.json()) as any
+    expect(capBody.data.backgroundImage.startsWith('data:image/png;base64,')).toBe(true)
+    expect(capBody.data.pieceImage.startsWith('data:image/png;base64,')).toBe(true)
+    expect('targetX' in capBody.data).toBe(false)
+
+    const challengeKey = CACHE_KEYS.sliderCaptcha(capBody.data.captchaId)
+    const stored = (await env.CACHE.get(challengeKey, 'json')) as any
+    const exactTrail = buildRealisticTrail(stored.targetX)
+
+    // 3. Too-fast challenge reply (<180ms age) fails and consumes 1 attempt
+    const fastVerify = await req('/api/auth/captcha/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': testIp },
+      body: JSON.stringify({ captchaId: capBody.data.captchaId, ...exactTrail })
+    })
+    expect(fastVerify.status).toBe(400)
+    const fastBody = (await fastVerify.json()) as any
+    expect(fastBody.data.attemptsLeft).toBe(2)
+    expect(fastBody.data.needRefresh).toBe(false)
+
+    // Backdate createdAt to bypass age gate and test wrong alignment 2 more times -> triggers needRefresh
+    const afterAttempt1 = (await env.CACHE.get(challengeKey, 'json')) as any
+    await env.CACHE.put(
+      challengeKey,
+      JSON.stringify({ ...afterAttempt1, createdAt: Date.now() - 800 }),
+      { expirationTtl: 180 }
+    )
+
+    const wrongTrail = buildRealisticTrail(stored.targetX + 24)
+    const miss2 = await req('/api/auth/captcha/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': testIp },
+      body: JSON.stringify({ captchaId: capBody.data.captchaId, ...wrongTrail })
+    })
+    expect(miss2.status).toBe(400)
+    expect(((await miss2.json()) as any).data.attemptsLeft).toBe(1)
+
+    const miss3 = await req('/api/auth/captcha/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': testIp },
+      body: JSON.stringify({ captchaId: capBody.data.captchaId, ...wrongTrail })
+    })
+    expect(miss3.status).toBe(400)
+    const miss3Body = (await miss3.json()) as any
+    expect(miss3Body.data.attemptsLeft).toBe(0)
+    expect(miss3Body.data.needRefresh).toBe(true)
+
+    // Deleted puzzle cannot be verified anymore
+    const postDelete = await req('/api/auth/captcha/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': testIp },
+      body: JSON.stringify({ captchaId: capBody.data.captchaId, ...exactTrail })
+    })
+    expect(postDelete.status).toBe(400)
+    expect(((await postDelete.json()) as any).data.needRefresh).toBe(true)
+
+    // 4. Solve fresh challenge cleanly and verify single-use pass token enforcement
+    const validCaptchaToken = await solveSliderCaptcha(env, testIp)
+    const okLogin = await req('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': testIp },
+      body: JSON.stringify({ username: 'admin', password: 'admin123', captchaToken: validCaptchaToken })
+    })
+    expect(okLogin.status).toBe(200)
+
+    const replayLogin = await req('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': testIp },
+      body: JSON.stringify({ username: 'admin', password: 'admin123', captchaToken: validCaptchaToken })
+    })
+    expect(replayLogin.status).toBe(403)
+
+    // 5. Captcha endpoint throttles abusive bursts (> 40 requests / 300s)
+    const rlIp = '198.51.100.88'
+    for (let i = 0; i < 40; i++) {
+      const okRl = await req('/api/auth/captcha', { headers: { 'CF-Connecting-IP': rlIp } })
+      expect(okRl.status).toBe(200)
+    }
+    const blockedRl = await req('/api/auth/captcha', { headers: { 'CF-Connecting-IP': rlIp } })
+    expect(blockedRl.status).toBe(429)
   })
 })
