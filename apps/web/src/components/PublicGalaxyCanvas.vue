@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import type {
-  CelestialCoords,
-  GalaxyEdgeType,
-  GalaxyLayoutMode,
   GalaxyNodeInput,
-  ProjectedLabelBox,
   PublicCocktailCreation,
   PublicLoveCard
 } from '@lovelounge/shared'
 import {
-  GalaxySceneController
-} from '@lovelounge/ui/galaxyScene'
+  GALAXY_EDGE_FILTERS,
+  GALAXY_LAYOUT_MODES,
+  useGalaxyObservatory
+} from '@lovelounge/ui/useGalaxyObservatory'
 import { resolveAssetUrl } from '@/api/portal'
 
 const props = withDefaults(
@@ -30,34 +28,10 @@ const emit = defineEmits<{
   (e: 'select-cocktail', cocktail: PublicCocktailCreation): void
 }>()
 
-const LAYOUT_MODES: Array<{ key: GalaxyLayoutMode; label: string; badge: string }> = [
-  { key: 'spiral', label: '旋臂星系', badge: 'LOG SPIRAL' },
-  { key: 'constellation', label: '语义星座', badge: '3D GRAPH' },
-  { key: 'orbital', label: '烈酒行星仪', badge: 'ORRERY' },
-  { key: 'helix', label: '时光双螺旋', badge: 'DNA HELIX' }
-]
-
-const EDGE_FILTERS: Array<{ key: GalaxyEdgeType; label: string }> = [
-  { key: 'pairing', label: '心动配对' },
-  { key: 'spirit', label: '同源基酒' },
-  { key: 'style', label: '意境风格' }
-]
+const LAYOUT_MODES = GALAXY_LAYOUT_MODES
+const EDGE_FILTERS = GALAXY_EDGE_FILTERS
 
 const containerRef = ref<HTMLElement | null>(null)
-const activeMode = ref<GalaxyLayoutMode>('spiral')
-const searchQuery = ref('')
-const enabledEdges = ref<Set<GalaxyEdgeType>>(new Set(['pairing', 'spirit', 'style']))
-const autoRotate = ref(true)
-const autoTour = ref(false)
-const hoveredNode = ref<GalaxyNodeInput | null>(null)
-const selectedNode = ref<GalaxyNodeInput | null>(null)
-const coords = ref<CelestialCoords>({ ra: '18h 36m', dec: '+38°47′' })
-const projectedLabels = ref<ProjectedLabelBox[]>([])
-const sceneFailed = ref(false)
-
-let controller: GalaxySceneController | null = null
-let tourTimer: number | null = null
-let tourIndex = 0
 
 const cardMap = computed(() => new Map(props.loveCards.map((c) => [`card-${c.id}`, c])))
 const cocktailMap = computed(() => new Map(props.cocktails.map((c) => [`cocktail-${c.id}`, c])))
@@ -102,9 +76,34 @@ const galaxyNodes = computed<GalaxyNodeInput[]>(() => {
   return nodes
 })
 
-const currentModeBadge = computed(
-  () => LAYOUT_MODES.find((m) => m.key === activeMode.value)?.badge ?? 'OBSERVATORY'
-)
+const {
+  activeMode,
+  searchQuery,
+  enabledEdges,
+  autoRotate,
+  autoTour,
+  hoveredNode,
+  selectedNode,
+  coords,
+  projectedLabels,
+  sceneFailed,
+  currentModeMeta,
+  switchMode,
+  toggleEdgeType,
+  toggleAutoRotate,
+  toggleAutoTour,
+  warpSerendipity,
+  focusStar,
+  clearSelection,
+  resetView
+} = useGalaxyObservatory({
+  containerRef,
+  nodes: galaxyNodes,
+  enableZoom: false,
+  autoInitOnMount: true
+})
+
+const currentModeBadge = computed(() => currentModeMeta.value.badge)
 
 const selectedCard = computed<PublicLoveCard | null>(() => {
   if (!selectedNode.value || selectedNode.value.kind !== 'card') return null
@@ -133,87 +132,6 @@ const pairedTarget = computed<{ key: string; label: string; name: string } | nul
     : null
 })
 
-function switchMode(mode: GalaxyLayoutMode) {
-  activeMode.value = mode
-  controller?.setMode(mode)
-}
-
-function toggleEdgeType(type: GalaxyEdgeType) {
-  const next = new Set(enabledEdges.value)
-  if (next.has(type)) {
-    next.delete(type)
-  } else {
-    next.add(type)
-  }
-  enabledEdges.value = next
-  controller?.setFilter({
-    query: searchQuery.value,
-    visibleEdgeTypes: next
-  })
-}
-
-function toggleAutoRotate() {
-  autoRotate.value = !autoRotate.value
-  controller?.setAutoRotate(autoRotate.value)
-}
-
-function stopTour() {
-  if (tourTimer !== null) {
-    window.clearInterval(tourTimer)
-    tourTimer = null
-  }
-  autoTour.value = false
-}
-
-function stepTour() {
-  const list = galaxyNodes.value
-  if (list.length === 0) return
-  const target = list[tourIndex % list.length]
-  tourIndex = (tourIndex + 1) % list.length
-  controller?.focusNode(target.key)
-}
-
-function toggleAutoTour() {
-  if (autoTour.value) {
-    stopTour()
-    return
-  }
-  if (galaxyNodes.value.length === 0) return
-  autoTour.value = true
-  stepTour()
-  tourTimer = window.setInterval(stepTour, 5200)
-}
-
-function warpSerendipity() {
-  stopTour()
-  const list = galaxyNodes.value
-  if (list.length === 0) return
-  const candidates = list.filter((n) => n.key !== selectedNode.value?.key)
-  const pool = candidates.length > 0 ? candidates : list
-  const pick = pool[Math.floor(Math.random() * pool.length)]
-  controller?.focusNode(pick.key)
-}
-
-function focusStar(key: string) {
-  stopTour()
-  controller?.focusNode(key)
-}
-
-function clearSelection() {
-  stopTour()
-  controller?.focusNode(null)
-}
-
-function resetView() {
-  stopTour()
-  searchQuery.value = ''
-  controller?.setFilter({
-    query: '',
-    visibleEdgeTypes: enabledEdges.value
-  })
-  controller?.resetCamera()
-}
-
 function openSelectedModal() {
   if (selectedCard.value) {
     emit('select-card', selectedCard.value)
@@ -221,57 +139,6 @@ function openSelectedModal() {
     emit('select-cocktail', selectedCocktail.value)
   }
 }
-
-watch(searchQuery, (q) => {
-  controller?.setFilter({
-    query: q,
-    visibleEdgeTypes: enabledEdges.value
-  })
-})
-
-watch(
-  galaxyNodes,
-  (nodes) => {
-    controller?.setData(nodes)
-  },
-  { flush: 'post' }
-)
-
-onMounted(() => {
-  if (!containerRef.value) return
-  try {
-    controller = new GalaxySceneController(containerRef.value, {
-      enableZoom: false,
-      initialMode: activeMode.value,
-      onHoverChange: (node) => {
-        hoveredNode.value = node
-      },
-      onSelectChange: (node) => {
-        selectedNode.value = node
-      },
-      onCoordsChange: (nextCoords) => {
-        coords.value = nextCoords
-      },
-      onLabelsUpdate: (labels) => {
-        projectedLabels.value = labels
-      },
-      onManualInteract: () => {
-        if (autoTour.value) {
-          stopTour()
-        }
-      }
-    })
-    controller.setData(galaxyNodes.value)
-  } catch {
-    sceneFailed.value = true
-  }
-})
-
-onUnmounted(() => {
-  stopTour()
-  controller?.dispose()
-  controller = null
-})
 </script>
 
 <template>

@@ -1,0 +1,361 @@
+@use './tokens' as *;
+
+// === Shared Portal Icons, Sections, Toolbars, Filters & Skeletons ===
+.ico {
+  width: 15px;
+  height: 15px;
+}
+
+.ico-sm {
+  width: 14px;
+  height: 14px;
+}
+
+.ico-lg {
+  width: 20px;
+  height: 20px;
+}
+
+.portal-section {
+  padding: 72px 32px;
+  scroll-margin-top: 76px;
+  border-bottom: 1px solid $border;
+
+  > * {
+    max-width: 1216px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  &.section-band {
+    background: rgba(20, 18, 16, 0.36);
+  }
+}
+
+.section-head {
+  margin-bottom: 32px;
+
+  &.split {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .section-eyebrow {
+    margin-bottom: 8px;
+
+    span {
+      font-family: $mono;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      color: $gold;
+      text-transform: uppercase;
+    }
+  }
+
+  h2 {
+    font-family: $serif;
+    font-size: clamp(26px, 3vw, 36px);
+    font-weight: 600;
+    margin: 0 0 8px;
+    color: $ivory;
+  }
+
+  p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: $muted;
+    max-width: 520px;
+  }
+}
+
+.section-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.section-search {
+  position: relative;
+  width: 268px;
+  max-width: 100%;
+
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 15px;
+    color: $dim;
+  }
+
+  input {
+    width: 100%;
+    height: 38px;
+    padding: 0 14px 0 36px;
+    border-radius: 6px;
+    border: 1px solid $border;
+    background: $elevated;
+    color: $ivory;
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.2s ease;
+
+    &::placeholder {
+      color: $dim;
+    }
+
+    &:focus {
+      border-color: rgba($gold, 0.6);
+    }
+  }
+}
+
+.section-primary-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 6px;
+  border: none;
+  background: $gold;
+  color: $on-primary;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+
+  &:hover {
+    background: $gold-hover;
+  }
+}
+
+.section-outline-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 6px;
+  border: 1px solid rgba($gold, 0.48);
+  background: transparent;
+  color: $gold;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: $gold;
+    color: $on-primary;
+  }
+}
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-bottom: 20px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid rgba($border, 0.8);
+}
+
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 15px;
+  border-radius: 999px;
+  border: 1px solid $border;
+  background: $elevated;
+  color: $muted;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  .spirit-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+  }
+
+  &:hover {
+    color: $ivory;
+    border-color: rgba($gold, 0.45);
+  }
+
+  &.active {
+    background: $gold;
+    border-color: $gold;
+    color: $on-primary;
+    font-weight: 600;
+  }
+}
+
+.sort-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: $dim;
+
+  .sort-label {
+    font-family: $mono;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+  }
+
+  .sort-sep {
+    color: $border;
+  }
+
+  .sort-link {
+    border: none;
+    background: transparent;
+    color: $dim;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px 4px;
+    transition: color 0.2s ease;
+
+    &:hover {
+      color: $ivory;
+    }
+
+    &.active {
+      color: $gold;
+      font-weight: 600;
+    }
+  }
+}
+
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: $mono;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: $dim;
+}
+
+.like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba($rose, 0.34);
+  background: rgba($rose, 0.1);
+  color: $rose-soft;
+  font-family: $mono;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover,
+  &.liked {
+    background: $rose;
+    border-color: $rose;
+    color: #fff;
+  }
+}
+
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+
+  &.two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.skeleton-card {
+  height: 220px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, $surface 25%, $elevated 50%, $surface 75%);
+  background-size: 200% 100%;
+  border: 1px solid $border;
+  animation: shimmer 1.4s infinite;
+
+  &.tall {
+    height: 280px;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 52px 24px;
+  border-radius: 12px;
+  background: $surface;
+  border: 1px dashed $border;
+
+  p {
+    margin: 0 0 16px;
+    color: $muted;
+    font-size: 13.5px;
+  }
+
+  .reset-btn {
+    padding: 8px 20px;
+    border-radius: 6px;
+    border: 1px solid rgba($gold, 0.45);
+    background: transparent;
+    color: $gold;
+    font-size: 12.5px;
+    cursor: pointer;
+
+    &:hover {
+      background: $gold;
+      color: $on-primary;
+    }
+  }
+}
+
+@media (max-width: 1080px) {
+  .skeleton-grid.two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .portal-section {
+    padding: 48px 18px;
+  }
+
+  .skeleton-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-tools,
+  .section-search {
+    width: 100%;
+  }
+}

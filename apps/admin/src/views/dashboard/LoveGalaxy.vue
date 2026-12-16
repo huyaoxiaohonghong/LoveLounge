@@ -295,22 +295,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import MicroIcon from '@/components/MicroIcon.vue'
 import { message } from 'ant-design-vue'
-import type {
-  CelestialCoords,
-  GalaxyEdgeType,
-  GalaxyLayoutMode,
-  GalaxyNodeInput,
-  ProjectedLabelBox
-} from '@lovelounge/shared'
+import type { GalaxyNodeInput } from '@lovelounge/shared'
 import { getLoveCardGalaxyData, likeLoveCard, type LoveCard } from '@/api/loveCard'
 import { getCocktailGalaxyData, likeCocktailCreation, type CocktailCreation } from '@/api/cocktail'
 import { getDashboardOverview } from '@/api/system'
 import { resolveAssetUrl } from '@/utils/request'
-import { GalaxySceneController } from '@lovelounge/ui/galaxyScene'
+import {
+  GALAXY_EDGE_FILTERS,
+  GALAXY_LAYOUT_MODES,
+  useGalaxyObservatory
+} from '@lovelounge/ui/useGalaxyObservatory'
 import DashboardKpiStrip from '@/components/DashboardKpiStrip.vue'
 import DashboardAnalyticsRow from '@/components/DashboardAnalyticsRow.vue'
 import type { AdminDashboardOverview } from '@/types'
@@ -328,18 +326,8 @@ interface GalaxyItem {
   senderName?: string
 }
 
-const LAYOUT_MODES: Array<{ key: GalaxyLayoutMode; label: string; badge: string }> = [
-  { key: 'spiral', label: '旋臂星系', badge: 'LOG SPIRAL' },
-  { key: 'constellation', label: '语义星座', badge: '3D GRAPH' },
-  { key: 'orbital', label: '烈酒行星仪', badge: 'ORRERY' },
-  { key: 'helix', label: '时光双螺旋', badge: 'DNA HELIX' }
-]
-
-const EDGE_FILTERS: Array<{ key: GalaxyEdgeType; label: string }> = [
-  { key: 'pairing', label: '配对' },
-  { key: 'spirit', label: '基酒' },
-  { key: 'style', label: '风格' }
-]
+const LAYOUT_MODES = GALAXY_LAYOUT_MODES
+const EDGE_FILTERS = GALAXY_EDGE_FILTERS.map((e) => ({ key: e.key, label: e.shortLabel }))
 
 const router = useRouter()
 
@@ -347,24 +335,11 @@ const overview = ref<AdminDashboardOverview | null>(null)
 const loveCards = ref<LoveCard[]>([])
 const cocktails = ref<CocktailCreation[]>([])
 const activeType = ref<'all' | 'card' | 'cocktail'>('all')
-const activeMode = ref<GalaxyLayoutMode>('spiral')
-const searchQuery = ref('')
-const enabledEdges = ref<Set<GalaxyEdgeType>>(new Set(['pairing', 'spirit', 'style']))
 const loading = ref(true)
-const webglError = ref(false)
-const autoRotate = ref(true)
-const autoTour = ref(false)
-const hoveredNode = ref<GalaxyNodeInput | null>(null)
-const dockedNode = ref<GalaxyNodeInput | null>(null)
 const selectedItem = ref<GalaxyItem | null>(null)
 const detailVisible = ref(false)
-const coords = ref<CelestialCoords>({ ra: '18h 36m', dec: '+38°47′' })
-const projectedLabels = ref<ProjectedLabelBox[]>([])
 
 const containerRef = ref<HTMLElement>()
-let controller: GalaxySceneController | null = null
-let tourTimer: number | null = null
-let tourIndex = 0
 
 const cardById = computed(() => new Map(loveCards.value.map((c) => [c.id, c])))
 const cocktailById = computed(() => new Map(cocktails.value.map((c) => [c.id, c])))
@@ -431,9 +406,35 @@ const galaxyNodes = computed<GalaxyNodeInput[]>(() => {
 // Stable structural signature so liking a star doesn't rebuild the scene
 const planetSignature = computed(() => galaxyNodes.value.map((n) => n.key).join('|'))
 
-const currentModeMeta = computed(
-  () => LAYOUT_MODES.find((m) => m.key === activeMode.value) ?? LAYOUT_MODES[0]
-)
+const {
+  activeMode,
+  searchQuery,
+  enabledEdges,
+  autoRotate,
+  autoTour,
+  hoveredNode,
+  selectedNode: dockedNode,
+  coords,
+  projectedLabels,
+  sceneFailed: webglError,
+  currentModeMeta,
+  initScene,
+  switchMode,
+  toggleEdgeType,
+  toggleAutoRotate,
+  toggleAutoTour,
+  warpSerendipity,
+  focusStar,
+  clearSelection,
+  resetView: resetCamera
+} = useGalaxyObservatory({
+  containerRef,
+  nodes: galaxyNodes,
+  dataWatchSource: planetSignature,
+  enableZoom: true,
+  autoInitOnMount: false,
+  onInitError: (err) => console.warn('Admin WebGL init failed:', err)
+})
 
 const totalItems = computed(() => galaxyNodes.value.length)
 const totalLikes = computed(
@@ -506,72 +507,6 @@ const fetchData = async () => {
   }
 }
 
-const switchMode = (mode: GalaxyLayoutMode) => {
-  activeMode.value = mode
-  controller?.setMode(mode)
-}
-
-const toggleEdgeType = (type: GalaxyEdgeType) => {
-  const next = new Set(enabledEdges.value)
-  if (next.has(type)) {
-    next.delete(type)
-  } else {
-    next.add(type)
-  }
-  enabledEdges.value = next
-  controller?.setFilter({
-    query: searchQuery.value,
-    visibleEdgeTypes: next
-  })
-}
-
-const stopTour = () => {
-  if (tourTimer !== null) {
-    window.clearInterval(tourTimer)
-    tourTimer = null
-  }
-  autoTour.value = false
-}
-
-const stepTour = () => {
-  const list = galaxyNodes.value
-  if (list.length === 0) return
-  const target = list[tourIndex % list.length]
-  tourIndex = (tourIndex + 1) % list.length
-  controller?.focusNode(target.key)
-}
-
-const toggleAutoTour = () => {
-  if (autoTour.value) {
-    stopTour()
-    return
-  }
-  if (galaxyNodes.value.length === 0) return
-  autoTour.value = true
-  stepTour()
-  tourTimer = window.setInterval(stepTour, 5200)
-}
-
-const warpSerendipity = () => {
-  stopTour()
-  const list = galaxyNodes.value
-  if (list.length === 0) return
-  const candidates = list.filter((n) => n.key !== dockedNode.value?.key)
-  const pool = candidates.length > 0 ? candidates : list
-  const pick = pool[Math.floor(Math.random() * pool.length)]
-  controller?.focusNode(pick.key)
-}
-
-const focusStar = (key: string) => {
-  stopTour()
-  controller?.focusNode(key)
-}
-
-const clearSelection = () => {
-  stopTour()
-  controller?.focusNode(null)
-}
-
 const openDockedModal = () => {
   if (!dockedNode.value) return
   if (dockedNode.value.kind === 'card' && dockedCard.value) {
@@ -604,75 +539,9 @@ const openDockedModal = () => {
   }
 }
 
-const initScene = () => {
-  if (!containerRef.value) return
-  try {
-    controller = new GalaxySceneController(containerRef.value, {
-      enableZoom: true,
-      initialMode: activeMode.value,
-      onHoverChange: (node) => {
-        hoveredNode.value = node
-      },
-      onSelectChange: (node) => {
-        dockedNode.value = node
-      },
-      onCoordsChange: (nextCoords) => {
-        coords.value = nextCoords
-      },
-      onLabelsUpdate: (labels) => {
-        projectedLabels.value = labels
-      },
-      onManualInteract: () => {
-        if (autoTour.value) stopTour()
-      }
-    })
-    controller.setData(galaxyNodes.value)
-  } catch (err) {
-    console.warn('Admin WebGL init failed:', err)
-    webglError.value = true
-  }
-}
-
-const toggleAutoRotate = () => {
-  autoRotate.value = !autoRotate.value
-  controller?.setAutoRotate(autoRotate.value)
-}
-
-const resetCamera = () => {
-  stopTour()
-  searchQuery.value = ''
-  controller?.setFilter({
-    query: '',
-    visibleEdgeTypes: enabledEdges.value
-  })
-  controller?.resetCamera()
-}
-
-watch(searchQuery, (q) => {
-  controller?.setFilter({
-    query: q,
-    visibleEdgeTypes: enabledEdges.value
-  })
-})
-
-watch(planetSignature, () => {
-  controller?.setData(galaxyNodes.value)
-})
-
-let isUnmounted = false
-
 onMounted(async () => {
   await fetchData()
-  if (!isUnmounted) {
-    initScene()
-  }
-})
-
-onUnmounted(() => {
-  isUnmounted = true
-  stopTour()
-  controller?.dispose()
-  controller = null
+  initScene()
 })
 </script>
 
