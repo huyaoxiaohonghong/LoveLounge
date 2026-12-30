@@ -1,10 +1,10 @@
 import { Hono, type Context } from 'hono'
 import type { FileStats, FileUploadResult, SysConfig } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
-import { formatFileSize } from '../lib/crypto'
+import { formatFileSize, redactSecrets } from '../lib/crypto'
 import { escapeLike, mapCmsFile, parsePagination, parsePositiveId } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
-import { CACHE_KEYS, kvDelete, kvGetJson } from '../lib/cache'
+import { CACHE_KEYS, checkAndBumpUserAiLimit, kvDelete, kvGetJson } from '../lib/cache'
 import { authMiddleware, isAdmin, requirePermission } from '../middleware/auth'
 import {
   deleteFromR2,
@@ -262,6 +262,10 @@ files.post('/generate-image', requirePermission('content:file:add'), async (c) =
   const body = (await c.req.json().catch(() => ({}))) as { prompt?: string }
   const prompt = body.prompt?.trim()
   if (!prompt) return fail(c, '请输入图片描述', 400)
+  if (prompt.length > 1500) return fail(c, '图片描述不能超过 1500 字', 400)
+  if (!(await checkAndBumpUserAiLimit(c.env.CACHE, user.userId))) {
+    return fail(c, 'AI 生成请求过于频繁，请稍后再试', 429, 429)
+  }
 
   try {
     const imgRes = await callImageGenerationApi(c.env, user.userId, prompt)
@@ -272,7 +276,7 @@ files.post('/generate-image', requirePermission('content:file:add'), async (c) =
     await kvDelete(c.env.CACHE, CACHE_KEYS.dashboardOverview)
     return ok(c, { ...saved, imageUrl: saved.url, prompt }, 'AI 图片生成成功并已保存至媒体库')
   } catch (err) {
-    return fail(c, err instanceof Error ? err.message : 'AI 图片生成失败', 500)
+    return fail(c, err instanceof Error ? redactSecrets(err.message) : 'AI 图片生成失败', 500)
   }
 })
 

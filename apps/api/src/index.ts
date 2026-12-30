@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import type { AppEnv } from './types/env'
+import { redactSecrets } from './lib/crypto'
 import { fail, ok } from './lib/response'
 import { auditLogMiddleware } from './middleware/audit'
 import authRoutes from './routes/auth'
@@ -42,12 +43,26 @@ app.use(
       return ''
     },
     allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'Authorization'],
+    allowHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
     exposeHeaders: ['Content-Length', 'ETag'],
     credentials: true,
     maxAge: 86400
   })
 )
+
+// Baseline API security response headers
+app.use('/api/*', async (c, next) => {
+  await next()
+  if (!c.res.headers.has('X-Content-Type-Options')) {
+    c.res.headers.set('X-Content-Type-Options', 'nosniff')
+  }
+  if (!c.res.headers.has('X-Frame-Options')) {
+    c.res.headers.set('X-Frame-Options', 'DENY')
+  }
+  if (!c.res.headers.has('Referrer-Policy')) {
+    c.res.headers.set('Referrer-Policy', 'no-referrer')
+  }
+})
 
 // Audit logging for mutating API requests
 app.use('/api/*', auditLogMiddleware)
@@ -129,17 +144,18 @@ app.route('/api/system', systemRoutes)
 app.notFound((c) => fail(c, '请求的接口不存在', 404, 404))
 
 app.onError((err, c) => {
+  const safeError = redactSecrets(err.message || String(err))
   console.error(
     JSON.stringify({
       level: 'error',
       service: 'lovelounge-api',
       method: c.req.method,
       path: new URL(c.req.url).pathname,
-      error: err.message || String(err)
+      error: safeError
     })
   )
   const message =
-    c.env.APP_ENV === 'production' ? '服务器内部错误' : err.message || '服务器内部错误'
+    c.env.APP_ENV === 'production' ? '服务器内部错误' : safeError || '服务器内部错误'
   return fail(c, message, 500, 500)
 })
 

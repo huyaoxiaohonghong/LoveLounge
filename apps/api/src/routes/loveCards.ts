@@ -2,9 +2,18 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import type { LoveCard, OptimizeMessageStyle } from '@lovelounge/shared'
 import type { AppEnv } from '../types/env'
+import { redactSecrets } from '../lib/crypto'
 import { escapeLike, mapLoveCard, parsePagination, parsePositiveId } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
-import { CACHE_KEYS, invalidateLoveCardCache, kvDelete, kvGetJson, kvSetJson } from '../lib/cache'
+import {
+  CACHE_KEYS,
+  checkAndBumpUserAiLimit,
+  invalidateLoveCardCache,
+  kvDelete,
+  kvGetJson,
+  kvPutWithTtl,
+  kvSetJson
+} from '../lib/cache'
 import { authMiddleware, isAdmin, requirePermission } from '../middleware/auth'
 import { optimizeLoveMessage } from '../services/ai'
 
@@ -53,15 +62,22 @@ loveCards.get('/galaxy', async (c) => {
 loveCards.post('/optimize-message', requirePermission('love:card:add'), async (c) => {
   const user = c.get('user')!
   const body = (await c.req.json().catch(() => ({}))) as { message?: string; style?: OptimizeMessageStyle }
-  if (!body.message?.trim()) {
+  const trimmed = body.message?.trim() ?? ''
+  if (!trimmed) {
     return fail(c, '留言内容不能为空', 400)
+  }
+  if (trimmed.length > 2000) {
+    return fail(c, '留言内容不能超过 2000 字', 400)
+  }
+  if (!(await checkAndBumpUserAiLimit(c.env.CACHE, user.userId))) {
+    return fail(c, 'AI 润色请求过于频繁，请稍后再试', 429, 429)
   }
 
   try {
-    const result = await optimizeLoveMessage(c.env, user.userId, body.message.trim(), body.style || 'romantic')
+    const result = await optimizeLoveMessage(c.env, user.userId, trimmed, body.style || 'romantic')
     return ok(c, result, '留言优化成功')
   } catch (err) {
-    return fail(c, err instanceof Error ? err.message : 'AI 优化失败', 500)
+    return fail(c, err instanceof Error ? redactSecrets(err.message) : 'AI 优化失败', 500)
   }
 })
 
@@ -262,15 +278,32 @@ loveCards.delete('/:id', requirePermission('love:card:delete'), async (c) => {
 
 // POST /api/love-cards/:id/like
 loveCards.post('/:id/like', async (c) => {
+  const user = c.get('user')!
   const id = parsePositiveId(c.req.param('id'))
   if (!id) return fail(c, '无效的卡片 ID', 400)
 
-  const res = await c.env.DB.prepare('UPDATE love_card SET like_count = like_count + 1 WHERE id = ?')
+  const existing = await c.env.DB.prepare(
+    'SELECT id, user_id, status FROM love_card WHERE id = ?'
+  )
+    .bind(id)
+    .first<{ id: number; user_id: number; status: number }>()
+  if (!existing) return fail(c, '卡片不存在', 404)
+  if (Number(existing.status) !== 1 && Number(existing.user_id) !== user.userId && !isAdmin(user)) {
+    return fail(c, '无法点赞他人未公开的恋爱卡片', 403, 403)
+  }
+
+  const limitKey = CACHE_KEYS.userLikeLimit('card', id, user.userId)
+  if (await c.env.CACHE.get(limitKey)) {
+    return fail(c, '刚刚已经点过赞啦，请稍后再试', 429, 429)
+  }
+
+  await c.env.DB.prepare('UPDATE love_card SET like_count = like_count + 1 WHERE id = ?')
     .bind(id)
     .run()
-  if ((res.meta.changes ?? 0) === 0) return fail(c, '卡片不存在', 404)
-
-  await invalidateLoveCardCache(c.env.CACHE)
+  await Promise.all([
+    kvPutWithTtl(c.env.CACHE, limitKey, '1', 60),
+    invalidateLoveCardCache(c.env.CACHE)
+  ])
   return ok(c, null, '点赞成功')
 })
 

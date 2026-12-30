@@ -17,8 +17,16 @@ import { formatFileSize } from './crypto'
 import { formatShanghaiDateTime } from './time'
 
 export function parsePagination(query: Record<string, string | undefined>) {
-  const current = Math.max(1, Number(query.current) || 1)
-  const size = Math.min(100, Math.max(1, Number(query.size) || 10))
+  const rawCurrent = Number(query.current)
+  const rawSize = Number(query.size)
+  const current =
+    Number.isFinite(rawCurrent) && rawCurrent >= 1
+      ? Math.min(10_000, Math.trunc(rawCurrent))
+      : 1
+  const size =
+    Number.isFinite(rawSize) && rawSize >= 1
+      ? Math.min(100, Math.trunc(rawSize))
+      : 10
   const offset = (current - 1) * size
   return { current, size, offset }
 }

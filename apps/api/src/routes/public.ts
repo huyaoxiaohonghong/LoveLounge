@@ -34,6 +34,7 @@ import {
   HUMAN_PASS_COOKIE_NAME,
   isTurnstileEnforced,
   readCookie,
+  resolveEffectiveHostname,
   signHumanPass,
   verifyHumanPass,
   verifyTurnstileToken,
@@ -404,11 +405,7 @@ publicRoutes.post('/mood-match', async (c) => {
   const aiLimitKey = CACHE_KEYS.publicMoodAiLimit(ip)
   let canUseAi = !(await c.env.CACHE.get(aiLimitKey))
   if (canUseAi && isTurnstileEnforced(c.env)) {
-    const reqHost = (c.req.header('X-Forwarded-Host') || new URL(c.req.url).hostname)
-      .split(',')[0]
-      .trim()
-      .toLowerCase()
-      .split(':')[0]
+    const reqHost = resolveEffectiveHostname(c, 'web')
     const cookieVal = readCookie(c.req.header('Cookie'), HUMAN_PASS_COOKIE_NAME)
     const verifiedPass = cookieVal
       ? await verifyHumanPass(cookieVal, 'web', c.env, reqHost)
@@ -677,11 +674,7 @@ publicRoutes.get('/turnstile/status', async (c) => {
     })
   }
 
-  const reqHost = (c.req.header('X-Forwarded-Host') || new URL(c.req.url).hostname)
-    .split(',')[0]
-    .trim()
-    .toLowerCase()
-    .split(':')[0]
+  const reqHost = resolveEffectiveHostname(c, scope)
   const cookieValue = readCookie(c.req.header('Cookie'), HUMAN_PASS_COOKIE_NAME)
   const verifiedPayload = cookieValue
     ? await verifyHumanPass(cookieValue, scope, c.env, reqHost)

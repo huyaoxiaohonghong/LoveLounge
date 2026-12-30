@@ -6,6 +6,7 @@ import {
   generatePkcePair,
   getEncryptionKey,
   getJwtSecret,
+  redactSecrets,
   signOAuthState,
   verifyOAuthState
 } from '../lib/crypto'
@@ -57,7 +58,7 @@ async function exchangeCodeAndPersist(
 
   if (!tokenResp.ok) {
     const errText = await tokenResp.text().catch(() => tokenResp.statusText)
-    throw new Error(`Google Token 交换失败: ${errText.slice(0, 200)}`)
+    throw new Error(`Google Token 交换失败: ${redactSecrets(errText).slice(0, 200)}`)
   }
 
   const tokens = (await tokenResp.json()) as {
@@ -151,7 +152,9 @@ geminiOAuth.get('/callback', async (c) => {
     await exchangeCodeAndPersist(c.env, verified.userId, code, pkce.codeVerifier)
     return c.redirect(`${frontendUrl}/system/ai-config?oauth=success`)
   } catch (err) {
-    const msg = encodeURIComponent(err instanceof Error ? err.message : 'OAuth 授权失败')
+    const msg = encodeURIComponent(
+      redactSecrets(err instanceof Error ? err.message : 'OAuth 授权失败').slice(0, 200)
+    )
     return c.redirect(`${frontendUrl}/system/ai-config?oauth=error&message=${msg}`)
   }
 })
@@ -205,7 +208,7 @@ geminiOAuth.post('/callback', authMiddleware, requirePermission('system:config:e
     await exchangeCodeAndPersist(c.env, user.userId, body.code.trim(), body.codeVerifier ?? null)
     return ok(c, null, 'OAuth 授权成功')
   } catch (err) {
-    return fail(c, err instanceof Error ? err.message : 'OAuth 授权失败', 500)
+    return fail(c, err instanceof Error ? redactSecrets(err.message) : 'OAuth 授权失败', 500)
   }
 })
 
@@ -274,6 +277,13 @@ geminiOAuth.get('/models', requirePermission('system:config:query'), async (c) =
 geminiOAuth.post('/save-models', requirePermission('system:config:edit'), async (c) => {
   const user = c.get('user')!
   const body = (await c.req.json().catch(() => ({}))) as { textModel?: string; imageModel?: string }
+  const modelPattern = /^[A-Za-z0-9._:-]{1,120}$/
+  const textModel = body.textModel?.trim() || null
+  const imageModel = body.imageModel?.trim() || null
+
+  if ((textModel && !modelPattern.test(textModel)) || (imageModel && !modelPattern.test(imageModel))) {
+    return fail(c, '模型标识格式不合法', 400)
+  }
 
   await c.env.DB.prepare(
     `UPDATE gemini_oauth_config
@@ -282,7 +292,7 @@ geminiOAuth.post('/save-models', requirePermission('system:config:edit'), async 
          update_time = datetime('now')
      WHERE user_id = ?`
   )
-    .bind(body.textModel ?? null, body.imageModel ?? null, user.userId)
+    .bind(textModel, imageModel, user.userId)
     .run()
 
   return ok(c, null, 'OAuth 模型配置已保存')

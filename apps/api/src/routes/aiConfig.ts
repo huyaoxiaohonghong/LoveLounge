@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import type { AppEnv } from '../types/env'
 import { parsePagination } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
-import { authMiddleware, requirePermission } from '../middleware/auth'
+import { authMiddleware, isAdmin, requirePermission } from '../middleware/auth'
 import { getPublicAIConfigs, saveAIConfig, testAIConnection } from '../services/ai'
 import { formatShanghaiDateTime } from '../lib/time'
 
@@ -43,25 +43,37 @@ aiConfig.post('/save', requirePermission('system:config:edit'), async (c) => {
     return fail(c, '配置类型必须为 text 或 image', 400)
   }
 
-  await saveAIConfig(c.env, {
-    type: body.type,
-    baseUrl: body.baseUrl ?? '',
-    apiKey: body.apiKey,
-    model: body.model
-  })
-  return ok(c, null, 'AI 配置已加密保存')
+  try {
+    await saveAIConfig(c.env, {
+      type: body.type,
+      baseUrl: body.baseUrl ?? '',
+      apiKey: body.apiKey,
+      model: body.model
+    })
+    return ok(c, null, 'AI 配置已加密保存')
+  } catch (err) {
+    return fail(c, err instanceof Error ? err.message : 'AI 配置保存失败', 400)
+  }
 })
 
 // GET /api/system/ai-config/logs
 aiConfig.get('/logs', requirePermission('system:config:query'), async (c) => {
+  const user = c.get('user')!
+  const admin = isAdmin(user)
   const { current, size, offset } = parsePagination(c.req.query())
-  const countRow = await c.env.DB.prepare('SELECT COUNT(*) as total FROM ai_generation_log').first<{
-    total: number
-  }>()
-  const rows = await c.env.DB.prepare(
-    'SELECT * FROM ai_generation_log ORDER BY create_time DESC, id DESC LIMIT ? OFFSET ?'
+
+  const whereSql = admin ? '' : 'WHERE user_id = ?'
+  const whereParams = admin ? [] : [user.userId]
+
+  const countRow = await c.env.DB.prepare(
+    `SELECT COUNT(*) as total FROM ai_generation_log ${whereSql}`
   )
-    .bind(size, offset)
+    .bind(...whereParams)
+    .first<{ total: number }>()
+  const rows = await c.env.DB.prepare(
+    `SELECT * FROM ai_generation_log ${whereSql} ORDER BY create_time DESC, id DESC LIMIT ? OFFSET ?`
+  )
+    .bind(...whereParams, size, offset)
     .all<Record<string, unknown>>()
 
   const records = rows.results.map((r) => ({

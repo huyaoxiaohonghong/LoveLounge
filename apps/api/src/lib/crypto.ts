@@ -107,6 +107,10 @@ async function importHmacKey(secret: string): Promise<CryptoKey> {
   )
 }
 
+async function importScopedHmacKey(domain: string, secret: string): Promise<CryptoKey> {
+  return importHmacKey(`${domain}:${secret}`)
+}
+
 export async function signJwt(
   payload: Omit<JwtPayload, 'iat' | 'exp'>,
   secret: string,
@@ -133,6 +137,11 @@ export async function verifyJwt(token: string, secret: string): Promise<JwtPaylo
   const [headerB64, payloadB64, sigB64] = parts
 
   try {
+    const header = JSON.parse(decoder.decode(fromBase64Url(headerB64))) as { alg?: unknown }
+    if (!header || header.alg !== 'HS256') {
+      return null
+    }
+
     const key = await importHmacKey(secret)
     const sigBytes = fromBase64Url(sigB64)
     const valid = await crypto.subtle.verify(
@@ -145,7 +154,15 @@ export async function verifyJwt(token: string, secret: string): Promise<JwtPaylo
 
     const payload = JSON.parse(decoder.decode(fromBase64Url(payloadB64))) as JwtPayload
     const now = Math.floor(Date.now() / 1000)
-    if (!payload.exp || payload.exp < now || !payload.uid || !payload.jti) {
+    if (
+      !Number.isFinite(payload.exp) ||
+      payload.exp < now ||
+      !Number.isFinite(payload.iat) ||
+      !Number.isInteger(payload.uid) ||
+      payload.uid <= 0 ||
+      typeof payload.jti !== 'string' ||
+      payload.jti.length === 0
+    ) {
       return null
     }
     return payload
@@ -196,7 +213,7 @@ export async function generatePkcePair(): Promise<{ codeVerifier: string; codeCh
 export async function signOAuthState(userId: number, nonce: string, secret: string): Promise<string> {
   const payload = JSON.stringify({ uid: userId, nonce, ts: Date.now() })
   const payloadB64 = toBase64Url(payload)
-  const key = await importHmacKey(secret)
+  const key = await importScopedHmacKey('oauth-state', secret)
   const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(payloadB64))
   return `${payloadB64}.${toBase64Url(new Uint8Array(sig))}`
 }
@@ -211,7 +228,7 @@ export async function verifyOAuthState(
   const [payloadB64, sigB64] = parts
 
   try {
-    const key = await importHmacKey(secret)
+    const key = await importScopedHmacKey('oauth-state', secret)
     const valid = await crypto.subtle.verify(
       'HMAC',
       key,
@@ -225,7 +242,14 @@ export async function verifyOAuthState(
       nonce: string
       ts: number
     }
-    if (!parsed.uid || !parsed.nonce || Date.now() - parsed.ts > maxAgeMs) {
+    if (
+      !Number.isInteger(parsed.uid) ||
+      parsed.uid <= 0 ||
+      typeof parsed.nonce !== 'string' ||
+      !parsed.nonce ||
+      !Number.isFinite(parsed.ts) ||
+      Date.now() - parsed.ts > maxAgeMs
+    ) {
       return null
     }
     return { userId: parsed.uid, nonce: parsed.nonce }
@@ -235,6 +259,16 @@ export async function verifyOAuthState(
 }
 
 // ---------- Helpers ----------
+
+export function redactSecrets(input: string): string {
+  if (!input) return ''
+  return input
+    .replace(/([?&](?:key|api_key|apikey|token|access_token|refresh_token|client_secret)=)[^&\s"']+/gi, '$1***')
+    .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi, '$1***')
+    .replace(/\bAIza[0-9A-Za-z_-]{16,}\b/g, 'AIza***')
+    .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, 'sk-***')
+    .replace(/\bya29\.[0-9A-Za-z._-]+/g, 'ya29.***')
+}
 
 export function maskApiKey(apiKey: string): string {
   if (!apiKey) return ''

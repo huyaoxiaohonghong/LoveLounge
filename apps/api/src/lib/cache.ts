@@ -19,6 +19,8 @@ export const CACHE_KEYS = {
   publicViewLimit: (kind: string, id: number, ip: string) => `public:view:${kind}:${id}:${ip}`,
   publicCardSubmitLimit: (ip: string) => `public:submit:card:${ip}`,
   publicMoodAiLimit: (ip: string) => `public:mood_ai:${ip}`,
+  userLikeLimit: (kind: string, id: number, userId: number) => `user:like:${kind}:${id}:${userId}`,
+  userAiLimit: (userId: number) => `user:ai_rl:${userId}`,
   sysConfigs: 'sys:configs',
   aiModels: (type: string) => `ai:models:${type}`,
   oauthPkce: (nonce: string) => `oauth:pkce:${nonce}`
@@ -140,4 +142,25 @@ export async function invalidateCocktailCache(kv: KVNamespace): Promise<void> {
     CACHE_KEYS.portalData,
     CACHE_KEYS.dashboardOverview
   )
+}
+
+export async function checkAndBumpUserAiLimit(
+  kv: KVNamespace,
+  userId: number,
+  maxCalls = 20,
+  windowSeconds = 300
+): Promise<boolean> {
+  const key = CACHE_KEYS.userAiLimit(userId)
+  const now = Date.now()
+  const existing = await kvGetJson<{ count: number; expiresAt: number }>(kv, key)
+  if (existing && existing.expiresAt > now) {
+    if (existing.count >= maxCalls) {
+      return false
+    }
+    const remainingSec = Math.max(MIN_KV_TTL_SECONDS, Math.ceil((existing.expiresAt - now) / 1000))
+    await kvSetJson(kv, key, { count: existing.count + 1, expiresAt: existing.expiresAt }, remainingSec)
+    return true
+  }
+  await kvSetJson(kv, key, { count: 1, expiresAt: now + windowSeconds * 1000 }, windowSeconds)
+  return true
 }

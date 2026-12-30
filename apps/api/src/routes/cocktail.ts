@@ -1,7 +1,8 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import type { CocktailBase, CocktailCreation, CocktailIngredient } from '@lovelounge/shared'
-import type { AppEnv } from '../types/env'
+import type { AppEnv, AuthContextUser } from '../types/env'
+import { redactSecrets } from '../lib/crypto'
 import {
   escapeLike,
   mapCocktailBase,
@@ -11,7 +12,14 @@ import {
   parsePositiveId
 } from '../lib/db'
 import { buildPageResult, fail, ok } from '../lib/response'
-import { CACHE_KEYS, invalidateCocktailCache, kvGetJson, kvSetJson } from '../lib/cache'
+import {
+  CACHE_KEYS,
+  checkAndBumpUserAiLimit,
+  invalidateCocktailCache,
+  kvGetJson,
+  kvPutWithTtl,
+  kvSetJson
+} from '../lib/cache'
 import { authMiddleware, isAdmin, requirePermission } from '../middleware/auth'
 import { generateCocktailArtwork } from '../services/ai'
 
@@ -40,9 +48,28 @@ const creationSchema = z.object({
     .optional()
     .default(''),
   imagePrompt: z.string().max(2000).optional().default(''),
-  loveCardId: z.number().int().nullable().optional(),
+  loveCardId: z.number().int().positive('关联卡片 ID 无效').nullable().optional(),
   status: z.number().int().min(0).max(1).optional().default(1)
 })
+
+async function validatePairedLoveCard(
+  db: D1Database,
+  user: AuthContextUser,
+  loveCardId: number | null | undefined
+): Promise<{ status: 400 | 403; message: string } | null> {
+  if (loveCardId == null) return null
+  const card = await db
+    .prepare('SELECT id, user_id, status FROM love_card WHERE id = ?')
+    .bind(loveCardId)
+    .first<{ id: number; user_id: number; status: number }>()
+  if (!card) {
+    return { status: 400, message: '关联的恋爱卡片不存在' }
+  }
+  if (Number(card.status) !== 1 && Number(card.user_id) !== user.userId && !isAdmin(user)) {
+    return { status: 403, message: '无权关联他人未公开的恋爱卡片' }
+  }
+  return null
+}
 
 async function getBasesCached(env: AppEnv['Bindings']): Promise<CocktailBase[]> {
   const cached = await kvGetJson<CocktailBase[]>(env.CACHE, CACHE_KEYS.cocktailBases)
@@ -430,6 +457,11 @@ cocktail.post('/creations', requirePermission('cocktail:creation:add'), async (c
   if (!parsed.success) return fail(c, parsed.error.errors[0]?.message || '参数错误', 400)
 
   const d = parsed.data
+  const cardErr = await validatePairedLoveCard(c.env.DB, user, d.loveCardId)
+  if (cardErr) {
+    return fail(c, cardErr.message, cardErr.status, cardErr.status)
+  }
+
   const res = await c.env.DB.prepare(
     `INSERT INTO cocktail_creation
      (user_id, name, description, base_id, ingredients, image_url, image_prompt, love_card_id, status)
@@ -496,6 +528,12 @@ cocktail.put('/creations/:id', requirePermission('cocktail:creation:edit'), asyn
 
   const d = parsed.data
   const hasLoveCardId = Object.prototype.hasOwnProperty.call(body ?? {}, 'loveCardId')
+  if (hasLoveCardId && d.loveCardId != null) {
+    const cardErr = await validatePairedLoveCard(c.env.DB, user, d.loveCardId)
+    if (cardErr) {
+      return fail(c, cardErr.message, cardErr.status, cardErr.status)
+    }
+  }
   await c.env.DB.prepare(
     `UPDATE cocktail_creation
      SET name = COALESCE(?, name),
@@ -548,27 +586,47 @@ cocktail.delete('/creations/:id', requirePermission('cocktail:creation:delete'),
 
 // POST /api/cocktail/creations/:id/like
 cocktail.post('/creations/:id/like', async (c) => {
+  const user = c.get('user')!
   const id = parsePositiveId(c.req.param('id'))
   if (!id) return fail(c, '无效的创作 ID', 400)
 
-  const res = await c.env.DB.prepare('UPDATE cocktail_creation SET like_count = like_count + 1 WHERE id = ?')
+  const existing = await c.env.DB.prepare(
+    'SELECT id, user_id, status FROM cocktail_creation WHERE id = ?'
+  )
+    .bind(id)
+    .first<{ id: number; user_id: number; status: number }>()
+  if (!existing) return fail(c, '创作不存在', 404)
+  if (Number(existing.status) !== 1 && Number(existing.user_id) !== user.userId && !isAdmin(user)) {
+    return fail(c, '无法点赞他人未公开的鸡尾酒创作', 403, 403)
+  }
+
+  const limitKey = CACHE_KEYS.userLikeLimit('cocktail', id, user.userId)
+  if (await c.env.CACHE.get(limitKey)) {
+    return fail(c, '刚刚已经点过赞啦，请稍后再试', 429, 429)
+  }
+
+  await c.env.DB.prepare('UPDATE cocktail_creation SET like_count = like_count + 1 WHERE id = ?')
     .bind(id)
     .run()
-  if ((res.meta.changes ?? 0) === 0) return fail(c, '创作不存在', 404)
-
-  await invalidateCocktailCache(c.env.CACHE)
+  await Promise.all([
+    kvPutWithTtl(c.env.CACHE, limitKey, '1', 60),
+    invalidateCocktailCache(c.env.CACHE)
+  ])
   return ok(c, null, '点赞成功')
 })
 
 // POST /api/cocktail/generate-image (Stateless AI generation -> saves directly to R2)
 cocktail.post('/generate-image', requirePermission('cocktail:creation:add'), async (c) => {
   const user = c.get('user')!
+  if (!(await checkAndBumpUserAiLimit(c.env.CACHE, user.userId))) {
+    return fail(c, 'AI 生成请求过于频繁，请稍后再试', 429, 429)
+  }
   const body = (await c.req.json().catch(() => ({}))) as Partial<CocktailCreation>
   try {
     const result = await generateCocktailArtwork(c.env, user.userId, body)
     return ok(c, result, 'AI 图片生成成功并已保存至媒体库')
   } catch (err) {
-    return fail(c, err instanceof Error ? err.message : 'AI 图片生成失败', 500)
+    return fail(c, err instanceof Error ? redactSecrets(err.message) : 'AI 图片生成失败', 500)
   }
 })
 

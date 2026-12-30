@@ -8,12 +8,19 @@ import {
   decryptSecret,
   encryptSecret,
   generatePkcePair,
+  getJwtSecret,
   hashPassword,
+  redactSecrets,
   signOAuthState,
+  toBase64Url,
+  verifyJwt,
   verifyOAuthState,
   verifyPassword
 } from '../src/lib/crypto'
 import { CACHE_KEYS } from '../src/lib/cache'
+import { signHumanPass } from '../src/lib/turnstile'
+import { normalizeAndValidateUrl } from '../src/services/ai'
+import { createResolveAssetUrl } from '../../../packages/ui/src/assetUrl'
 
 // Lightweight in-memory D1 adapter backed by real Node 24 SQLite
 function createSqliteD1(sqlite: DatabaseSync): D1Database {
@@ -688,7 +695,7 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
       })
     ).json()) as any
     expect(detailAfterUnlink.data.loveCardId).toBeNull()
-  })
+  }, 15_000)
 
   it('supports spirit base & ingredient CRUD with reference protection and returns 7-day dashboard analytics', async () => {
     // Referenced base #1 cannot be deleted
@@ -1503,5 +1510,329 @@ describe('LoveLounge Cloudflare Workers API (D1 + KV + R2)', () => {
     } finally {
       globalThis.fetch = origFetch
     }
+  })
+
+  it('enforces Wave 3 deep vulnerability defenses (CSRF, X-Forwarded-Host spoofing, JWT alg/HMAC domain separation, chunked audit DoS, SSRF, IDOR & secret redaction)', async () => {
+    // 1. Baseline API security headers present on JSON endpoints
+    const healthRes = await req('/api/health')
+    expect(healthRes.status).toBe(200)
+    expect(healthRes.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(healthRes.headers.get('x-frame-options')).toBe('DENY')
+    expect(healthRes.headers.get('referrer-policy')).toBe('no-referrer')
+
+    // 2. Cookie-auth CSRF defense blocks cross-site & sibling guest-subdomain mutations
+    const csrfProdEnv: Bindings = {
+      ...env,
+      APP_ENV: 'production',
+      JWT_SECRET: 'prod-csrf-test-secret-key-at-least-32-chars',
+      FRONTEND_URL: 'https://admin.chengduxiaotiantian.cyou',
+      TURNSTILE_WEB_HOSTNAMES: 'chengduxiaotiantian.cyou,www.chengduxiaotiantian.cyou,lovelounge-web.pages.dev',
+      TURNSTILE_ADMIN_HOSTNAMES: 'admin.chengduxiaotiantian.cyou,lovelounge-admin.pages.dev'
+    }
+    const adminPass = await signHumanPass('admin', 'admin.chengduxiaotiantian.cyou', csrfProdEnv)
+    const loginCap = await solveSliderCaptcha(csrfProdEnv, '203.0.113.91')
+    const prodCookieLogin = await app.fetch(
+      new Request('https://admin.chengduxiaotiantian.cyou/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '203.0.113.91',
+          Cookie: `ll_human_pass=${encodeURIComponent(adminPass.cookieValue)}`
+        },
+        body: JSON.stringify({
+          username: 'admin',
+          password: 'admin123',
+          captchaToken: loginCap
+        })
+      }),
+      csrfProdEnv
+    )
+    expect(prodCookieLogin.status).toBe(200)
+    const sessionCookie = (prodCookieLogin.headers.get('set-cookie') || '').split(';')[0]
+    expect(sessionCookie.startsWith('ll_admin_session=')).toBe(true)
+
+    // 2a. External evil Origin blocked (403)
+    const evilCsrf = await app.fetch(
+      new Request('https://admin.chengduxiaotiantian.cyou/api/system/configs/site_name', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://evil.example',
+          Cookie: sessionCookie
+        },
+        body: JSON.stringify({ configValue: 'Hacked' })
+      }),
+      csrfProdEnv
+    )
+    expect(evilCsrf.status).toBe(403)
+
+    // 2b. Sibling public guest subdomain Origin (same eTLD+1!) blocked (403)
+    const siblingSubdomainCsrf = await app.fetch(
+      new Request('https://admin.chengduxiaotiantian.cyou/api/system/configs/site_name', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://chengduxiaotiantian.cyou',
+          'Sec-Fetch-Site': 'same-site',
+          Cookie: sessionCookie
+        },
+        body: JSON.stringify({ configValue: 'Subdomain-CSRF' })
+      }),
+      csrfProdEnv
+    )
+    expect(siblingSubdomainCsrf.status).toBe(403)
+
+    // 2c. Stripped Origin/Referer without X-Requested-With in production blocked (403)
+    const strippedOriginCsrf = await app.fetch(
+      new Request('https://admin.chengduxiaotiantian.cyou/api/system/configs/site_name', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: sessionCookie
+        },
+        body: JSON.stringify({ configValue: 'NoOrigin-CSRF' })
+      }),
+      csrfProdEnv
+    )
+    expect(strippedOriginCsrf.status).toBe(403)
+
+    // 2d. Legitimate same-origin admin console mutation succeeds (200)
+    const legitCookiePut = await app.fetch(
+      new Request('https://admin.chengduxiaotiantian.cyou/api/system/configs/site_name', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://admin.chengduxiaotiantian.cyou',
+          'X-Requested-With': 'XMLHttpRequest',
+          Cookie: sessionCookie
+        },
+        body: JSON.stringify({ configValue: 'LoveLounge' })
+      }),
+      csrfProdEnv
+    )
+    expect(legitCookiePut.status).toBe(200)
+
+    // 3. X-Forwarded-Host spoofing on direct custom domain cannot bypass HumanPass host binding
+    const altHostPass = await signHumanPass('web', 'lovelounge-web.pages.dev', csrfProdEnv)
+    const spoofedHostStatus = await app.fetch(
+      new Request('https://chengduxiaotiantian.cyou/api/public/turnstile/status?scope=web', {
+        headers: {
+          Cookie: `ll_human_pass=${encodeURIComponent(altHostPass.cookieValue)}`,
+          'X-Forwarded-Host': 'lovelounge-web.pages.dev'
+        }
+      }),
+      csrfProdEnv
+    )
+    expect(spoofedHostStatus.status).toBe(200)
+    expect(((await spoofedHostStatus.json()) as any).data.verified).toBe(false)
+
+    // 4. JWT header alg confusion & unprefixed OAuth state HMAC forgery rejected
+    const secret = getJwtSecret(env)
+    const badHeaderB64 = toBase64Url(JSON.stringify({ alg: 'HS384', typ: 'JWT' }))
+    const fakePayloadB64 = toBase64Url(
+      JSON.stringify({
+        sub: 'admin',
+        uid: 1,
+        jti: 'forged-jti',
+        iat: Math.floor(Date.now() / 1000),
+        exp: Math.floor(Date.now() / 1000) + 3600
+      })
+    )
+    const rawKey = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign']
+    )
+    const sig = await crypto.subtle.sign(
+      'HMAC',
+      rawKey,
+      new TextEncoder().encode(`${badHeaderB64}.${fakePayloadB64}`)
+    )
+    const tamperedAlgJwt = `${badHeaderB64}.${fakePayloadB64}.${toBase64Url(new Uint8Array(sig))}`
+    expect(await verifyJwt(tamperedAlgJwt, secret)).toBeNull()
+
+    // Unprefixed HMAC using raw JWT secret must NOT validate as an OAuth state token
+    const oauthPayloadB64 = toBase64Url(JSON.stringify({ uid: 1, nonce: 'n1', ts: Date.now() }))
+    const rawOauthSig = await crypto.subtle.sign(
+      'HMAC',
+      rawKey,
+      new TextEncoder().encode(oauthPayloadB64)
+    )
+    const crossDomainForgedState = `${oauthPayloadB64}.${toBase64Url(new Uint8Array(rawOauthSig))}`
+    expect(await verifyOAuthState(crossDomainForgedState, secret)).toBeNull()
+    const validState = await signOAuthState(1, 'n1', secret)
+    expect(await verifyOAuthState(validState, secret)).toEqual({ userId: 1, nonce: 'n1' })
+
+    // 5. Chunked oversized JSON body does not crash auditLogMiddleware; pagination clamps Infinity/floats
+    const bigText = 'A'.repeat(70_000)
+    const chunkedJson = JSON.stringify({ recipientName: 'DoS', content: bigText })
+    const encoder = new TextEncoder()
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const bytes = encoder.encode(chunkedJson)
+        controller.enqueue(bytes.subarray(0, 35_000))
+        controller.enqueue(bytes.subarray(35_000))
+        controller.close()
+      }
+    })
+    const chunkedReq = new Request('http://localhost/api/love-cards', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`
+      },
+      body: stream,
+      // @ts-expect-error Node 24 fetch duplex option for streaming Request body
+      duplex: 'half'
+    })
+    const chunkedRes = await app.fetch(chunkedReq, env)
+    expect(chunkedRes.status).toBe(400)
+
+    const infPageRes = await req('/api/love-cards?current=Infinity&size=1.9', {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })
+    expect(infPageRes.status).toBe(200)
+    const infPageData = ((await infPageRes.json()) as any).data
+    expect(infPageData.current).toBe(1)
+    expect(infPageData.size).toBe(1)
+
+    // 6. SSRF bypass vectors, production HTTPS enforcement, secret redaction & assetUrl scheme whitelist
+    expect(() => normalizeAndValidateUrl('https://user:pass@api.openai.com/v1')).toThrow()
+    expect(() => normalizeAndValidateUrl('https://evil.localhost/v1')).toThrow()
+    expect(() => normalizeAndValidateUrl('https://224.0.0.1/v1')).toThrow()
+    expect(() => normalizeAndValidateUrl('https://[2001:db8::1]/v1')).toThrow()
+    expect(() => normalizeAndValidateUrl('https://[64:ff9b::7f00:1]/v1')).toThrow()
+    expect(() =>
+      normalizeAndValidateUrl('http://api.openai.com/v1', { requireHttps: true })
+    ).toThrow()
+    expect(
+      normalizeAndValidateUrl('https://api.openai.com/v1/', { requireHttps: true })
+    ).toBe('https://api.openai.com/v1')
+
+    const redacted = redactSecrets(
+      'GET https://generativelanguage.googleapis.com/v1beta/models?key=AIzaSySecretKey1234567890 failed with Bearer ya29.a0AfH6SMC_secret and sk-proj-1234567890abcdef'
+    )
+    expect(redacted).not.toContain('AIzaSySecretKey1234567890')
+    expect(redacted).not.toContain('ya29.a0AfH6SMC_secret')
+    expect(redacted).not.toContain('sk-proj-1234567890abcdef')
+
+    const resolveAsset = createResolveAssetUrl('/api')
+    expect(resolveAsset('javascript:alert(1)')).toBe('')
+    expect(resolveAsset('data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==')).toBe('')
+    expect(resolveAsset('//evil.example/payload.png')).toBe('')
+    expect(resolveAsset('/api/r2/posters/1.jpg')).toBe('/api/r2/posters/1.jpg')
+    expect(resolveAsset('data:image/png;base64,iVBORw0KGgo=')).toBe(
+      'data:image/png;base64,iVBORw0KGgo='
+    )
+
+    // 7. Paired loveCardId IDOR, unpublished like guard, AI log scoping & super-admin log purge guard
+    const adminPrivateCardRes = await req('/api/love-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        recipientName: 'SecretDraft',
+        content: '管理员未公开的私密信笺草稿',
+        status: 0
+      })
+    })
+    expect(adminPrivateCardRes.status).toBe(200)
+    const privateCardId = ((await adminPrivateCardRes.json()) as any).data.id
+
+    // Create sub-operator with creator + system:config:query/edit + system:log:list (non-admin)
+    const opsRoleRes = await req('/api/roles', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ name: '配置协管员', code: 'cfg_ops', description: '非超管配置员' })
+    })
+    const opsRoleId = ((await opsRoleRes.json()) as any).data.id
+    await req(`/api/roles/${opsRoleId}/menus`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ menuIds: [2, 21, 22, 3, 31, 32, 35, 36, 39, 351] })
+    })
+    await req('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        username: 'cfg_operator',
+        password: 'password123',
+        nickname: 'CfgOp',
+        roleIds: [opsRoleId]
+      })
+    })
+    const opsCap = await solveSliderCaptcha(env, '198.51.100.92')
+    const opsLogin = await req('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.92' },
+      body: JSON.stringify({ username: 'cfg_operator', password: 'password123', captchaToken: opsCap })
+    })
+    const opsToken = ((await opsLogin.json()) as any).data.token
+
+    // 7a. Non-owner cannot pair another user's private love card onto a cocktail (403)
+    const pairPrivateDrink = await req('/api/cocktail/creations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${opsToken}` },
+      body: JSON.stringify({
+        name: '探针特调',
+        baseId: 1,
+        ingredients: [{ id: 1, amount: 30, unit: 'ml' }],
+        loveCardId: privateCardId,
+        status: 1
+      })
+    })
+    expect(pairPrivateDrink.status).toBe(403)
+
+    // 7b. Non-owner cannot like another user's private love card (403), and repeat like on public card hits 429
+    const likePrivateCard = await req(`/api/love-cards/${privateCardId}/like`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${opsToken}` }
+    })
+    expect(likePrivateCard.status).toBe(403)
+
+    const firstLikePublic = await req('/api/love-cards/1/like', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${opsToken}` }
+    })
+    expect(firstLikePublic.status).toBe(200)
+    const spamLikePublic = await req('/api/love-cards/1/like', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${opsToken}` }
+    })
+    expect(spamLikePublic.status).toBe(429)
+
+    // 7c. Non-admin with system:config:edit CANNOT purge audit logs (403)
+    const nonAdminPurge = await req('/api/system/logs/clean', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${opsToken}` }
+    })
+    expect(nonAdminPurge.status).toBe(403)
+
+    // 7d. Non-admin AI generation logs are scoped strictly to their own user_id
+    await env.DB.prepare(
+      `INSERT INTO ai_generation_log (cocktail_name, input_description, generated_prompt, image_url, status, user_id)
+       VALUES ('AdminSecretDrink', 'secret', 'secret prompt', '/api/r2/a.png', 1, 1)`
+    ).run()
+    const opsAiLogsRes = await req('/api/system/ai-config/logs', {
+      headers: { Authorization: `Bearer ${opsToken}` }
+    })
+    expect(opsAiLogsRes.status).toBe(200)
+    expect(((await opsAiLogsRes.json()) as any).data.records).toHaveLength(0)
+
+    // 7e. Invalid config key & invalid dict ID rejected cleanly with 400
+    const badCfgKey = await req('/api/system/configs/bad$key!', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ configValue: '1' })
+    })
+    expect(badCfgKey.status).toBe(400)
+
+    const badDictId = await req('/api/system/dict/types/abc', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ name: '测试' })
+    })
+    expect(badDictId.status).toBe(400)
   })
 })

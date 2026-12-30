@@ -103,7 +103,7 @@ function randomId(byteLength = 16): string {
 async function importCaptchaHmacKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     'raw',
-    encoder.encode(secret),
+    encoder.encode(`slider-captcha:${secret}`),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign', 'verify']

@@ -136,11 +136,11 @@ const whiteList = ['/login', '/404']
 router.beforeEach(async (to, _from, next) => {
   NProgress.start()
   const userStore = useUserStore()
-  const hasToken = userStore.token
+  const hasSession = userStore.isLogin
   const isPublic = Boolean(to.meta?.public || whiteList.includes(to.path))
 
   if (isPublic) {
-    if (hasToken && to.path === '/login') {
+    if (hasSession && to.path === '/login') {
       next('/dashboard')
     } else {
       next()
@@ -148,7 +148,7 @@ router.beforeEach(async (to, _from, next) => {
     return
   }
 
-  if (hasToken) {
+  if (hasSession) {
     if (!userStore.userInfo) {
       try {
         await userStore.getUserInfo()

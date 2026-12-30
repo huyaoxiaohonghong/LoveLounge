@@ -21,6 +21,7 @@ import {
   HUMAN_PASS_COOKIE_NAME,
   isTurnstileEnforced,
   readCookie,
+  resolveEffectiveHostname,
   verifyHumanPass,
   verifyTurnstileToken
 } from '../lib/turnstile'
@@ -207,11 +208,7 @@ auth.post('/login', async (c) => {
 
   let humanVerified = !isTurnstileEnforced(c.env)
   if (!humanVerified) {
-    const reqHost = (c.req.header('X-Forwarded-Host') || new URL(c.req.url).hostname)
-      .split(',')[0]
-      .trim()
-      .toLowerCase()
-      .split(':')[0]
+    const reqHost = resolveEffectiveHostname(c, 'admin')
     const passCookie = readCookie(c.req.header('Cookie'), HUMAN_PASS_COOKIE_NAME)
     if (passCookie && (await verifyHumanPass(passCookie, 'admin', c.env, reqHost))) {
       humanVerified = true

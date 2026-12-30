@@ -178,7 +178,9 @@ export async function saveGeneratedImageToR2(
     }
 
     if (source.startsWith('http://') || source.startsWith('https://')) {
-      const safeUrl = normalizeAndValidateUrl(source)
+      const safeUrl = normalizeAndValidateUrl(source, {
+        requireHttps: env.APP_ENV === 'production'
+      })
       const resp = await fetch(safeUrl, {
         redirect: 'error',
         signal: AbortSignal.timeout(20_000)

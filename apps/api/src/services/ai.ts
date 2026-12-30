@@ -1,6 +1,6 @@
 import type { AIModelInfo, CocktailCreation, OptimizeMessageStyle } from '@lovelounge/shared'
 import type { Bindings } from '../types/env'
-import { decryptSecret, encryptSecret, getEncryptionKey, maskApiKey } from '../lib/crypto'
+import { decryptSecret, encryptSecret, getEncryptionKey, maskApiKey, redactSecrets } from '../lib/crypto'
 import { CACHE_KEYS, kvDelete, kvGetJson, kvSetJson } from '../lib/cache'
 import { saveGeneratedImageToR2 } from './r2'
 
@@ -32,26 +32,56 @@ const AI_FETCH_TIMEOUT_MS = 30_000
 
 const BLOCKED_HOST_PATTERNS = [
   /^localhost$/i,
-  /^127\./,
-  /^0\./,
-  /^10\./,
-  /^192\.168\./,
-  /^169\.254\./,
-  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
-  /^172\.(1[6-9]|2\d|3[01])\./,
-  /^\[?::\]?$/,
-  /^\[?::1\]?$/,
-  /^\[?::ffff:/i,
-  /^\[?fe80:/i,
-  /^\[?fc/i,
-  /^\[?fd/i,
+  /\.localhost$/i,
+  /^instance-data$/i,
   /^metadata\.goog$/i,
   /^metadata\.google\.internal$/i,
   /\.internal$/i,
-  /\.local$/i
+  /\.local$/i,
+  /\.home\.arpa$/i,
+  /\.lan$/i
 ]
 
-export function normalizeAndValidateUrl(url: string): string {
+function isBlockedIpv4(a: number, b: number, c: number, d: number): boolean {
+  if ([a, b, c, d].some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true
+  if (a === 0 || a === 10 || a === 127) return true
+  if (a === 100 && b >= 64 && b <= 127) return true // CGNAT 100.64.0.0/10
+  if (a === 169 && b === 254) return true // Link-local & cloud metadata 169.254.0.0/16
+  if (a === 172 && b >= 16 && b <= 31) return true // Private 172.16.0.0/12
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true // IETF / TEST-NET-1
+  if (a === 192 && b === 168) return true // Private 192.168.0.0/16
+  if (a === 198 && (b === 18 || b === 19)) return true // Benchmark 198.18.0.0/15
+  if (a === 198 && b === 51 && c === 100) return true // TEST-NET-2
+  if (a === 203 && b === 0 && c === 113) return true // TEST-NET-3
+  if (a >= 224) return true // Multicast & reserved 224.0.0.0/4, 240.0.0.0/4
+  return false
+}
+
+function isBlockedIpv6(rawBracketed: string): boolean {
+  const ipv6 = rawBracketed.replace(/^\[|\]$/g, '').toLowerCase()
+  if (!ipv6 || ipv6.includes('%')) return true
+  if (ipv6 === '::' || ipv6 === '::1' || /^(0+:){7}0*[01]$/.test(ipv6)) return true
+  if (/^(0*:){0,5}ffff:/i.test(ipv6) || ipv6.startsWith('::ffff:')) return true
+  if (
+    /^64:ff9b:/.test(ipv6) || // NAT64
+    /^100::/.test(ipv6) || // Discard-only
+    /^2001:0?db8:/.test(ipv6) || // Documentation
+    /^2001:0?:/.test(ipv6) || // Teredo
+    /^2001:10:/.test(ipv6) || // ORCHID
+    /^2002:/.test(ipv6) || // 6to4
+    /^f[cd][0-9a-f]{2}:/.test(ipv6) || // Unique-local fc00::/7
+    /^fe[89ab][0-9a-f]:/.test(ipv6) || // Link-local fe80::/10
+    /^ff[0-9a-f]{2}:/.test(ipv6) // Multicast ff00::/8
+  ) {
+    return true
+  }
+  return false
+}
+
+export function normalizeAndValidateUrl(
+  url: string,
+  options?: { requireHttps?: boolean }
+): string {
   const trimmed = url.trim()
   let parsed: URL
   try {
@@ -59,13 +89,34 @@ export function normalizeAndValidateUrl(url: string): string {
   } catch {
     throw new Error('无效的 API Base URL 格式')
   }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+  if (parsed.username || parsed.password) {
+    throw new Error('API URL 禁止包含内嵌账号密码凭据')
+  }
+  if (options?.requireHttps) {
+    if (parsed.protocol !== 'https:') {
+      throw new Error('正式环境外部接口仅允许 HTTPS 协议')
+    }
+  } else if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
     throw new Error('API Base URL 仅支持 http 或 https 协议')
   }
-  const host = parsed.hostname.toLowerCase()
-  if (BLOCKED_HOST_PATTERNS.some((re) => re.test(host))) {
+
+  const host = parsed.hostname.toLowerCase().replace(/\.+$/, '')
+  if (!host || BLOCKED_HOST_PATTERNS.some((re) => re.test(host))) {
     throw new Error('禁止访问内网或本地元数据地址')
   }
+
+  const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
+  if (ipv4Match) {
+    const [, s1, s2, s3, s4] = ipv4Match
+    if (isBlockedIpv4(Number(s1), Number(s2), Number(s3), Number(s4))) {
+      throw new Error('禁止访问内网、保留网段或本地元数据地址')
+    }
+  } else if (host.startsWith('[') || host.includes(':')) {
+    if (isBlockedIpv6(host)) {
+      throw new Error('禁止访问内网、保留 IPv6 网段或本地回环地址')
+    }
+  }
+
   return trimmed.endsWith('/') ? trimmed.slice(0, -1) : trimmed
 }
 
@@ -153,7 +204,9 @@ export async function saveAIConfig(
   }
 
   const rawBaseUrl = params.baseUrl?.trim() || existing?.base_url || ''
-  const baseUrl = rawBaseUrl ? normalizeAndValidateUrl(rawBaseUrl) : ''
+  const baseUrl = rawBaseUrl
+    ? normalizeAndValidateUrl(rawBaseUrl, { requireHttps: env.APP_ENV === 'production' })
+    : ''
   const model = params.model?.trim() || existing?.model || ''
 
   if (!existing) {
@@ -186,7 +239,9 @@ export async function testAIConnection(
 
   let normalized: string
   try {
-    normalized = normalizeAndValidateUrl(params.baseUrl)
+    normalized = normalizeAndValidateUrl(params.baseUrl, {
+      requireHttps: env.APP_ENV === 'production'
+    })
   } catch (err) {
     return { success: false, models: [], message: err instanceof Error ? err.message : 'URL 无效' }
   }
@@ -194,7 +249,13 @@ export async function testAIConnection(
   let effectiveKey = params.apiKey ?? ''
   if (!effectiveKey || effectiveKey.includes('***')) {
     const saved = await getDecryptedAIConfig(env, params.type)
-    const savedOrigin = saved.baseUrl ? new URL(normalizeAndValidateUrl(saved.baseUrl)).origin : ''
+    const savedOrigin = saved.baseUrl
+      ? new URL(
+          normalizeAndValidateUrl(saved.baseUrl, {
+            requireHttps: env.APP_ENV === 'production'
+          })
+        ).origin
+      : ''
     const nextOrigin = new URL(normalized).origin
     if (!savedOrigin || savedOrigin !== nextOrigin) {
       return {
@@ -223,7 +284,7 @@ export async function testAIConnection(
       return {
         success: false,
         models: [],
-        message: `HTTP ${resp.status}: ${errText.slice(0, 200)}`
+        message: `HTTP ${resp.status}: ${redactSecrets(errText).slice(0, 200)}`
       }
     }
 
@@ -258,7 +319,7 @@ export async function testAIConnection(
     return {
       success: false,
       models: [],
-      message: err instanceof Error ? err.message : '连接失败'
+      message: err instanceof Error ? redactSecrets(err.message) : '连接失败'
     }
   }
 }
@@ -335,7 +396,9 @@ export async function runTextCompletion(
 
   // Priority 1: Configured custom API endpoint
   if (cfg.baseUrl) {
-    const normalized = normalizeAndValidateUrl(cfg.baseUrl)
+    const normalized = normalizeAndValidateUrl(cfg.baseUrl, {
+      requireHttps: env.APP_ENV === 'production'
+    })
     const model = cfg.model || 'gpt-4o-mini'
     const isGoogleNative = isGoogleNativeUrl(normalized)
 
@@ -355,7 +418,7 @@ export async function runTextCompletion(
         timeoutMs
       )
       if (!resp.ok) {
-        throw new Error(`Gemini API 错误 (${resp.status}): ${(await resp.text()).slice(0, 200)}`)
+        throw new Error(`Gemini API 错误 (${resp.status}): ${redactSecrets(await resp.text()).slice(0, 200)}`)
       }
       const body = (await resp.json()) as {
         candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
@@ -385,7 +448,7 @@ export async function runTextCompletion(
       timeoutMs
     )
     if (!resp.ok) {
-      throw new Error(`文本 API 错误 (${resp.status}): ${(await resp.text()).slice(0, 200)}`)
+      throw new Error(`文本 API 错误 (${resp.status}): ${redactSecrets(await resp.text()).slice(0, 200)}`)
     }
     const body = (await resp.json()) as {
       choices?: Array<{ message?: { content?: string } }>
@@ -416,7 +479,7 @@ export async function runTextCompletion(
       }
     )
     if (!resp.ok) {
-      throw new Error(`Gemini OAuth API 错误 (${resp.status}): ${(await resp.text()).slice(0, 200)}`)
+      throw new Error(`Gemini OAuth API 错误 (${resp.status}): ${redactSecrets(await resp.text()).slice(0, 200)}`)
     }
     const body = (await resp.json()) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
@@ -473,7 +536,9 @@ export async function callImageGenerationApi(
   const cfg = await getDecryptedAIConfig(env, 'image')
 
   if (cfg.baseUrl) {
-    const normalized = normalizeAndValidateUrl(cfg.baseUrl)
+    const normalized = normalizeAndValidateUrl(cfg.baseUrl, {
+      requireHttps: env.APP_ENV === 'production'
+    })
     const model = cfg.model || 'dall-e-3'
     const isGoogleNative = isGoogleNativeUrl(normalized)
 
@@ -488,7 +553,7 @@ export async function callImageGenerationApi(
         })
       })
       if (!resp.ok) {
-        throw new Error(`Imagen API 错误 (${resp.status}): ${(await resp.text()).slice(0, 200)}`)
+        throw new Error(`Imagen API 错误 (${resp.status}): ${redactSecrets(await resp.text()).slice(0, 200)}`)
       }
       const body = (await resp.json()) as {
         predictions?: Array<{ bytesBase64Encoded?: string }>
@@ -512,7 +577,7 @@ export async function callImageGenerationApi(
       })
     })
     if (!resp.ok) {
-      throw new Error(`图片 API 错误 (${resp.status}): ${(await resp.text()).slice(0, 200)}`)
+      throw new Error(`图片 API 错误 (${resp.status}): ${redactSecrets(await resp.text()).slice(0, 200)}`)
     }
     const body = (await resp.json()) as {
       data?: Array<{ url?: string; b64_json?: string }>
@@ -522,7 +587,10 @@ export async function callImageGenerationApi(
       return { rawImage: `data:image/png;base64,${item.b64_json}`, model }
     }
     if (item?.url) {
-      return { rawImage: item.url, model }
+      const safeUrl = normalizeAndValidateUrl(item.url, {
+        requireHttps: env.APP_ENV === 'production'
+      })
+      return { rawImage: safeUrl, model }
     }
     throw new Error('图片 API 未返回有效图片')
   }
@@ -547,7 +615,7 @@ export async function callImageGenerationApi(
       }
     )
     if (!resp.ok) {
-      throw new Error(`Imagen OAuth API 错误 (${resp.status}): ${(await resp.text()).slice(0, 200)}`)
+      throw new Error(`Imagen OAuth API 错误 (${resp.status}): ${redactSecrets(await resp.text()).slice(0, 200)}`)
     }
     const body = (await resp.json()) as {
       predictions?: Array<{ bytesBase64Encoded?: string }>
@@ -626,10 +694,11 @@ export async function generateCocktailArtwork(
     imageModel = imgRes.model
 
     const savedR2 = await saveGeneratedImageToR2(env, imgRes.rawImage, `cocktail-${Date.now()}`, userId)
-    const finalUrl = savedR2?.url || imgRes.rawImage
-    if (savedR2) {
-      await kvDelete(env.CACHE, CACHE_KEYS.dashboardOverview)
+    if (!savedR2) {
+      throw new Error('AI 生成图像校验或转存至媒体库失败')
     }
+    const finalUrl = savedR2.url
+    await kvDelete(env.CACHE, CACHE_KEYS.dashboardOverview)
 
     await env.DB.prepare(
       `INSERT INTO ai_generation_log
@@ -651,7 +720,7 @@ export async function generateCocktailArtwork(
 
     return { imageUrl: finalUrl, prompt: imagePrompt }
   } catch (err) {
-    const errMsg = err instanceof Error ? err.message : String(err)
+    const errMsg = redactSecrets(err instanceof Error ? err.message : String(err))
     await env.DB.prepare(
       `INSERT INTO ai_generation_log
        (cocktail_id, cocktail_name, input_description, generated_prompt, image_url, text_model, image_model, generation_time_ms, status, error_message, user_id)

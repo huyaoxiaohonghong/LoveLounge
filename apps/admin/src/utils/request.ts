@@ -20,7 +20,8 @@ const service: AxiosInstance = axios.create({
   timeout: 60000,
   withCredentials: true,
   headers: {
-    'Content-Type': 'application/json'
+    'Content-Type': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest'
   }
 })
 

@@ -66,6 +66,32 @@ export function isTurnstileEnforced(env: AppEnv['Bindings']): boolean {
   return env.APP_ENV === 'production' || Boolean(env.TURNSTILE_SECRET?.trim())
 }
 
+/**
+ * Resolves the effective request hostname without trusting arbitrary client-spoofed
+ * X-Forwarded-Host headers. Only accepts X-Forwarded-Host on *.workers.dev fallback
+ * hops when the forwarded hostname belongs to the configured scope allowlist.
+ */
+export function resolveEffectiveHostname(c: Context<AppEnv>, scope: TurnstileScope): string {
+  const directHost = new URL(c.req.url).hostname.trim().toLowerCase()
+  if (directHost.endsWith('.workers.dev')) {
+    const forwarded = (c.req.header('X-Forwarded-Host') ?? '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase()
+      .split(':')[0]
+    if (forwarded) {
+      const allowed = getExpectedHostnames(
+        c.env,
+        scope === 'admin' ? 'admin_entry' : 'web_entry'
+      )
+      if (allowed.has(forwarded)) {
+        return forwarded
+      }
+    }
+  }
+  return directHost
+}
+
 export async function verifyTurnstileToken(
   env: AppEnv['Bindings'],
   token: unknown,

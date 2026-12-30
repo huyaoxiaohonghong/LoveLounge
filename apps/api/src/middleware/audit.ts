@@ -1,5 +1,9 @@
 import type { MiddlewareHandler } from 'hono'
 import type { AppEnv } from '../types/env'
+import { redactSecrets } from '../lib/crypto'
+
+const MAX_AUDIT_BODY_BYTES = 65_536
+const decoder = new TextDecoder()
 
 const SENSITIVE_KEYS = new Set([
   'password',
@@ -8,8 +12,16 @@ const SENSITIVE_KEYS = new Set([
   'apikey',
   'api_key',
   'accesstoken',
+  'access_token',
   'refreshtoken',
+  'refresh_token',
   'codeverifier',
+  'code_verifier',
+  'clientsecret',
+  'client_secret',
+  'jwt_secret',
+  'encryption_key',
+  'turnstile_secret',
   'code',
   'token',
   'secret',
@@ -34,6 +46,60 @@ function sanitizeValue(input: unknown): unknown {
   return input
 }
 
+async function readBoundedJsonAuditParams(rawReq: Request): Promise<string> {
+  const clHeader = rawReq.headers.get('content-length')
+  if (clHeader !== null) {
+    const contentLength = Number(clHeader)
+    if (!Number.isFinite(contentLength) || contentLength > MAX_AUDIT_BODY_BYTES) {
+      return '[payload > 64KB]'
+    }
+    if (contentLength <= 0) {
+      return ''
+    }
+  }
+
+  const stream = rawReq.clone().body
+  if (!stream) return ''
+
+  const reader = stream.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (value) {
+        total += value.byteLength
+        if (total > MAX_AUDIT_BODY_BYTES) {
+          await reader.cancel().catch(() => {})
+          return '[payload > 64KB]'
+        }
+        chunks.push(value)
+      }
+    }
+  } catch {
+    return ''
+  } finally {
+    reader.releaseLock()
+  }
+
+  if (total === 0) return ''
+  const merged = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    merged.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+
+  try {
+    const parsed = JSON.parse(decoder.decode(merged))
+    return JSON.stringify(sanitizeValue(parsed)).slice(0, 1000)
+  } catch {
+    return ''
+  }
+}
+
 export const auditLogMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
   const method = c.req.method
   if (method === 'GET' || method === 'OPTIONS' || method === 'HEAD') {
@@ -51,14 +117,8 @@ export const auditLogMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => 
   let sanitizedParams = ''
 
   const contentType = c.req.header('content-type') ?? ''
-  const contentLength = Number(c.req.header('content-length') || 0)
-  if (contentType.includes('application/json') && (!Number.isFinite(contentLength) || contentLength <= 65_536)) {
-    try {
-      const cloned = await c.req.raw.clone().json()
-      sanitizedParams = JSON.stringify(sanitizeValue(cloned)).slice(0, 1000)
-    } catch {
-      sanitizedParams = ''
-    }
+  if (contentType.includes('application/json')) {
+    sanitizedParams = await readBoundedJsonAuditParams(c.req.raw)
   } else if (contentType.includes('multipart/form-data')) {
     sanitizedParams = '[multipart/form-data]'
   }
@@ -80,7 +140,8 @@ export const auditLogMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => 
     const duration = Date.now() - start
     const user = c.get('user')
     const path = new URL(c.req.url).pathname
-    const ip = c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || '127.0.0.1'
+    const rawIp = c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || '127.0.0.1'
+    const ip = rawIp.split(',')[0].trim().slice(0, 64) || '127.0.0.1'
     const operation = `${method} ${path}`
 
     const writePromise = c.env.DB.prepare(
@@ -96,7 +157,7 @@ export const auditLogMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => 
         ip,
         duration,
         status,
-        errorMsg.slice(0, 500)
+        redactSecrets(errorMsg).slice(0, 500)
       )
       .run()
       .catch(() => {
